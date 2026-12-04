@@ -339,7 +339,12 @@ export default function Analytics() {
                           <div className="truncate" style={{ fontWeight: 600 }}>{r.title}</div>
                           <div className="row subtle" style={{ fontSize: 12, gap: 8 }}>
                             <PlatformBadges ids={[r.platformId]} compact />
-                            {r.category} · {FORMATS.find((f) => f.id === r.format)?.label}
+                            {[r.category, FORMATS.find((f) => f.id === r.format)?.label].filter(Boolean).join(' · ')}
+                            {r.source && r.source !== 'manual' && (
+                              <span className="badge imported-badge" title={$t('Imported automatically from your connected account')}>
+                                {$t('Auto')}
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td className="hide-mobile tnum subtle">{fmtDate(r.publishedDate, 'd MMM yy')}</td>

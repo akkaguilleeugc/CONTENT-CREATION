@@ -21,8 +21,11 @@
     { "src": "/icons/badge-96.png", "sizes": "96x96", "type": "image/png", "purpose": "monochrome" }
   ],
   "shortcuts": [
-    { "name": "New idea", "short_name": "Idea", "description": "Capture an idea", "url": "/?action=idea", "icons": [{ "src": "/icons/shortcut-idea.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Voice idea", "short_name": "Voice idea", "description": "Say an idea and KROOPY saves it", "url": "/?action=voice", "icons": [{ "src": "/icons/shortcut-voice.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Plan my week", "short_name": "Plan week", "description": "Kroo plans this week's videos", "url": "/?plan=week", "icons": [{ "src": "/icons/shortcut-plan.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "KROOPY AI", "short_name": "KROOPY AI", "description": "Ask Kroo for hooks, scripts and plans", "url": "/ai", "icons": [{ "src": "/icons/shortcut-ai.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "New video", "short_name": "Video", "description": "Start a video production", "url": "/?action=video", "icons": [{ "src": "/icons/shortcut-video.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "New idea", "short_name": "Idea", "description": "Capture an idea", "url": "/?action=idea", "icons": [{ "src": "/icons/shortcut-idea.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "New task", "short_name": "Task", "description": "Add a task", "url": "/?action=task", "icons": [{ "src": "/icons/shortcut-task.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "Calendar", "short_name": "Calendar", "description": "Open the editorial calendar", "url": "/calendar", "icons": [{ "src": "/icons/shortcut-calendar.png", "sizes": "192x192", "type": "image/png" }] }
   ],

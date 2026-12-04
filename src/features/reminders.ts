@@ -69,6 +69,22 @@ export function planReminders(s: State, from: number, to: number): PlannedRemind
       add(`habit:${h.id}:${dayStr}`, dateTime(dayStr, h.reminderTime), `${$t('Habit')} · ${h.name}`, $t('Keep the streak alive.'), '/trackers');
     }
   }
+  // Monday morning: «plan your week with Kroo» (one tap opens the planner). Off in Settings → Notifications.
+  if (s.settings.weeklyPlanPush !== false && s.settings.onboarded) {
+    for (let i = 0; i < days; i++) {
+      const day = addDays(start, i);
+      if (day.getDay() !== 1) continue;
+      const dayStr = toDateStr(day);
+      const n = s.settings.creator?.weeklyTarget;
+      add(
+        `weekplan:${dayStr}`,
+        dateTime(dayStr, '09:30'),
+        $t('Your week with Kroo'),
+        n ? $t('One tap and Kroo plans this week’s {n} videos, with hooks and scripts.', { n }) : $t('One tap and Kroo plans this week’s videos, with hooks and scripts.'),
+        '/?plan=week',
+      );
+    }
+  }
   return out.sort((a, b) => a.at - b.at);
 }
 
@@ -79,7 +95,8 @@ export function checkReminders(now = new Date()) {
   for (const r of planReminders(s, t - WINDOW, t)) {
     if (s.firedReminders[r.key]) continue;
     s.markReminder(r.key);
-    toast(r.title, { tone: 'info', description: r.body });
+    const plan = r.url === '/?plan=week' ? { label: $t('Plan my week'), run: () => void import('@/features/planner').then((m) => m.openPlanner('week')) } : undefined;
+    toast(r.title, { tone: 'info', description: r.body, action: plan });
     // Same tag as the push notification, so the phone never shows the same reminder twice.
     if (s.settings.notifications) void systemNotify(r.title, r.body, r.url, r.key);
   }

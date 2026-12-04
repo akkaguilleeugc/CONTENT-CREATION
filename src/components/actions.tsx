@@ -5,9 +5,11 @@ import {
   Flag,
   Lightbulb,
   ListPlus,
+  Mic,
   Repeat,
   Timer,
   Upload,
+  Wand2,
   type LucideIcon,
 } from 'lucide-react';
 import { openModal } from '@/lib/ui';
@@ -24,6 +26,8 @@ export interface QuickAction {
 
 export const QUICK_ACTIONS: QuickAction[] = [
   { id: 'idea', label: $t("New idea"), sub: $t("Capture it before it’s gone"), icon: Lightbulb, key: 'I', run: () => openModal({ kind: 'idea' }) },
+  { id: 'voice', label: $t('Voice idea'), sub: $t('Say it, Kroo writes it down'), icon: Mic, run: () => void import('@/features/voice').then((m) => m.openVoiceCapture()) },
+  { id: 'plan', label: $t('Plan my week'), sub: $t('Kroo plans this week’s videos'), icon: Wand2, run: () => void import('@/features/planner').then((m) => m.openPlanner('week')) },
   { id: 'video', label: $t("New video"), sub: $t("Start a production"), icon: Clapperboard, key: 'V', run: () => openModal({ kind: 'project' }) },
   { id: 'task', label: $t("New task"), sub: $t("Personal or professional"), icon: ListPlus, key: 'T', run: () => openModal({ kind: 'task' }) },
   { id: 'event', label: $t("New event"), sub: $t("Recording, edit, meeting…"), icon: CalendarPlus, key: 'E', run: () => openModal({ kind: 'event' }) },

@@ -16,5 +16,5 @@ export const LEGAL = {
   country: { en: 'Spain', es: 'España', 'pt-BR': 'Espanha' },
   website: 'https://kroopy.netlify.app',
   /** Date of the last change to the legal texts. */
-  updated: '2026-11-24',
+  updated: '2026-12-04',
 };

@@ -160,8 +160,3 @@ export async function recordUsage(uid: string, model: string, input: number, out
   });
 }
 
-/** Per-account limits (USD, estimated). The provider's own hard limit is the final stop. */
-export const limits = () => ({
-  daily: Number(Netlify.env.get('KROOPY_AI_DAILY_USD') || 0.5),
-  monthly: Number(Netlify.env.get('KROOPY_AI_MONTHLY_USD') || 6),
-});

@@ -9,10 +9,15 @@ import { ConfirmHost, Modal, Skeleton, Toaster } from '@/components/overlay';
 import { resolveTheme, Shell } from '@/components/Shell';
 import { Button, Field, Input } from '@/components/ui';
 import { ModalHost } from '@/features/ModalHost';
+import { openPlanner, PlannerHost } from '@/features/planner';
+import { openVoiceCapture, VoiceCaptureHost } from '@/features/voice';
+import { ReviewPromptHost } from '@/features/review';
 import { startReminders } from '@/features/reminders';
 import { startAchievements } from '@/lib/celebrate';
 import { LANG, LANGS, setLang } from '@/lib/i18n';
 import { initPush } from '@/lib/push';
+import { captureReferral } from '@/lib/growth';
+import { startUsage } from '@/lib/usage';
 import { initSync, useSync } from '@/lib/sync';
 import { useBrandFontRegistry } from '@/lib/brandFonts';
 import { setBadge } from '@/lib/pwa';
@@ -37,6 +42,7 @@ const NotFound = lazy(() => import('@/pages/NotFound'));
 const AccountPage = lazy(() => import('@/pages/Account'));
 const LegalPage = lazy(() => import('@/pages/Legal'));
 const AiPage = lazy(() => import('@/pages/Ai'));
+const StatsPage = lazy(() => import('@/pages/Stats'));
 
 function PageSkeleton() {
   return (
@@ -161,7 +167,7 @@ function Welcome() {
     if (withSample) {
       st.loadSample(buildSample(settings));
       toast($t("Sample data loaded"), { description: $t("Remove it any time from Settings → Data.") });
-    } else toast($t("KROOPY is ready"), { description: $t("Press N to create anything.") });
+    } else openPlanner('first');
   };
   return (
     <Modal open onClose={() => finish(false)} title={<span className="row gap-12"><BrandMark size={36} /> {$t("Welcome to KROOPY")}</span>} description={$t("Your private operating system for ideas, production, publishing and growth.")} size="md">
@@ -220,37 +226,44 @@ function Welcome() {
   );
 }
 
-/** One-time note: only strictly necessary storage is used (no tracking cookies), so no consent is needed — but people are told. */
+/** One-time note on storage (only what KROOPY needs to work — no ads, no tracking cookies), plus the one
+    optional thing: anonymous usage statistics, off unless the person says yes. Asked again once to people who
+    saw the older notice, since the statistics question is new. */
 function StorageNotice() {
   const onboarded = useStore((s) => s.settings.onboarded);
+  const asked = useStore((s) => s.settings.usageStats !== undefined);
   const [seen, setSeen] = useState(() => {
     try {
-      return localStorage.getItem('kroopy:storage-notice') === '1';
+      return localStorage.getItem('kroopy:storage-notice') === '2';
     } catch {
       return true;
     }
   });
-  if (!onboarded || seen) return null;
+  if (!onboarded || (seen && asked)) return null;
+  const answer = (stats: boolean) => {
+    useStore.getState().setSettings({ usageStats: stats });
+    setSeen(true);
+    try {
+      localStorage.setItem('kroopy:storage-notice', '2');
+    } catch {
+      /* ignore */
+    }
+  };
   return (
     <div className="storage-notice" role="status">
       <p>
         {$t('KROOPY only stores what it needs to work on this device — no ads, no tracking cookies.')}{' '}
+        {$t('Can we count anonymous usage (no account, no device id) to improve the app?')}{' '}
         <Link to="/cookies" className="link">{$t('Learn more')}</Link>
       </p>
-      <Button
-        size="sm"
-        variant="primary"
-        onClick={() => {
-          setSeen(true);
-          try {
-            localStorage.setItem('kroopy:storage-notice', '1');
-          } catch {
-            /* ignore */
-          }
-        }}
-      >
-        {$t('Got it')}
-      </Button>
+      <div className="row gap-8">
+        <Button size="sm" onClick={() => answer(false)}>
+          {$t('No, thanks')}
+        </Button>
+        <Button size="sm" variant="primary" onClick={() => answer(true)}>
+          {$t('Yes, count anonymously')}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -262,9 +275,13 @@ function useLaunchActions() {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const action = params.get('action');
-    if (!action && !params.has('source')) return;
+    const plan = params.get('plan');
+    if (params.has('ref')) captureReferral(params.get('ref'));
+    if (!action && !plan && !params.has('source') && !params.has('ref')) return;
     const kinds = { idea: 'idea', video: 'project', task: 'task', event: 'event' } as const;
     if (action && action in kinds) openModal({ kind: kinds[action as keyof typeof kinds] });
+    if (action === 'voice') openVoiceCapture();
+    if (plan === 'week') openPlanner('week');
     navigate(location.pathname, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -351,6 +368,7 @@ function Routed() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/share" element={<ShareTarget />} />
             <Route path="/account" element={<AccountPage />} />
+            <Route path="/stats" element={<StatsPage />} />
             {['/privacy', '/terms', '/cookies', '/support'].map((p) => (
               <Route key={p} path={p} element={<LegalPage />} />
             ))}
@@ -364,6 +382,9 @@ function Routed() {
       <ConfirmHost />
       <Toaster />
       <Welcome />
+      <PlannerHost />
+      <VoiceCaptureHost />
+      <ReviewPromptHost />
       <StorageNotice />
     </Shell>
   );
@@ -374,6 +395,7 @@ export default function App() {
   useTheme();
   useEffect(() => (hydrated ? startReminders() : undefined), [hydrated]);
   useEffect(() => (hydrated ? startAchievements() : undefined), [hydrated]);
+  useEffect(() => (hydrated ? startUsage() : undefined), [hydrated]);
   useEffect(() => {
     if (!hydrated) return;
     void initSync();

@@ -1,10 +1,13 @@
-import { Cloud, Languages, ShieldCheck, Smartphone, Bell, Database, Download, Keyboard, Layers, ListChecks, Palette, Plug, Plus, RotateCcw, Sparkles, Trash2, Upload, User, X } from 'lucide-react';
+import { Cloud, Languages, ShieldCheck, Smartphone, Bell, Database, Download, Keyboard, Layers, ListChecks, MessageSquareHeart, Palette, Plug, Plus, RotateCcw, Sparkles, Trash2, Upload, User, Wand2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BrandMark, Wordmark } from '@/components/brand';
 import { InstallGuide } from '@/components/Install';
 import { MOD, Avatar } from '@/components/Shell';
 import { Button, Field, Input, Segmented, Switch, Textarea } from '@/components/ui';
 import { uploadFiles } from '@/features/assets';
+import { openPlanner } from '@/features/planner';
+import { openFeedback } from '@/features/review';
+import { SocialConnections } from '@/features/social';
 import { BRAND, DEFAULT_EDITING, DEFAULT_PRODUCTION } from '@/lib/constants';
 import { migrate } from '@/lib/factories';
 import { localFiles } from '@/lib/persistence';
@@ -24,11 +27,13 @@ const SECTIONS = [
   { id: 'language', label: $t('Language'), icon: Languages },
   { id: 'app', label: $t("App"), icon: Smartphone },
   { id: 'profile', label: $t("Profile"), icon: User },
+  { id: 'creator', label: $t('Your content & Kroo'), icon: Wand2 },
   { id: 'appearance', label: $t("Appearance"), icon: Palette },
   { id: 'notifications', label: $t("Notifications"), icon: Bell },
   { id: 'platforms', label: $t("Platforms"), icon: Layers },
   { id: 'content', label: $t("Categories & checklists"), icon: ListChecks },
-  { id: 'integrations', label: $t("Integrations"), icon: Plug },
+  { id: 'weekly', label: $t('Monday plan'), icon: Sparkles },
+  { id: 'integrations', label: $t("Connected accounts"), icon: Plug },
   { id: 'data', label: $t("Data & backup"), icon: Database },
   { id: 'shortcuts', label: $t("Shortcuts"), icon: Keyboard },
   { id: 'legal', label: $t('Privacy & legal'), icon: ShieldCheck },
@@ -281,6 +286,26 @@ export default function SettingsPage() {
             </div>
           </Section>
 
+          <Section id="creator" title={$t('Your content & Kroo')} desc={$t('What you make, where and how often. Kroo uses it to plan your weeks.')}>
+            {settings.creator ? (
+              <div className="setting-row">
+                <div>
+                  <b>{settings.creator.niche}</b>
+                  <span>
+                    {$t('{n} videos per week', { n: settings.creator.weeklyTarget })}
+                    {settings.creator.platformIds.length ? ` · ${settings.creator.platformIds.map((id) => settings.platforms.find((p) => p.id === id)?.name).filter(Boolean).join(', ')}` : ''}
+                  </span>
+                </div>
+                <Button size="sm" onClick={() => openPlanner('week', true)}>{$t('Edit')}</Button>
+              </div>
+            ) : (
+              <div className="setting-row">
+                <div><b>{$t('Not set up yet')}</b><span>{$t('Three quick answers and Kroo plans your week.')}</span></div>
+                <Button size="sm" variant="lime" icon={<Wand2 />} onClick={() => openPlanner('first')}>{$t('Set up')}</Button>
+              </div>
+            )}
+          </Section>
+
           <Section id="appearance" title={$t("Appearance")} desc={$t("Saved on this device and applied before the app loads.")}>
             <div className="setting-row">
               <div><b>{$t("Theme")}</b><span>{$t("Dark uses Ink; light uses Ice surfaces.")}</span></div>
@@ -315,6 +340,13 @@ export default function SettingsPage() {
               ) : (
                 <Button size="sm" onClick={requestNotifications} disabled={perm === 'denied' || perm === 'unsupported'}>{$t("Enable")}</Button>
               )}
+            </div>
+          </Section>
+
+          <Section id="weekly" title={$t('Monday plan')} desc={$t('Every Monday at 9:30, a notification to plan the week with Kroo in one tap.')}>
+            <div className="setting-row">
+              <div><b>{$t('Your week with Kroo')}</b><span>{$t('On screen while KROOPY is open, and on your phone when push notifications are on.')}</span></div>
+              <Switch checked={settings.weeklyPlanPush !== false} onChange={(v) => setSettings({ weeklyPlanPush: v })} label={$t('Your week with Kroo')} />
             </div>
           </Section>
 
@@ -355,26 +387,8 @@ export default function SettingsPage() {
             </div>
           </Section>
 
-          <Section id="integrations" title={$t("Integrations")} desc={$t("No platform is connected. KROOPY never simulates API data — statistics are entered manually until an official integration is configured.")}>
-            <div className="integrations">
-              {[
-                { name: $t("TikTok"), api: 'TikTok Display API / Research API', color: '#FF0055' },
-                { name: $t("Instagram"), api: 'Instagram Graph API (Business/Creator account)', color: BRAND.lime },
-                { name: $t("YouTube"), api: 'YouTube Data API v3 + YouTube Analytics API', color: '#8EA6FF' },
-              ].map((i) => (
-                <div key={i.name} className="integration">
-                  <span className="dot" style={{ background: i.color, width: 10, height: 10 }} />
-                  <div className="grow">
-                    <b>{i.name}</b>
-                    <span className="subtle" style={{ fontSize: 12, display: 'block' }}>{i.api}</span>
-                  </div>
-                  <span className="badge badge--outline">{$t("Not configured · manual entry")}</span>
-                </div>
-              ))}
-            </div>
-            <p className="subtle" style={{ fontSize: 12.5, marginTop: 12 }}>
-              {$t("Official APIs require OAuth and a server to keep tokens secret, so they arrive with the Supabase backend (")}<code>supabase/migrations/0001_init.sql</code> {$t("already models")} <code>analytics_records.source</code> {$t("and per-platform publications). See the README for the integration plan.")}
-            </p>
+          <Section id="integrations" title={$t("Connected accounts")} desc={$t("Connect Instagram, YouTube and TikTok and KROOPY imports your real numbers every day — Kroo then reasons with them. Read-only: KROOPY never posts for you.")}>
+            <SocialConnections />
           </Section>
 
           <Section id="data" title={$t("Data & backup")} desc={$t("Everything lives in this browser (IndexedDB). Export regularly, or before clearing site data.")}>
@@ -442,6 +456,17 @@ export default function SettingsPage() {
           </Section>
 
           <Section id="legal" title={$t('Privacy & legal')} desc={$t('No ads, no tracking. Your content is yours.')}>
+            <div className="setting-row">
+              <div>
+                <b>{$t('Anonymous usage statistics')}</b>
+                <span>{$t('Counts like «someone was active today» or «3 ideas created», with no account, device id or content. Helps us decide what to improve.')}</span>
+              </div>
+              <Switch checked={settings.usageStats === true} onChange={(v) => setSettings({ usageStats: v })} label={$t('Anonymous usage statistics')} />
+            </div>
+            <div className="setting-row">
+              <div><b>{$t('Feedback')}</b><span>{$t('Tell us what to improve — anonymous, read by the KROOPY team.')}</span></div>
+              <Button size="sm" icon={<MessageSquareHeart />} onClick={openFeedback}>{$t('Send feedback')}</Button>
+            </div>
             <div className="legal-links">
               <Link to="/privacy" className="legal-link">{$t('Privacy Policy')}</Link>
               <Link to="/terms" className="legal-link">{$t('Terms of Use')}</Link>

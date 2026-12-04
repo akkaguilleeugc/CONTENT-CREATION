@@ -890,6 +890,12 @@ export function StatsModal({ id, defaults }: { id?: string; defaults?: Partial<A
       }
     >
       <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
+        {v.source && v.source !== 'manual' && (
+          <p className="form-note">
+            {$t('Imported from your connected {network} account. KROOPY updates the numbers every day; you can still link it to a video and choose a category.', { network: v.source === 'instagram' ? 'Instagram' : v.source === 'youtube' ? 'YouTube' : 'TikTok' })}{' '}
+            {v.url && <a href={v.url} target="_blank" rel="noreferrer noopener" className="link">{$t('Open post')}</a>}
+          </p>
+        )}
         <div className="form-grid">
           <Field label={$t("Video from Content Studio")} className="span-2" hint={$t("Optional — or type a title for posts you don’t track here.")}>
             <Select value={v.projectId ?? ''} onChange={(e) => pickProject(e.target.value)} options={projects.map((p) => ({ value: p.id, label: p.title || $t("Untitled") }))} placeholder={$t("Not linked")} />

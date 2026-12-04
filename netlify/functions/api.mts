@@ -34,9 +34,11 @@ import {
   verifySecret,
   type Session,
 } from '../server/auth';
+import { applyReferral } from '../server/entitlements';
 import { HttpError, body, fail, json } from '../server/http';
+import { countServer } from '../server/metrics';
 import { LATE, type PushItem, type PushSub, sendAll, subjectFor, updatePush, vapid } from '../server/push';
-import { aiStore, createState, dataStore, deletePrefix, emptyState, filesStore, pushStore, readState, scopeStores, updateState, usersStore } from '../server/store';
+import { aiStore, createState, dataStore, deletePrefix, emptyState, filesStore, pushStore, readState, scopeStores, socialStore, updateState, usersStore } from '../server/store';
 
 const PART_MAX = 4_000_000; // bytes per file part (function payloads are capped at 6 MB, base64 adds a third)
 
@@ -59,7 +61,7 @@ async function findAccount(email: string): Promise<Account | null> {
 /* ── auth ── */
 async function signup(req: Request, ctx: Context) {
   limitIp(ctx.ip, 20);
-  const { email: rawEmail, password } = await body<{ email?: string; password?: string }>(req, 10_000);
+  const { email: rawEmail, password, ref } = await body<{ email?: string; password?: string; ref?: string }>(req, 10_000);
   const email = normEmail(rawEmail);
   checkEmail(email);
   checkPassword(password);
@@ -75,7 +77,9 @@ async function signup(req: Request, ctx: Context) {
   const recoveryKey = newRecoveryKey();
   const [pw, rk] = await Promise.all([hashSecret(password), hashSecret(normRecoveryKey(recoveryKey))]);
   const account: Account = { uid, email, salt: pw.salt, hash: pw.hash, rsalt: rk.salt, rhash: rk.hash, tv: 1, created: Date.now() };
+  const referred = ref ? await applyReferral(account, ref) : false;
   await users.setJSON(accountKey(uid), account);
+  ctx.waitUntil(countServer(referred ? ['signups', 'referrals'] : ['signups']).catch(() => undefined));
   await createState(uid, emptyState(1));
   return json({ token: await issueToken(uid, 1), user: userOut(account), recoveryKey }, { status: 201 });
 }
@@ -222,6 +226,8 @@ async function deleteAccount(s: Session) {
   await deletePrefix(filesStore(), `${s.uid}/`);
   await pushStore().delete(s.uid);
   await deletePrefix(aiStore(), `${s.uid}/`); // KROOPY AI conversations, memory and usage
+  await deletePrefix(socialStore(), `${s.uid}/`); // connected social accounts and their tokens
+  if (account.ref) await usersStore().delete(`r/${account.ref}`);
   await dataStore().delete(s.uid);
   await usersStore().delete(emailKey(account.email));
   await usersStore().delete(accountKey(s.uid));
@@ -312,4 +318,4 @@ export default async (req: Request, ctx: Context) => {
   }
 };
 
-export const config: Config = { path: '/api/*', excludedPath: ['/api/ai', '/api/ai/*'] };
+export const config: Config = { path: '/api/*', excludedPath: ['/api/ai', '/api/ai/*', '/api/growth/*', '/api/admin/*', '/api/social/*'] };

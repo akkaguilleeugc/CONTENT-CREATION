@@ -15,6 +15,9 @@ import {
   Upload,
   Video,
   CalendarDays,
+  Flame,
+  Share2,
+  Wand2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -24,10 +27,13 @@ import { EmptyState } from '@/components/overlay';
 import { Avatar, NotificationsButton } from '@/components/Shell';
 import { Button, Checkbox, PlatformBadges, PlatformDots } from '@/components/ui';
 import { AssetThumb } from '@/features/assets';
+import { openPlanner } from '@/features/planner';
 import { STAGES, stageLabel } from '@/lib/constants';
 import { newTask } from '@/lib/factories';
 import { spotlightHandlers, useNow } from '@/lib/hooks';
-import { agendaFor, kpis, projectProgress, weekly, type AgendaItem } from '@/lib/metrics';
+import { agendaFor, kpis, projectProgress, publishStreak, weekly, type AgendaItem } from '@/lib/metrics';
+import { track } from '@/lib/usage';
+import { shareWeekCard } from '@/lib/weekCard';
 import { snapshot, useStore } from '@/lib/store';
 import { openModal, toast, useUI } from '@/lib/ui';
 import { cn, fmtMinutes, greeting, plural, relativeDay, todayStr } from '@/lib/utils';
@@ -121,6 +127,8 @@ export default function Overview() {
       </header>
 
       <InstallHint />
+
+      <KrooWeek db={db} week={week} now={now} />
 
       {hasDemo && (
         <div className="demo-banner">
@@ -241,6 +249,76 @@ export default function Overview() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** «Your week with Kroo»: this week's videos against the weekly target, the streak, and one tap to plan or share. */
+function KrooWeek({ db, week, now }: { db: ReturnType<typeof snapshot>; week: ReturnType<typeof weekly>; now: Date }) {
+  const creator = db.settings.creator;
+  const [sharing, setSharing] = useState(false);
+  const st = useMemo(() => publishStreak(db, creator?.weeklyTarget ?? 1, db.settings.weekStartsOn, now), [db, creator?.weeklyTarget, now]);
+  if (!creator) {
+    return (
+      <section className="panel kroo-week kroo-week--intro">
+        <Mascot size={64} state="curious" settleAfterMs={6000} />
+        <div className="kroo-week__text">
+          <h2 className="panel__title">{$t('Let Kroo plan your week')}</h2>
+          <p className="subtle">{$t('Tell Kroo what your content is about and get this week’s videos with hook, script and publish day — in a minute.')}</p>
+        </div>
+        <Button variant="lime" icon={<Wand2 />} onClick={() => openPlanner('first')}>{$t('Plan my week')}</Button>
+      </section>
+    );
+  }
+  const pct = Math.min(100, (st.thisWeek / st.target) * 100);
+  const short = st.target - st.thisWeek - st.planned;
+  const share = async () => {
+    setSharing(true);
+    try {
+      const r = await shareWeekCard({
+        range: `${format(week.start, 'd MMM')} – ${format(week.end, 'd MMM')}`,
+        published: st.thisWeek,
+        target: st.target,
+        streak: st.streak,
+        ideas: week.ideasCaptured,
+        minutes: week.minutes,
+        tasks: week.tasksDone,
+        handle: db.settings.profile.handle,
+      });
+      if (r !== 'cancelled') track('week_card_shared');
+      if (r === 'downloaded') toast($t('Image saved'), { description: $t('Post it to your Stories.') });
+    } catch {
+      toast($t('Could not create the image'), { tone: 'error' });
+    } finally {
+      setSharing(false);
+    }
+  };
+  return (
+    <section className="panel kroo-week">
+      <ProgressRing value={pct} size={84} stroke={8} accent label={$t('{n} of {target} videos this week', { n: st.thisWeek, target: st.target })}>
+        <span className="display" style={{ fontSize: 22 }}>
+          {st.thisWeek}/{st.target}
+        </span>
+      </ProgressRing>
+      <div className="kroo-week__text">
+        <h2 className="panel__title">{st.met ? $t('Weekly goal met!') : $t('Your week with Kroo')}</h2>
+        <p className="subtle">
+          {st.met
+            ? $t('{n} videos published this week. Share it — consistency is contagious.', { n: st.thisWeek })
+            : short > 0
+              ? $t('{planned} planned, {short} still to plan to reach {target} this week.', { planned: st.planned, short, target: st.target })
+              : $t('Everything planned for this week — now record and publish.')}
+        </p>
+        {st.streak > 0 && (
+          <span className="kroo-week__streak">
+            <Flame size={14} /> {st.streak === 1 ? $t('1 week on target') : $t('{n} weeks in a row on target', { n: st.streak })}
+          </span>
+        )}
+      </div>
+      <div className="kroo-week__actions">
+        {short > 0 && <Button variant="lime" icon={<Wand2 />} onClick={() => openPlanner('week')}>{$t('Plan with Kroo')}</Button>}
+        <Button icon={<Share2 />} onClick={() => void share()} disabled={sharing}>{$t('Share my week')}</Button>
+      </div>
+    </section>
   );
 }
 

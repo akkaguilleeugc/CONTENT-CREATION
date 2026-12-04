@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BrandMark } from '@/components/brand';
 import { Button, Field, Input, Segmented } from '@/components/ui';
+import { InvitedNote, PlanCard } from '@/features/planCard';
 import { CloudError } from '@/lib/cloud/backend';
 import { $t } from '@/lib/i18n';
 import { createRecoveryKey, deleteAccount, resetPassword, sendPasswordReset, signIn, signOut, signUp, syncLabel, syncNow, updatePassword, useSync } from '@/lib/sync';
@@ -294,6 +295,7 @@ function SignedIn() {
         </div>
         <Button icon={<RefreshCw />} onClick={() => void syncNow()} loading={status === 'syncing'}>{$t('Sync now')}</Button>
       </div>
+      {kind === 'netlify' && <PlanCard />}
       <div className="sync-how panel">
         <div className="row gap-12"><Laptop /><Smartphone /></div>
         <p>{$t('Sign in with the same account on your laptop and your phone. Complete a task on one and it shows as done on the other in seconds — even if one of them was offline, it catches up as soon as it reconnects.')}</p>
@@ -368,7 +370,12 @@ export default function AccountPage() {
                 <p className="subtle">{$t('KROOPY keeps working on this device. Sync turns on once the KROOPY cloud is connected to this site.')}</p>
               </div>
             </div>
-          ) : status === 'loading' ? null : user ? <SignedIn /> : <AuthCard />}
+          ) : status === 'loading' ? null : user ? <SignedIn /> : (
+            <>
+              <InvitedNote />
+              <AuthCard />
+            </>
+          )}
         </div>
         <aside className="col gap-16">
           <div className="panel account-perks">

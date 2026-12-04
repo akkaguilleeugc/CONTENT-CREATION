@@ -8,6 +8,8 @@
                   metadata { t: last change, tv: token version }
    kroopy-files   <uid>/<fileKey>/<part> → uploaded files, in parts
    kroopy-push    <uid> → push subscriptions + upcoming reminders
+   kroopy-metrics anonymous daily/weekly totals + feedback (no identifiers)
+   kroopy-social  <uid>/<network>/<account> → connected accounts (tokens encrypted)
 
    Every read-modify-write goes through a conditional write
    (onlyIfNew / onlyIfMatch on the ETag) and retries on conflict, so
@@ -30,6 +32,8 @@ export const dataStore = () => open('kroopy-data');
 export const filesStore = () => open('kroopy-files');
 export const pushStore = () => open('kroopy-push');
 export const aiStore = () => open('kroopy-ai');
+export const metricsStore = () => open('kroopy-metrics');
+export const socialStore = () => open('kroopy-social');
 
 /* ── one person's synced records ── */
 export interface StoredRow {

@@ -18,6 +18,7 @@ import {
   Plus,
   RotateCcw,
   Scissors,
+  ScrollText,
   Send,
   Timer,
   Trash2,
@@ -29,6 +30,7 @@ import { ProgressBar, ProgressRing } from '@/components/charts';
 import { EmptyState, Menu } from '@/components/overlay';
 import { Button, Checkbox, ChipToggle, Field, Input, PriorityTag, Segmented, Select, TagInput, Tabs, Textarea } from '@/components/ui';
 import { AssetThumb, Dropzone, uploadFiles } from '@/features/assets';
+import { Teleprompter } from '@/features/teleprompter';
 import { FORMATS, PRIORITIES, SHOT_TYPES, STAGES, stageIndex } from '@/lib/constants';
 import { newTask } from '@/lib/factories';
 import { projectProgress, sumRecords } from '@/lib/metrics';
@@ -88,6 +90,7 @@ export default function Workspace() {
   const navigate = useNavigate();
   const { view: p, patch, flush, dirty } = useProjectDraft(id);
   const [tab, setTab] = useState<Tab>('overview');
+  const [prompter, setPrompter] = useState(false);
   const saveState = useStore((s) => s.saveState);
 
   if (!p)
@@ -207,8 +210,8 @@ export default function Workspace() {
           <div className="ws__panel panel" key={tab}>
             {tab === 'overview' && <OverviewTab p={p} patch={patch} />}
             {tab === 'concept' && <ConceptTab p={p} patch={patch} />}
-            {tab === 'script' && <ScriptTab p={p} patch={patch} />}
-            {tab === 'shots' && <ShotsTab p={p} patch={patch} />}
+            {tab === 'script' && <ScriptTab p={p} patch={patch} onPrompter={() => (flush(), setPrompter(true))} />}
+            {tab === 'shots' && <ShotsTab p={p} patch={patch} onPrompter={() => (flush(), setPrompter(true))} />}
             {tab === 'production' && <ChecklistTab title={$t("Production checklist")} items={p.production} onChange={(production) => patch({ production }, true)} template={store.settings.productionTemplate} />}
             {tab === 'editing' && <ChecklistTab title={$t("Editing checklist")} items={p.editing} onChange={(editing) => patch({ editing }, true)} template={store.settings.editingTemplate} />}
             {tab === 'publish' && <PublishTab p={p} patch={patch} onPublish={() => setStage('published')} />}
@@ -217,11 +220,13 @@ export default function Workspace() {
         </div>
         <Aside p={p} prog={prog} />
       </div>
+      {prompter && <Teleprompter project={p} onClose={() => setPrompter(false)} onShots={(shots) => patch({ shots }, true)} />}
     </div>
   );
 }
 
 type TabProps = { p: ContentProject; patch: (x: Partial<ContentProject>, immediate?: boolean) => void };
+type PrompterProps = TabProps & { onPrompter: () => void };
 
 function OverviewTab({ p, patch }: TabProps) {
   const platforms = useStore((s) => s.settings.platforms);
@@ -309,7 +314,7 @@ function ConceptTab({ p, patch }: TabProps) {
   );
 }
 
-function ScriptTab({ p, patch }: TabProps) {
+function ScriptTab({ p, patch, onPrompter }: PrompterProps) {
   const sections: { k: keyof ContentProject['script']; label: string; ph: string; hint?: string }[] = [
     { k: 'hook', label: $t("Hook"), ph: 'The first 2 seconds. Make them stop scrolling.', hint: '0–3 s' },
     { k: 'intro', label: $t("Introduction"), ph: 'Set up the promise of the video.' },
@@ -327,10 +332,12 @@ function ScriptTab({ p, patch }: TabProps) {
         <span className="badge">{words} words</span>
         <span className="badge badge--accent">≈ {secs >= 60 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : `${secs}s`} spoken</span>
         <span className="subtle hide-mobile" style={{ fontSize: 12 }}>{$t("Autosaves as you type")}</span>
+        <Button size="sm" variant="lime" icon={<ScrollText />} style={{ marginLeft: 'auto' }} disabled={!full} onClick={onPrompter}>
+          {$t('Teleprompter')}
+        </Button>
         <Button
           size="sm"
           icon={<Copy />}
-          style={{ marginLeft: 'auto' }}
           disabled={!full}
           onClick={async () => toast((await copyText(full)) ? $t("Script copied") : $t("Could not copy"), { tone: full ? 'success' : 'error' })}
         >
@@ -352,7 +359,7 @@ function ScriptTab({ p, patch }: TabProps) {
   );
 }
 
-function ShotsTab({ p, patch }: TabProps) {
+function ShotsTab({ p, patch, onPrompter }: PrompterProps) {
   const set = (shots: Shot[], immediate = false) => patch({ shots }, immediate);
   const upd = (id: string, x: Partial<Shot>, immediate = false) => set(p.shots.map((s) => (s.id === id ? { ...s, ...x } : s)), immediate);
   const add = () => set([...p.shots, { id: uid(), description: '', type: 'Medium', location: '', gear: '', status: 'pending', notes: '' }], true);
@@ -372,9 +379,16 @@ function ShotsTab({ p, patch }: TabProps) {
           </span>
           <span className="tnum subtle" style={{ fontSize: 12 }}>{done}/{p.shots.length} shot</span>
         </div>
-        <Button size="sm" variant="primary" icon={<Plus />} onClick={add}>
-          {$t("Add shot")}
-        </Button>
+        <div className="row gap-8">
+          {p.shots.length > 0 && (
+            <Button size="sm" icon={<ScrollText />} onClick={onPrompter}>
+              {$t('Record with teleprompter')}
+            </Button>
+          )}
+          <Button size="sm" variant="primary" icon={<Plus />} onClick={add}>
+            {$t("Add shot")}
+          </Button>
+        </div>
       </div>
       {p.shots.length === 0 ? (
         <EmptyState compact icon={<Film />} title={$t("No shots planned")} text={$t("List every plane you need so recording day is calm and fast.")} actions={<Button icon={<Plus />} onClick={add}>{$t("Add first shot")}</Button>} />

@@ -239,6 +239,7 @@ export interface CalendarEvent extends Entity {
 }
 
 /* ── Analytics ─────────────────────────────────────────────── */
+export type AnalyticsSource = 'manual' | 'instagram' | 'youtube' | 'tiktok';
 export interface AnalyticsRecord extends Entity {
   projectId?: ID;
   /** Free title when the post is not tracked in Content Studio. */
@@ -254,8 +255,12 @@ export interface AnalyticsRecord extends Entity {
   saves: number;
   reach: number;
   followersGained: number;
-  /** Where the numbers came from. Only `manual` exists until an official API is configured. */
-  source: 'manual';
+  /** Where the numbers came from: typed by hand, or imported from a connected account (daily). */
+  source: AnalyticsSource;
+  /** Id of the post on the platform (imported records only). */
+  externalId?: string;
+  /** Link to the post (imported records only). */
+  url?: string;
 }
 
 /* ── Brand & assets ────────────────────────────────────────── */
@@ -383,6 +388,26 @@ export interface Settings {
   onboarded: boolean;
   /** Apple-style liquid glass (liquid-glass-react) on floating surfaces. */
   liquidGlass: boolean;
+  /** What the creator makes, for whom and how often — set in the first minute, used by Kroo to plan. */
+  creator?: CreatorProfile;
+  /** Monday-morning notification: «plan your week with Kroo». On unless turned off. */
+  weeklyPlanPush?: boolean;
+  /** Anonymous, aggregated usage statistics. undefined = not asked yet. */
+  usageStats?: boolean;
+  /** When KROOPY last asked «are you enjoying it?» (after a video goes live). */
+  reviewAskedAt?: Timestamp;
+}
+
+export type CreatorGoal = 'grow' | 'monetize' | 'consistency' | 'brand';
+export interface CreatorProfile {
+  niche: string;
+  audience: string;
+  goal: CreatorGoal;
+  /** Main platforms (ids from Settings.platforms). */
+  platformIds: string[];
+  /** Videos to publish per week (1–14). */
+  weeklyTarget: number;
+  updatedAt: Timestamp;
 }
 
 export interface DB {

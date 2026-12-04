@@ -16,6 +16,7 @@ import { $t, LANG } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
 import { useSync } from '@/lib/sync';
 import { confirmDialog, toast } from '@/lib/ui';
+import { track } from '@/lib/usage';
 import { cn, downloadBlob } from '@/lib/utils';
 
 const SUGGESTIONS = [
@@ -88,6 +89,7 @@ function Chat({ id, initial, deep, onSaved }: { id: string; initial: UIMessage[]
     if (!t || busy || awaiting) return;
     clearError();
     stick.current = true;
+    track('ai_message');
     void sendMessage({ text: t });
     setInput('');
     setTyping(false);
@@ -294,7 +296,7 @@ function MemoryPanel() {
   if (!data) return <p className="subtle">{$t('Loading…')}</p>;
   const KIND: Record<AiMemory['kind'], string> = { preference: $t('Preference'), decision: $t('Decision'), fact: $t('Fact'), goal: $t('Goal') };
   const STATUS: Record<AiActivity['status'], string> = { done: $t('Done'), cancelled: $t('Cancelled'), proposed: $t('Proposed'), error: $t('Error') };
-  const TOOL: Record<string, string> = { save_ideas: $t('Ideas'), create_tasks: $t('Tasks'), add_events: $t('Calendar'), create_video: $t('Video'), remember: $t('Memory'), search_kroopy: $t('Search'), get_schedule: $t('Calendar'), get_stats: $t('Statistics'), get_details: $t('Details') };
+  const TOOL: Record<string, string> = { save_ideas: $t('Ideas'), create_tasks: $t('Tasks'), add_events: $t('Calendar'), create_video: $t('Video'), remember: $t('Memory'), search_kroopy: $t('Search'), get_schedule: $t('Calendar'), get_stats: $t('Statistics'), get_accounts: $t('Connected accounts'), get_details: $t('Details') };
   return (
     <div className="ai-memory">
       <p className="subtle">{$t('What you asked KROOPY AI to keep in mind. It uses it in every conversation; delete anything at any time.')}</p>

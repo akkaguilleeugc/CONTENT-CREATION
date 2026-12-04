@@ -140,6 +140,28 @@ export function weekly(db: DB, weekStartsOn: 0 | 1, now = new Date()) {
   };
 }
 
+/* ── Publishing goal & streak ── */
+/** Videos published in the week that contains `day` (by the day they went live). */
+const publishedIn = (projects: ContentProject[], start: Date, end: Date) =>
+  projects.filter((p) => p.stage === 'published' && !p.demo && inRange(p.publishedAt ?? p.publishDate, start, end)).length;
+
+/** This week's publishing against the weekly target, and how many weeks in a row the target was met.
+    The current week counts once it's met; until then the streak is the run up to last week. */
+export function publishStreak(db: DB, target: number, weekStartsOn: 0 | 1, now = new Date()) {
+  const start = weekStart(now, weekStartsOn);
+  const end = endOfWeek(now, { weekStartsOn });
+  const thisWeek = publishedIn(db.projects, start, end);
+  const planned = db.projects.filter((p) => !p.demo && p.stage !== 'published' && inRange(p.publishDate, start, end) && p.publishDate! >= todayStr()).length;
+  const goal = Math.max(1, target);
+  let streak = thisWeek >= goal ? 1 : 0;
+  for (let w = 1; w < 104; w++) {
+    const s = addDays(start, -7 * w);
+    if (publishedIn(db.projects, s, endOfWeek(s, { weekStartsOn })) >= goal) streak++;
+    else break;
+  }
+  return { thisWeek, planned, target: goal, streak, met: thisWeek >= goal };
+}
+
 /* ── Habits ── */
 export function habitScheduledOn(h: Habit, d: Date): boolean {
   const dow = d.getDay();

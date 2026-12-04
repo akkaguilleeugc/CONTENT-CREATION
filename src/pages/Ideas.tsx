@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Lightbulb,
   List,
+  Mic,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -218,6 +219,9 @@ export default function Ideas() {
                 { value: 'kanban', icon: <Columns3 />, tip: $t("Kanban") },
               ]}
             />
+            <Button icon={<Mic />} onClick={() => void import('@/features/voice').then((m) => m.openVoiceCapture())} tip={$t('Say an idea out loud')}>
+              <span className="hide-mobile">{$t('Voice')}</span>
+            </Button>
             <Button variant="primary" icon={<Plus />} onClick={() => openModal({ kind: 'idea' })} kbd="I">
               {$t("New idea")}
             </Button>

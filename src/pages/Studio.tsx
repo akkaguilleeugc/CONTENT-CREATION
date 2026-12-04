@@ -204,7 +204,7 @@ export default function Studio() {
           onMove={(p, to) => moveTo(p, to as Stage)}
           onOpen={(p) => navigate(`/studio/${p.id}`)}
           renderCard={(p) => <ProjectCard p={p} />}
-          emptyLabel="Drag a video here"
+          emptyLabel={$t('Drag a video here')}
         />
       ) : sorted.length === 0 ? (
         <div className="panel">

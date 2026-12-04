@@ -1,5 +1,6 @@
 /* KROOPY's own cloud — the /api functions deployed with the app (netlify/functions/api.mts).
    Same origin, so there is nothing to configure: no keys, no third-party account. */
+import { clearRef, pendingRef } from '@/lib/growth';
 import { CloudError, type AuthEvent, type CloudBackend, type CloudUser, type PushApi, type SyncRow } from './backend';
 
 const KEY = 'kroopy-cloud-session';
@@ -99,7 +100,9 @@ export function createNetlifyBackend(base = '/api'): CloudBackend {
       return () => listeners.delete(cb);
     },
     async signUp(email, password) {
-      const res = await post<Session & { recoveryKey: string }>('/auth/signup', { email, password }, false);
+      // An invite code from a friend's link (/?ref=CODE) gives both of you Pro days.
+      const res = await post<Session & { recoveryKey: string }>('/auth/signup', { email, password, ref: pendingRef() }, false);
+      clearRef();
       setSession({ token: res.token, user: res.user }, 'SIGNED_IN');
       return { user: res.user, needsConfirmation: false, recoveryKey: res.recoveryKey };
     },

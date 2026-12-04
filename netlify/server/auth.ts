@@ -1,5 +1,5 @@
 /* Accounts: email + password (scrypt), a recovery key for forgotten passwords, signed session tokens. */
-import { createHash, createHmac, randomBytes, randomUUID, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, hkdfSync, randomBytes, randomUUID, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { HttpError } from './http';
 import { configStore, dataStore, getOrCreate, usersStore } from './store';
@@ -17,6 +17,16 @@ export interface Account {
   tv: number;
   created: number;
   fails?: number[];
+  /** KROOPY Pro until this time (ms) — earned with referrals or granted by the owner. */
+  proUntil?: number;
+  /** This account's invite code (see netlify/server/entitlements.ts). */
+  ref?: string;
+  /** Account that invited this one. */
+  referredBy?: string;
+  /** Friends who joined with this account's code and were credited. */
+  referrals?: number;
+  /** When referral credits were given (ms), to cap them per day. */
+  refCredits?: number[];
 }
 
 export const normEmail = (e: unknown) => String(e ?? '').trim().toLowerCase();
@@ -75,6 +85,11 @@ function signingKey() {
   return secretP;
 }
 const b64url = (b: Buffer) => b.toString('base64url');
+
+/** A separate 32-byte key for another purpose (e.g. encrypting social tokens), derived from the site secret. */
+export async function derivedKey(purpose: string): Promise<Buffer> {
+  return Buffer.from(hkdfSync('sha256', await signingKey(), Buffer.alloc(0), `kroopy:${purpose}`, 32));
+}
 
 export async function issueToken(uid: string, tv: number) {
   const exp = Math.floor(Date.now() / 1000) + LIFETIME;

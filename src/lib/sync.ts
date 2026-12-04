@@ -266,7 +266,7 @@ async function pushNow() {
   }
 }
 
-async function pullNow() {
+export async function pullNow() {
   const be = await backend();
   const user = useSync.getState().user;
   if (!be || !user) return;

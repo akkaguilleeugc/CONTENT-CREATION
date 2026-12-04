@@ -15,6 +15,7 @@ import { tool } from 'ai';
 import { z } from 'zod';
 import type { DataState } from '../store';
 import { getConversation, type ConvMeta } from './history';
+import { listAccounts } from '../social';
 import { addMemory, type Memory } from './memory';
 
 type Rec = Record<string, unknown> & { id: string; title?: string; demo?: boolean; updatedAt?: number };
@@ -167,7 +168,7 @@ export function buildTools(env: ToolEnv) {
 
     get_stats: tool({
       description:
-        'Performance numbers the person entered in KROOPY (views, likes, comments, shares, saves, reach, followers gained), per platform, with best and worst posts, for a date range. These are manual entries, not live data from the platforms — say so when you use them, and always state the period analysed.',
+        'Performance numbers in KROOPY (views, likes, comments, shares, saves, reach, followers gained), per platform, with best and worst posts, for a date range. Each post says where its numbers come from: imported daily from a connected Instagram/YouTube/TikTok account, or typed by hand. Say which when you use them, and always state the period analysed.',
       inputSchema: z.object({ from: date.optional(), to: date.optional(), platform: z.string().max(40).optional() }),
       execute: async ({ from, to, platform }) => {
         const settings = (env.state?.rows['_single/settings']?.d ?? {}) as { platforms?: { id: string; name: string }[] };
@@ -189,15 +190,52 @@ export function buildTools(env: ToolEnv) {
           b.reach += n(a.reach);
           b.followersGained += n(a.followersGained);
         }
-        const brief = (a: Rec) => ({ date: a.publishedDate, title: str(a.title, 80), platform: names.get(String(a.platformId)) ?? a.platformId, format: a.format, category: a.category, views: n(a.views), likes: n(a.likes), comments: n(a.comments), shares: n(a.shares), saves: n(a.saves) });
+        const brief = (a: Rec) => ({ date: a.publishedDate, title: str(a.title, 80), platform: names.get(String(a.platformId)) ?? a.platformId, format: a.format, category: a.category, source: a.source || 'manual', views: n(a.views), likes: n(a.likes), comments: n(a.comments), shares: n(a.shares), saves: n(a.saves) });
+        const sources: Record<string, number> = {};
+        for (const a of list) sources[String(a.source || 'manual')] = (sources[String(a.source || 'manual')] ?? 0) + 1;
         const byViews = [...list].sort((a, b) => n(b.views) - n(a.views));
         return {
           period: { from: from ?? 'all', to: to ?? 'all' },
-          source: 'entered by hand in KROOPY (social accounts are not connected yet)',
+          sources, // posts per origin: manual = typed by hand; instagram/youtube/tiktok = imported from the connected account
           posts: list.length,
           byPlatform,
           best: byViews.slice(0, 5).map(brief),
           worst: byViews.slice(-5).reverse().map(brief),
+        };
+      },
+    }),
+
+    get_accounts: tool({
+      description:
+        'The Instagram, YouTube and TikTok accounts the person connected to KROOPY (read-only), with current followers/subscribers, growth over the last 7 and 30 days and when they were last imported. Use it for audience or growth questions. If none are connected, suggest Settings → Connected accounts.',
+      inputSchema: z.object({}),
+      execute: async () => {
+        const accounts = await listAccounts(env.uid).catch(() => []);
+        const dayMs = 86_400_000;
+        const at = (f: Record<string, number>, daysAgo: number) => {
+          const limit = new Date(Date.now() - daysAgo * dayMs).toISOString().slice(0, 10);
+          const k = Object.keys(f).sort().filter((d) => d <= limit).pop();
+          return k ? f[k] : undefined;
+        };
+        return {
+          connected: accounts.length,
+          accounts: accounts.map((a) => {
+            const days = Object.keys(a.followers).sort();
+            const now = days.length ? a.followers[days[days.length - 1]!] : undefined;
+            const w = at(a.followers, 7);
+            const m = at(a.followers, 30);
+            return {
+              network: a.network,
+              handle: a.handle,
+              followers: now ?? null,
+              growth7d: now !== undefined && w !== undefined ? now - w : null,
+              growth30d: now !== undefined && m !== undefined ? now - m : null,
+              trackedSince: days[0] ?? null,
+              posts: a.posts ?? null,
+              lastImport: a.lastSync ? new Date(a.lastSync).toISOString().slice(0, 16) : null,
+              problem: a.lastError ? 'the last import failed — they may need to reconnect it' : undefined,
+            };
+          }),
         };
       },
     }),

@@ -91,19 +91,22 @@ const DEVICES = [
     await p.context().close();
   };
 
-  // App icons (square, full bleed — the OS applies its own mask/rounding)
-  for (const s of [512, 192]) await shot(iconHtml(s, 0.62), s, s, path.join(OUT, `icon-${s}.png`), false);
-  // Maskable: artwork inside the 80 % safe circle
-  for (const s of [512, 192]) await shot(iconHtml(s, 0.5), s, s, path.join(OUT, `maskable-${s}.png`), false);
-  // Apple touch icon (iOS rounds it; no transparency allowed)
-  await shot(iconHtml(180, 0.62), 180, 180, path.join(OUT, 'apple-touch-icon.png'), false);
-  // Favicons: rounded plate so they read well in tabs
-  for (const s of [48, 32, 16]) await shot(iconHtml(s, 0.74, 24, s >= 32), s, s, path.join(OUT, `favicon-${s}.png`));
-  // Android notification badge
-  await shot(badgeHtml(96), 96, 96, path.join(OUT, 'badge-96.png'));
+  if (!process.env.ONLY_SHORTCUTS) {
+    // App icons (square, full bleed — the OS applies its own mask/rounding)
+    for (const s of [512, 192]) await shot(iconHtml(s, 0.62), s, s, path.join(OUT, `icon-${s}.png`), false);
+    // Maskable: artwork inside the 80 % safe circle
+    for (const s of [512, 192]) await shot(iconHtml(s, 0.5), s, s, path.join(OUT, `maskable-${s}.png`), false);
+    // Apple touch icon (iOS rounds it; no transparency allowed)
+    await shot(iconHtml(180, 0.62), 180, 180, path.join(OUT, 'apple-touch-icon.png'), false);
+    // Favicons: rounded plate so they read well in tabs
+    for (const s of [48, 32, 16]) await shot(iconHtml(s, 0.74, 24, s >= 32), s, s, path.join(OUT, `favicon-${s}.png`));
+    // Android notification badge
+    await shot(badgeHtml(96), 96, 96, path.join(OUT, 'badge-96.png'));
+  }
   // Shortcut icons (long-press on the home-screen icon)
-  for (const [name, icon] of [['idea', 'Lightbulb'], ['video', 'Clapperboard'], ['task', 'ListPlus'], ['calendar', 'CalendarDays']])
+  for (const [name, icon] of [['idea', 'Lightbulb'], ['video', 'Clapperboard'], ['task', 'ListPlus'], ['calendar', 'CalendarDays'], ['voice', 'Mic'], ['plan', 'Wand2'], ['ai', 'Sparkles']])
     await shot(shortcutHtml(192, icon), 192, 192, path.join(OUT, `shortcut-${name}.png`));
+  if (process.env.ONLY_SHORTCUTS) return void (await browser.close());
   // iOS launch screens
   for (const [w, h, r] of DEVICES) {
     const p = await (await browser.newContext({ viewport: { width: w * r, height: h * r }, deviceScaleFactor: 1 })).newPage();

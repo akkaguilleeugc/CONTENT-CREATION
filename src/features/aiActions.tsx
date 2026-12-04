@@ -196,6 +196,7 @@ export function ToolChip({ part }: { part: ToolPart }) {
     label = running ? $t('Searching your KROOPY…') : `${$t('Searched your KROOPY')}${q ? `: ${q}` : ''} · ${n === 1 ? $t('1 result') : $t('{n} results', { n })}`;
   } else if (name === 'get_schedule') label = running ? $t('Checking your calendar…') : $t('Checked your calendar ({from} → {to})', { from: String(input.from ?? ''), to: String(input.to ?? '') });
   else if (name === 'get_stats') label = running ? $t('Reviewing your statistics…') : $t('Reviewed your statistics');
+  else if (name === 'get_accounts') label = running ? $t('Checking your connected accounts…') : $t('Checked your connected accounts');
   else label = running ? $t('Opening…') : $t('Opened the details');
   return (
     <div className={cn('ai-chip', running && 'ai-chip--running')}>
