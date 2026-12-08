@@ -281,6 +281,33 @@ cd motion && node yt-subscribe/build.cjs && node yt-subscribe/render.cjs cues \
 # versión compacta: lo mismo con VARIANT=compact delante de frames, encode y hevc
 ```
 
+## Overlay «Sígueme en TikTok» (7 s, 4K, fondo transparente) — `motion/tt-follow/`
+
+Lo mismo con tu perfil de TikTok (GUILLE★ · @akkaguillee), con la interfaz en inglés como en tu app. La secuencia:
+
+1. El logo de TikTok entra con el glitch cian/rojo típico de la marca y se abre en la tarjeta del perfil, con un brillo morado arriba.
+2. Entran el nombre con el verificado, el usuario, la foto, los contadores subiendo (948 Following · 14,999 Followers · 1.2M Likes), la bio y los botones «Follow» y «Message».
+3. Un anillo rojo con su sombra cian late alrededor de «Follow». La cámara se acerca, el cursor hace clic: «Follow» → «Following», Followers pasa a 15K y salen corazones rojos y cian.
+4. La cámara se aleja y la tarjeta vuelve a ser el logo, con otro glitch.
+
+Sonido: pop, glitch digital, whooshes, tics del contador, clic, campanita de éxito y burbujas de los corazones.
+
+| Archivo | Qué es |
+|---|---|
+| `motion/out/tiktok-follow-overlay-compact-4k60-iphone-hevc-alpha.mov` | **Para esquinas y laterales, en CapCut iPhone.** HEVC con alfa (color premultiplicado). Nada se acerca a menos de ~58 px (en 1080p) de ningún borde |
+| `motion/out/tiktok-follow-overlay-4k60-iphone-hevc-alpha.mov` | Lo mismo a pantalla completa (el zoom llega a los bordes) |
+| `motion/out/tiktok-follow-overlay[-compact]-4k60-prores4444.mov` | ProRes 4444 con alfa para editores de escritorio. No está en git (pesa demasiado) |
+| `motion/out/tiktok-follow-overlay[-compact]-4k60-alpha.webm` · `-greenscreen.mp4` · `-preview.mp4` | WebM con alfa, fondo verde y vista previa |
+| `motion/tt-follow/profile.json` | Nombre, usuario, números, bio, enlace y textos de los botones |
+
+```bash
+cd motion && node tt-follow/build.cjs && node tt-follow/render.cjs cues \
+  && python3 tt-follow/sfx.py out/tt-follow-cues.json out/tt-follow-sfx.wav \
+  && node tt-follow/render.cjs frames 4 && node tt-follow/render.cjs encode \
+  && FFMPEG_HEVC=/ruta/a/ffmpeg-7.1-o-superior node tt-follow/render.cjs hevc
+# versión compacta: lo mismo con VARIANT=compact delante de frames, encode y hevc
+```
+
 ## Atajos
 
 `⌘/Ctrl K` paleta · `N` crear · `/` buscar · `I` idea · `V` vídeo · `T` tarea · `E` evento · `U` subir · `G` + `O/I/S/C/T/R/A/B/L` navegar · `Esc` cerrar.
