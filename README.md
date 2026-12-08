@@ -294,7 +294,7 @@ Sonido: pop, glitch digital, whooshes, tics del contador, clic, campanita de éx
 
 | Archivo | Qué es |
 |---|---|
-| `motion/out/tiktok-follow-overlay-compact-4k60-iphone-hevc-alpha.mov` | **Para esquinas y laterales, en CapCut iPhone.** HEVC con alfa (color premultiplicado). Nada se acerca a menos de ~58 px (en 1080p) de ningún borde |
+| `motion/out/tiktok-follow-overlay-compact-4k60-iphone-hevc-alpha.mov` | **Para esquinas y laterales, en CapCut iPhone.** HEVC con alfa (color premultiplicado). Nada se acerca a menos de ~57 px (en 1080p) de ningún borde |
 | `motion/out/tiktok-follow-overlay-4k60-iphone-hevc-alpha.mov` | Lo mismo a pantalla completa (el zoom llega a los bordes) |
 | `motion/out/tiktok-follow-overlay[-compact]-4k60-prores4444.mov` | ProRes 4444 con alfa para editores de escritorio. No está en git (pesa demasiado) |
 | `motion/out/tiktok-follow-overlay[-compact]-4k60-alpha.webm` · `-greenscreen.mp4` · `-preview.mp4` | WebM con alfa, fondo verde y vista previa |
