@@ -6,6 +6,7 @@
  *   node render.cjs cues              # sound cue times → out/ig-follow-cues.json (read by sfx.py)
  *   node render.cjs frames [workers] [from to]  # 3840×2160 RGBA PNG frames, 60 fps, 3 sub-frames blended (motion blur)
  *   node render.cjs encode            # 4K60: ProRes 4444 + alpha, green-screen MP4, WebM VP9 alpha, preview MP4
+ *   FFMPEG_HEVC=/path/ffmpeg7.1+ node render.cjs hevc  # iPhone/CapCut: HEVC + alpha, premultiplied colour
  *   VARIANT=compact node render.cjs … # same, but the animation never leaves the frame (for corners / small overlays)
  *
  * Motion blur is averaged in premultiplied alpha so moving edges never get dark fringes,
@@ -155,11 +156,27 @@ async function encode() {
   console.log('encoded →', OUT);
 }
 
+// iPhone / CapCut mobile: HEVC with alpha (needs an ffmpeg ≥ 7.1 built with libx265 alpha support → env FFMPEG_HEVC).
+// Colour is stored PREMULTIPLIED by alpha: that is how iOS / CapCut composite it. With straight colour the
+// soft glows (pink Instagram glow, motion blur) show up as solid halos with hard edges.
+async function hevc() {
+  const ff = process.env.FFMPEG_HEVC || 'ffmpeg';
+  const WAV = path.join(OUT, 'ig-follow-sfx.wav');
+  await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-framerate', String(FPS), '-start_number', '0', '-i', path.join(FRAMES, 'f_%05d.png'), '-i', WAV,
+    '-map', '0:v', '-map', '1:a', '-shortest',
+    '-vf', 'format=rgba,premultiply=inplace=1,scale=out_color_matrix=bt709:out_range=tv,format=yuva420p',
+    '-c:v', 'libx265', '-pix_fmt', 'yuva420p', '-preset', 'slow', '-crf', '16', '-tag:v', 'hvc1',
+    '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv',
+    '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-movflags', '+faststart', path.join(OUT, `${NAME}-4k60-iphone-hevc-alpha.mov`)]);
+  console.log('hevc →', path.join(OUT, `${NAME}-4k60-iphone-hevc-alpha.mov`));
+}
+
 (async () => {
   const [mode, arg, arg2] = process.argv.slice(2);
   if (mode === 'stills') await stills(arg, JSON.parse(arg2));
   else if (mode === 'cues') await cues();
   else if (mode === 'frames') await frames(Number(arg) || 4, process.argv[5] ? Number(arg2) : null, process.argv[5] ? Number(process.argv[5]) : null);
   else if (mode === 'encode') await encode();
-  else console.log('usage: node render.cjs stills dir "[[name,t],…]" | cues | frames [workers] | encode');
+  else if (mode === 'hevc') await hevc();
+  else console.log('usage: node render.cjs stills dir "[[name,t],…]" | cues | frames [workers] | encode | hevc');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -228,8 +228,14 @@ Horizontal 16:9, 3840×2160 a 60 fps, para meterlo encima del vídeo de YouTube 
 
 Sin música, solo efectos: pop, whooshes, tics del contador, clic de ratón y campanita de éxito.
 
+Hay dos versiones con la misma animación:
+
+- **Pantalla completa** (`instagram-follow-overlay-4k60-*`): la tarjeta es grande y el zoom llega casi hasta los bordes. Úsala a tamaño completo.
+- **Compacta** (`instagram-follow-overlay-compact-4k60-*`): la tarjeta es algo más pequeña y el zoom más suave. Nada (tarjeta, sombra, corazones, cursor) se acerca nunca a menos de ~80 px (en 1080p) de ningún borde. Puedes reducirla y colocarla en cualquier esquina o lado sin que se corte.
+
 | Archivo | Qué es |
 |---|---|
+| `motion/out/instagram-follow-overlay[-compact]-4k60-iphone-hevc-alpha.mov` | **Para CapCut en iPhone.** HEVC con canal alfa: se pone encima y ya es transparente, sin croma. El color va premultiplicado por el alfa, que es como lo mezcla iOS; así los brillos suaves no salen con bordes duros |
 | `motion/out/instagram-follow-overlay-4k60-prores4444.mov` | **Principal.** ProRes 4444 con canal alfa + audio PCM 24 bit (Premiere, DaVinci, Final Cut, After Effects, CapCut PC). No está en git (pesa demasiado para GitHub) |
 | `motion/out/instagram-follow-overlay-4k60-alpha.webm` | VP9 con alfa + Opus (ligero; OBS, navegadores, Kdenlive, Shotcut) |
 | `motion/out/instagram-follow-overlay-4k60-greenscreen.mp4` | Fondo verde #00FF00 para editores sin alfa (CapCut móvil, InShot…): aplicar «croma» |
@@ -243,7 +249,9 @@ Sin música, solo efectos: pop, whooshes, tics del contador, clic de ratón y ca
 ```bash
 cd motion/ig-follow && node build.cjs && cd .. && node ig-follow/render.cjs cues \
   && python3 ig-follow/sfx.py out/ig-follow-cues.json out/ig-follow-sfx.wav \
-  && node ig-follow/render.cjs frames 4 && node ig-follow/render.cjs encode
+  && node ig-follow/render.cjs frames 4 && node ig-follow/render.cjs encode \
+  && FFMPEG_HEVC=/ruta/a/ffmpeg-7.1-o-superior node ig-follow/render.cjs hevc
+# versión compacta: lo mismo con VARIANT=compact delante de frames, encode y hevc
 ```
 
 ## Atajos
