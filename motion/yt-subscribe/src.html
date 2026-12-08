@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>YouTube subscribe overlay · @akkaguillee (1920×1080 · transparent)</title>
+<!--
+  Overlay for YouTube: play glyph → channel card → cursor clicks Subscribe → Subscribed + bell.
+  Transparent background. Every style is computed from time inside window.seek(t): no CSS
+  animations, no timers, no state between frames, so seek(3.2) always draws the same picture.
+  Built from src.html by build.cjs (inlines Inter, the avatar and channel.json). Rendered by render.cjs.
+-->
+<style>
+@font-face { font-family: 'InterV'; font-weight: 100 900; src: url(data:font/woff2;base64,__INTER_B64__) format('woff2'); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; background: transparent; overflow: hidden; }
+body { font-family: 'InterV', 'Inter', system-ui, sans-serif; color: #F1F1F1; -webkit-font-smoothing: antialiased; font-kerning: normal; }
+body.preview { background: radial-gradient(120% 120% at 30% 20%, #3a4656 0%, #1b222c 55%, #10141a 100%); }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; }
+#cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#rig { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 960px 540px; }
+
+/* Play glyph (drawn) */
+.yred { background: linear-gradient(160deg, #FF3B5C 0%, #FF0033 45%, #E3002B 100%); }
+#glyph { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; overflow: hidden; }
+#glyph svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#glyph .shine { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(165deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,0) 46%); }
+
+/* Card */
+#card { position: absolute; left: 0; top: 0; overflow: hidden; }
+#card .bg-grad, #card .bg-dark { position: absolute; inset: 0; }
+#card .bg-dark { background: linear-gradient(180deg, #1C1C1E 0%, #0F0F0F 62%); }
+#card .edge { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.085), inset 0 1.5px 0 rgba(255,255,255,.07); }
+#card .sweep { position: absolute; top: -20%; height: 140%; width: 260px; left: 0; background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.075) 50%, rgba(255,255,255,0) 100%); transform-origin: 0 0; }
+#shadow { position: absolute; left: 0; top: 0; }
+
+#content { position: absolute; left: 0; top: 0; width: 1240px; padding: 34px 60px 52px; }
+#head { display: flex; align-items: center; height: 46px; }
+#headSlot { width: 62px; height: 44px; flex: none; }
+#headLabel { margin-left: 14px; font-size: 31px; font-weight: 700; letter-spacing: -0.045em; }
+#headDots { margin-left: auto; display: flex; gap: 6px; }
+#headDots i { width: 7px; height: 7px; border-radius: 50%; background: #F1F1F1; display: block; }
+#banner { position: relative; margin-top: 24px; height: 180px; border-radius: 22px; overflow: hidden; background: #FFF1DC; }
+#bannerSvg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transform-origin: 50% 50%; }
+#bannerSvg .dd { transform-box: fill-box; transform-origin: center; }
+#idRow { display: flex; align-items: center; margin-top: 26px; }
+#ava { position: relative; width: 156px; height: 156px; flex: none; }
+#ring { position: absolute; inset: 0; width: 156px; height: 156px; }
+#avaImg { position: absolute; left: 6px; top: 6px; width: 144px; height: 144px; border-radius: 50%; overflow: hidden; background: #272727; }
+#avaImg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#col { margin-left: 30px; flex: 1; min-width: 0; }
+#row1 { display: flex; align-items: center; height: 56px; }
+#cname { font-size: 46px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; line-height: 1; }
+#badge { width: 30px; height: 30px; margin-left: 12px; flex: none; }
+#badge svg { width: 100%; height: 100%; display: block; overflow: visible; }
+#row2 { display: flex; align-items: center; margin-top: 8px; font-size: 27px; line-height: 38px; height: 38px; white-space: nowrap; color: #AAAAAA; }
+#row2 .sep { margin: 0 12px; }
+.stat { display: flex; gap: 0.3em; }
+.num { position: relative; display: flex; justify-content: flex-end; overflow: hidden; white-space: nowrap; color: #F1F1F1; font-weight: 650; height: 38px; }
+.num .d { display: inline-block; position: relative; }
+#row3 { margin-top: 22px; font-size: 26px; line-height: 38px; color: #C9C9C9; }
+#row3 .ln { display: block; white-space: nowrap; }
+#row3 .more { color: #F1F1F1; font-weight: 600; margin-left: 8px; }
+#row3 .lnk { color: #3EA6FF; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+#row3 .lnk svg { width: 26px; height: 26px; flex: none; }
+.mask { overflow: hidden; display: block; padding: 4px 0 6px; margin: -4px 0 -6px; }
+.mask > .in { display: block; }
+#row4 { display: flex; align-items: center; margin-top: 22px; height: 58px; }
+.btn { position: relative; height: 58px; border-radius: 29px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; flex: none; }
+#btnSub { background: #F1F1F1; color: #0F0F0F; }
+#btnCom { margin-left: 12px; background: #272727; color: #F1F1F1; padding: 0 28px 0 22px; gap: 10px; }
+#btnCom svg { width: 30px; height: 30px; flex: none; }
+#btnSub .bgOn { position: absolute; inset: 0; background: #272727; opacity: 0; }
+#btnSub .lbl { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 10px; }
+#lblB { color: #F1F1F1; }
+#btnSub .ripple { position: absolute; left: 0; top: 0; width: 100px; height: 100px; margin: -50px 0 0 -50px; border-radius: 50%; background: rgba(0,0,0,.28); }
+#bellIc { width: 28px; height: 28px; flex: none; transform-origin: 50% 12%; overflow: visible; }
+#btnRing { position: absolute; left: 0; top: 0; border-radius: 40px; padding: 3.5px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+#btnGlow { position: absolute; left: 0; top: 0; border-radius: 40px; filter: blur(16px); }
+
+#fx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#fx .p { position: absolute; left: 0; top: 0; }
+#fx svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+#cursor { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+#cursor svg { position: absolute; filter: drop-shadow(0 5px 8px rgba(0,0,0,.45)); overflow: visible; }
+#arrow { left: -3px; top: -3px; width: 40px; height: 56px; }
+#hand { left: -21px; top: -3px; width: 52px; height: 62px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="cam">
+    <div id="rig">
+      <div id="shadow"></div>
+      <div id="card"><div class="bg-grad yred"></div><div class="bg-dark"></div><div class="sweep"></div><div class="edge"></div></div>
+      <div id="btnGlow"></div>
+      <div id="content">
+        <div id="head"><div id="headSlot"></div><span id="headLabel">YouTube</span><div id="headDots"><i></i><i></i><i></i></div></div>
+        <div id="banner"><svg id="bannerSvg" viewBox="0 0 1120 180" preserveAspectRatio="xMidYMid slice"></svg></div>
+        <div id="idRow">
+          <div id="ava">
+            <svg id="ring" viewBox="0 0 156 156"><circle id="ringC" cx="78" cy="78" r="76" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2.6" stroke-linecap="round"/></svg>
+            <div id="avaImg"><img id="avaPic" src="data:image/jpeg;base64,__AVATAR_B64__" alt=""></div>
+          </div>
+          <div id="col">
+            <div id="row1">
+              <div class="mask" id="nameMask"><span class="in" id="cname"></span></div>
+              <div id="badge"><svg viewBox="-20 -20 40 40"><circle r="17" fill="#AAAAAA"/><path d="M-7.4 0.2 L-2.4 5.2 L7.8 -5.2" fill="none" stroke="#0F0F0F" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+            <div id="row2">
+              <span id="handle"></span><span class="sep">•</span>
+              <div class="stat" id="stSubs"><b class="num" id="nSubs"></b><span id="lSubs"></span></div><span class="sep">•</span>
+              <div class="stat" id="stVids"><b class="num" id="nVids"></b><span id="lVids"></span></div>
+            </div>
+          </div>
+        </div>
+        <div id="row3"></div>
+        <div id="row4">
+          <div class="btn" id="btnSub">
+            <div class="bgOn"></div>
+            <div class="ripple"></div>
+            <div class="lbl" id="lblA"></div>
+            <div class="lbl" id="lblB"><svg id="bellIc" viewBox="0 0 24 24"><path d="M12 3.2c-3.3 0-5.6 2.5-5.6 5.8v3.6L4.6 15.4v1.2h14.8v-1.2l-1.8-2.8V9c0-3.3-2.3-5.8-5.6-5.8z" fill="none" stroke="#F1F1F1" stroke-width="2" stroke-linejoin="round"/><path d="M9.6 18.6a2.4 2.4 0 0 0 4.8 0" fill="none" stroke="#F1F1F1" stroke-width="2" stroke-linecap="round"/></svg><span id="lblBtxt"></span><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="#F1F1F1" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="btn" id="btnCom"><svg viewBox="0 0 24 24" fill="none" stroke="#F1F1F1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.2" r="3.3"/><path d="M2.8 19.2c.6-3.3 3.1-5.2 6.2-5.2s5.6 1.9 6.2 5.2"/><circle cx="16.6" cy="9" r="2.6"/><path d="M17.2 14.2c2.3.3 3.8 1.9 4.2 4.4"/></svg><span id="lblCom"></span></div>
+        </div>
+      </div>
+      <div id="btnRing"></div>
+      <div id="fx"></div>
+      <div id="glyph" class="yred"><div class="shine"></div><svg viewBox="0 0 142 100" preserveAspectRatio="none"><path d="M57 30.5 L57 69.5 L91.5 50 Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>
+      <div id="cursor">
+        <svg id="arrow" viewBox="0 0 40 56"><path d="M3 3 L3 43 L12.6 34 L19.2 49.2 L26.4 46.2 L19.9 31.2 L33 31.2 Z" fill="#fff" stroke="#0b0b0b" stroke-width="2.6" stroke-linejoin="round"/></svg>
+        <svg id="hand" viewBox="0 0 52 62">
+          <g fill="#0b0b0b" stroke="#0b0b0b" stroke-width="5" stroke-linejoin="round">
+            <rect x="17" y="3" width="9.6" height="34" rx="4.8"/><rect x="26" y="20" width="9" height="20" rx="4.5"/><rect x="34.4" y="23" width="8.8" height="18" rx="4.4"/><rect x="42.4" y="26.5" width="7.6" height="16" rx="3.8"/>
+            <rect x="12.5" y="30" width="37.5" height="29" rx="12"/><rect x="3" y="28" width="9" height="20" rx="4.5" transform="rotate(-38 7.5 38)"/>
+          </g>
+          <g fill="#fff">
+            <rect x="17" y="3" width="9.6" height="34" rx="4.8"/><rect x="26" y="20" width="9" height="20" rx="4.5"/><rect x="34.4" y="23" width="8.8" height="18" rx="4.4"/><rect x="42.4" y="26.5" width="7.6" height="16" rx="3.8"/>
+            <rect x="12.5" y="30" width="37.5" height="29" rx="12"/><rect x="3" y="28" width="9" height="20" rx="4.5" transform="rotate(-38 7.5 38)"/>
+          </g>
+          <g stroke="#0b0b0b" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M26.2 24 V33"/><path d="M34.6 27 V35"/><path d="M42.6 30 V37"/></g>
+        </svg>
+      </div>
+    </div>
+    </div>
+  </div>
+</div>
+<script>
+// ── Channel data ─────────────────────────────────────────────────────
+const CH = __CHANNEL_JSON__;
+
+// ?fit → compact variant: everything stays inside the frame at all times (for corners / small overlays)
+const FIT = /[?&]fit\b/.test(location.search);
+
+// ── Timeline (seconds) ───────────────────────────────────────────────
+const DUR = 7.0;
+const T = {
+  pop: [0.0, 0.52],
+  morph: [0.46, 1.1],          // glyph → card
+  glyphFly: [0.5, 1.08],       // glyph shrinks into the header slot
+  head: [0.92, 1.32],
+  banner: [0.88, 1.42],        // banner wipes in left → right
+  bText: [1.0, 1.5], doodles: [1.02, 1.95], bSide: [1.2, 1.62],
+  ava: [1.04, 1.62], ring: [1.14, 1.9],
+  name: [1.14, 1.56], badge: [1.38, 1.94],
+  meta: [1.24, 1.68], count: [1.3, 2.2],
+  desc0: 1.4, descStep: 0.07,
+  btnS: [1.5, 1.96], btnC: [1.56, 2.02],
+  sweep: [1.95, 2.75],
+  pulse: [1.98, 3.0],          // gradient highlight around Subscribe
+  zoomIn: [2.3, 3.08],
+  cursorIn: [2.44, 3.06], hover: 2.98,
+  press: 3.12, release: 3.2,
+  sub: [3.2, 3.48],
+  burst: 3.2,
+  roll: [3.3, 3.66],
+  bell: [3.5, 4.4],
+  cursorOut: [3.62, 4.1],
+  zoomOut: [3.86, 4.7],
+  exitContent: [5.92, 6.24],
+  exitMorph: [6.1, 6.56],
+  exitPop: [6.54, 6.88],
+};
+
+// Sound cues consumed by sfx.py
+window.CUES = {
+  pop: T.pop[0] + 0.02,
+  morphWhoosh: T.morph[0],
+  land: T.morph[1] - 0.06,
+  avatar: T.ava[0] + 0.03,
+  badge: T.badge[0] + 0.05,
+  countStart: T.count[0], countEnd: T.count[1],
+  sweep: T.sweep[0] + 0.1,
+  shimmer: T.pulse[0] + 0.1,
+  zoomIn: T.zoomIn[0],
+  press: T.press, release: T.release,
+  sub: T.sub[0] + 0.02,
+  burst: T.burst,
+  roll: T.roll[0] + 0.08,
+  bell: T.bell[0],
+  doodles: T.doodles[0], doodleStep: 0.075, doodleN: 10,
+  zoomOut: T.zoomOut[0],
+  exitWhoosh: T.exitContent[0] + 0.05,
+  exitPop: T.exitPop[0] + 0.06,
+  dur: DUR,
+};
+
+// ── Easing ───────────────────────────────────────────────────────────
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const oCubic = (p) => 1 - Math.pow(1 - p, 3);
+const oQuart = (p) => 1 - Math.pow(1 - p, 4);
+const oQuint = (p) => 1 - Math.pow(1 - p, 5);
+const oExpo = (p) => (p >= 1 ? 1 : 1 - Math.pow(2, -10 * p));
+const iCubic = (p) => p * p * p;
+const ioCubic = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const ioQuint = (p) => (p < 0.5 ? 16 * p ** 5 : 1 - Math.pow(-2 * p + 2, 5) / 2);
+const iBack = (p, c = 1.7) => (c + 1) * p * p * p - c * p * p;
+const oBack = (p, c = 1.7) => 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2);
+/** Damped spring 0→1 over p∈[0,1]; zeta lower = bouncier. */
+function spring(p, zeta = 0.42, w = 13) {
+  if (p <= 0) return 0;
+  if (p >= 1) return 1;
+  const wd = w * Math.sqrt(1 - zeta * zeta);
+  const env = Math.exp(-zeta * w * p);
+  const x = 1 - env * (Math.cos(wd * p) + (zeta * w / wd) * Math.sin(wd * p));
+  return lerp(x, 1, Math.pow(p, 6));
+}
+const hump = (p) => Math.sin(Math.PI * clamp(p)) ** 2;
+
+// ── Helpers ──────────────────────────────────────────────────────────
+const $ = (id) => document.getElementById(id);
+const px = (v) => v.toFixed(3) + 'px';
+function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, CH.thousands); }
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// Texts
+(function texts() {
+  $('cname').textContent = CH.name;
+  $('handle').textContent = CH.handle;
+  $('lSubs').textContent = CH.labels.subscribers;
+  $('lVids').textContent = CH.labels.videos;
+  $('lblA').textContent = CH.labels.subscribe;
+  $('lblBtxt').textContent = CH.labels.subscribed;
+  $('lblCom').textContent = CH.labels.community;
+  const lines = [`<span class="ln">${CH.desc}<span class="more">${CH.labels.more}</span></span>`];
+  if (CH.link) lines.push(`<span class="ln lnk"><svg viewBox="0 0 24 24" fill="none" stroke="#3EA6FF" stroke-width="2.3" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4l-1.1 1.1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.1-1.1"/></svg>${CH.link}</span>`);
+  $('row3').innerHTML = lines.map((l) => `<div class="mask descM"><div class="in">${l}</div></div>`).join('');
+})();
+
+// Banner (redrawn from the channel art: cream paper, yellow doodles, the name in heavy black type)
+const doodles = [];
+(function banner() {
+  const NS = 'http://www.w3.org/2000/svg', svg = $('bannerSvg');
+  const Y = '#FFC845';
+  const star = (cx, cy, R, r, rot = 0) => {
+    let d = '';
+    for (let i = 0; i < 10; i++) {
+      const a = (rot - 90 + i * 36) * Math.PI / 180, rr = i % 2 ? r : R;
+      d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(2) + ' ' + (cy + rr * Math.sin(a)).toFixed(2);
+    }
+    return d + 'Z';
+  };
+  const items = [
+    // [svg markup, delay order]
+    `<path d="${star(500, 22, 42, 19, -12)}"/>`,
+    `<g><circle cx="372" cy="28" r="40"/><circle cx="358" cy="17" r="4.5" fill="${Y}" stroke="none"/><circle cx="387" cy="17" r="4.5" fill="${Y}" stroke="none"/><path d="M350 39 Q372 62 394 39"/></g>`,
+    `<path d="M262 66 L294 88 L262 110 L294 132 L262 154"/>`,
+    `<path d="${star(470, 160, 15, 7, 10)}" fill="${Y}"/>`,
+    `<path d="M322 146 L346 168 M340 136 L364 158"/>`,
+    `<circle cx="792" cy="46" r="14"/>`,
+    `<path d="M824 68 L834 30 L848 56 L862 30 L872 68"/>`,
+    `<path d="${star(866, 172, 60, 27, 8)}"/>`,
+    `<path d="M904 32 L934 46 L906 62 L936 76 L908 92"/>`,
+    `<path d="${star(760, 150, 12, 5.5, -6)}" fill="${Y}"/>`,
+  ];
+  let html = `<rect width="1120" height="180" fill="#FFF1DC"/><g fill="none" stroke="${Y}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity=".95">`;
+  items.forEach((m, i) => { html += `<g class="dd" id="dd${i}">${m}</g>`; });
+  html += `</g><g id="bText"><text id="bTextT" x="528" y="122" text-anchor="middle" font-family="InterV" font-weight="900" font-size="92" letter-spacing="-5" fill="#141414" stroke="#141414" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${CH.bannerText}</text></g>`;
+  // right block: IG + TikTok + handle / YouTube + call to action
+  html += `<g id="bSide">
+    <text id="bsH" x="1094" y="86" text-anchor="end" font-family="InterV" font-weight="800" font-size="23" letter-spacing="-0.6" fill="#141414">${CH.bannerHandle}</text>
+    <g id="icIG"><rect x="0" y="0" width="24" height="24" rx="7" fill="none" stroke="#141414" stroke-width="2.6"/><circle cx="12" cy="12" r="5.2" fill="none" stroke="#141414" stroke-width="2.6"/><circle cx="18.3" cy="5.7" r="1.6" fill="#141414"/></g>
+    <g id="icTT"><circle cx="12" cy="12" r="12" fill="#141414"/><path d="M13.4 5.6h2.3c.2 1.6 1.3 2.7 2.8 2.8v2.3c-1.1 0-2.1-.3-2.9-.9v4.4a3.9 3.9 0 1 1-3.9-3.9c.2 0 .4 0 .6.1v2.4a1.6 1.6 0 1 0 1.1 1.5z" fill="#fff"/></g>
+    <text id="bsC" x="0" y="117" font-family="InterV" font-weight="800" font-size="23" letter-spacing="-0.6" fill="#141414">${CH.bannerCta}</text>
+    <g id="icYT"><rect x="0" y="0" width="31" height="22" rx="6" fill="#141414"/><path d="M12.6 6.4 L12.6 15.6 L20.4 11 Z" fill="#fff"/></g>
+  </g>`;
+  svg.innerHTML = html;
+  items.forEach((_, i) => doodles.push($('dd' + i)));
+})();
+function layoutBanner() {
+  const wH = $('bsH').getComputedTextLength(), wC = $('bsC').getComputedTextLength();
+  const xH = 1094 - wH;
+  $('icTT').setAttribute('transform', `translate(${(xH - 8 - 24).toFixed(2)} 66)`);
+  $('icIG').setAttribute('transform', `translate(${(xH - 8 - 24 - 6 - 24).toFixed(2)} 66)`);
+  const rowW = 31 + 8 + wC, rowL = (xH - 62 + 1094) / 2 - rowW / 2;
+  $('icYT').setAttribute('transform', `translate(${rowL.toFixed(2)} 98)`);
+  $('bsC').setAttribute('x', (rowL + 39).toFixed(2));
+}
+
+// Particles (mini play buttons + sparkles), seeded so every render is identical
+const PLAY = 'M2 6.5 C2 3.5 3.5 2 6.5 2 H25.5 C28.5 2 30 3.5 30 6.5 V15.5 C30 18.5 28.5 20 25.5 20 H6.5 C3.5 20 2 18.5 2 15.5 Z';
+const TRI = 'M13 6.6 L13 15.4 L20.6 11 Z';
+const STAR = 'M12 0 C12.8 7.2 16.8 11.2 24 12 C16.8 12.8 12.8 16.8 12 24 C11.2 16.8 7.2 12.8 0 12 C7.2 11.2 11.2 7.2 12 0 Z';
+const parts = [];
+(function particles() {
+  const r = rng(20261209), fx = $('fx');
+  fx.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute"><defs>'
+    + '<linearGradient id="pg0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5C77"/><stop offset="1" stop-color="#E0002A"/></linearGradient>'
+    + '<linearGradient id="pg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7A45"/><stop offset="1" stop-color="#FF0033"/></linearGradient>'
+    + '</defs></svg>');
+  const mk = (kind) => {
+    const play = kind === 'p';
+    const a = (play ? lerp(-152, -28, r()) : lerp(-172, -8, r())) * Math.PI / 180;
+    const sp = play ? lerp(420, 960, r()) : lerp(650, 1450, r());
+    const variant = r();
+    const p = {
+      kind, delay: play ? 0.03 + r() * 0.16 : r() * 0.06,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      size: play ? lerp(30, 54, r()) : lerp(12, 24, r()),
+      life: play ? lerp(1.0, 1.5, r()) : lerp(0.45, 0.8, r()),
+      spin: lerp(-160, 160, r()), rot0: play ? lerp(-22, 22, r()) : r() * 90,
+      wob: r() * Math.PI * 2, wobA: play ? lerp(6, 16, r()) : 0,
+      col: ['#ffffff', '#FFD54F', '#FF8A80', '#ffffff'][Math.floor(r() * 4)],
+    };
+    const el = document.createElement('div');
+    el.className = 'p';
+    el.style.width = p.size + 'px'; el.style.height = (play ? p.size * 22 / 32 : p.size) + 'px';
+    if (play) {
+      const white = variant < 0.22;
+      el.innerHTML = `<svg viewBox="0 0 32 22"><path d="${PLAY}" fill="${white ? '#ffffff' : `url(#pg${variant < 0.6 ? 0 : 1})`}"/><path d="${TRI}" fill="${white ? '#FF0033' : '#ffffff'}"/></svg>`;
+    } else {
+      el.innerHTML = `<svg viewBox="0 0 24 24"><path d="${STAR}" fill="${p.col}"/></svg>`;
+    }
+    fx.appendChild(el);
+    p.el = el;
+    parts.push(p);
+  };
+  for (let i = 0; i < 14; i++) mk('p');
+  for (let i = 0; i < 22; i++) mk('s');
+})();
+
+// ── Layout measurement (done once, with everything at rest) ─────────
+const GW = 300, GH = 212;   // play glyph on screen (YouTube icon ratio ≈ 1.42)
+const CX = 960, CY = 540;
+let L = null;
+function textW(txt, font) {
+  const s = document.createElement('span');
+  s.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${font}`;
+  s.textContent = txt; document.body.appendChild(s);
+  const w = s.getBoundingClientRect().width; s.remove(); return w;
+}
+function measure() {
+  layoutBanner();
+  // number widths: subscriber count grows from 9.999 to 10.000 (the labels after it slide over smoothly)
+  const numFont = '650 27px InterV, Inter, sans-serif';
+  const wSubA = Math.ceil(textW(fmt(CH.subscribers), numFont)) + 2;
+  const wSubB = Math.ceil(textW(fmt(CH.subscribers + 1), numFont)) + 2;
+  const wVid = Math.ceil(textW(fmt(CH.videos), numFont)) + 2;
+  $('nSubs').style.width = wSubA + 'px';
+  $('nVids').style.width = wVid + 'px';
+  // button widths in both states
+  const btnFont = '600 24px InterV, Inter, sans-serif';
+  const wA = Math.ceil(textW(CH.labels.subscribe, btnFont)) + 64;
+  const wB = Math.ceil(textW(CH.labels.subscribed, btnFont)) + 28 + 10 + 22 + 10 + 56;
+  $('btnSub').style.width = wA + 'px';
+  const content = $('content');
+  const w = content.offsetWidth, h = content.offsetHeight;
+  const x0 = Math.round(CX - w / 2), y0 = Math.round(CY - h / 2);
+  content.style.left = x0 + 'px'; content.style.top = y0 + 'px';
+  const rel = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; };
+  L = { x0, y0, w, h, wA, wB, wSubA, wSubB, slot: rel($('headSlot')), btn: rel($('btnSub')), subs: rel($('nSubs')), banner: rel($('banner')) };
+}
+
+// Odometer-style number: only the digits that change roll (shorter old value is right-aligned).
+function renderNumber(id, a, b, p) {
+  const el = $(id);
+  if (p <= 0 || a === b) { if (el.dataset.v !== a) { el.textContent = a; el.dataset.v = a; } return; }
+  if (p >= 1) { if (el.dataset.v !== b) { el.textContent = b; el.dataset.v = b; } return; }
+  el.dataset.v = '';
+  const aa = a.padStart(b.length, ' ');
+  let html = '';
+  for (let i = 0; i < b.length; i++) {
+    const ca = aa[i] === ' ' ? '' : aa[i], cb = b[i];
+    if (ca === cb) { html += `<span class="d">${cb}</span>`; continue; }
+    // each digit starts a touch later than the one to its right, like a real odometer carry
+    const pi = clamp((p - (b.length - 1 - i) * 0.05) / (1 - (b.length - 1) * 0.05));
+    const e = oBack(pi, 1.4);
+    html += `<span class="d"><span style="position:absolute;left:0;top:${(-e * 1.2).toFixed(4)}em;opacity:${(1 - pi).toFixed(3)}">${ca}</span><span style="position:relative;display:inline-block;transform:translateY(${((1 - e) * 1.2).toFixed(4)}em)">${cb}</span></span>`;
+  }
+  el.innerHTML = html;
+}
+
+// ── Frame ────────────────────────────────────────────────────────────
+function seek(t) {
+  const S = (id) => $(id).style;
+
+  // Camera: zoom towards Subscribe + the subscriber count, then back.
+  const zi = ioQuint(prog(t, ...T.zoomIn));
+  const zo = prog(t, ...T.zoomOut);
+  const zoE = zo <= 0 ? 0 : spring(zo, 0.78, 9);
+  const zoomAmt = zi * (1 - zoE);
+  const Z = FIT ? 1.34 : 1.5;
+  const BASE = FIT ? 0.78 : 1;  // the channel card is taller than the Instagram one
+  // frame the card from the banner lettering down to the buttons, full width
+  const focus = { x: CX, y: lerp(L.banner.y + 52, L.y0 + L.h + 44, 0.5) };
+  const s = BASE * Math.exp(lerp(0, Math.log(Z), zoomAmt));
+  let fx = lerp(CX, focus.x, zoomAmt), fy = lerp(CY, focus.y, zoomAmt);
+  if (FIT) {
+    // keep the whole card, including its soft drop shadow, at least M px inside the frame
+    const M = 64, ext = { l: L.x0 - 96, r: L.x0 + L.w + 96, t: L.y0 - 62, b: L.y0 + L.h + 122 };
+    const clampF = (f, lo, hi) => (lo > hi ? (lo + hi) / 2 : clamp(f, lo, hi));
+    fx = clampF(fx, ext.r - (1920 - M - CX) / s, ext.l + (CX - M) / s);
+    fy = clampF(fy, ext.b - (1080 - M - CY) / s, ext.t + (CY - M) / s);
+  }
+  S('cam').transform = `translate(${px(CX)},${px(CY)}) scale(${s.toFixed(5)}) translate(${px(-fx)},${px(-fy)})`;
+
+  // Rig: idle float + 3D tilt on entry/exit.
+  const live = prog(t, 1.1, 1.6) * (1 - prog(t, 5.7, 5.95));
+  const floatY = Math.sin((t - 1.1) * 1.9) * 3.2 * live;
+  const tiltIn = hump(prog(t, 0.5, 1.5));
+  const tiltOut = hump(prog(t, 5.92, 6.6));
+  const rx = 9 * tiltIn - 7 * tiltOut, ry = -7 * tiltIn + 6 * tiltOut;
+  S('rig').transform = `translateY(${px(floatY)}) perspective(2600px) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
+
+  // Card box: play glyph → bar → card (and back on exit).
+  const mIn = prog(t, ...T.morph), mOut = prog(t, ...T.exitMorph);
+  const m = t < T.exitMorph[0] ? mIn : 1 - mOut;
+  const entering = t < T.exitMorph[0];
+  const barH = GH * 0.46;
+  const mW = ioCubic(prog(m, 0, 0.6));
+  const cw = lerp(GW, L.w, mW);
+  const hA = ioCubic(prog(m, 0, 0.42));
+  const hB = prog(m, 0.42, 1);
+  const chFinal = hB <= 0 ? lerp(GH, barH, hA) : lerp(barH, L.h, entering ? spring(hB, 0.6, 11) : ioCubic(hB));
+  const crad = lerp(GH * 0.28, 40, oCubic(prog(m, 0, 0.7)));
+  const cardOn = (t >= T.morph[0] && t < T.exitPop[0] + 0.02) ? 1 : 0;
+  const card = S('card');
+  card.display = cardOn ? 'block' : 'none';
+  card.width = px(cw); card.height = px(chFinal);
+  card.left = px(CX - cw / 2); card.top = px(CY - chFinal / 2);
+  card.borderRadius = px(crad);
+  const darkA = oCubic(prog(m, 0.38, 0.92));
+  document.querySelector('#card .bg-dark').style.opacity = darkA.toFixed(4);
+  // shadow behind the card: red glow while it is still the red glyph, dark drop once it is a card
+  const sh = S('shadow');
+  sh.display = cardOn ? 'block' : 'none';
+  sh.width = card.width; sh.height = card.height; sh.left = card.left; sh.top = card.top; sh.borderRadius = card.borderRadius;
+  const glowA = (1 - darkA) * 0.5, dropA = darkA * 0.62;
+  sh.boxShadow = `0 ${px(22)} ${px(70)} rgba(255,0,51,${glowA.toFixed(3)}), 0 ${px(34)} ${px(90)} rgba(0,0,0,${dropA.toFixed(3)}), 0 ${px(8)} ${px(24)} rgba(0,0,0,${(dropA * 0.55).toFixed(3)})`;
+
+  // Light sweep across the card
+  const sw = prog(t, ...T.sweep);
+  const swEl = document.querySelector('#card .sweep');
+  swEl.style.opacity = sw > 0 && sw < 1 ? '1' : '0';
+  swEl.style.transform = `translateX(${px(lerp(-400, cw + 200, ioCubic(sw)))}) skewX(-18deg)`;
+
+  // Glyph: pop in at centre, fly to the header slot, fly back, pop out.
+  const gl = S('glyph');
+  const flyIn = ioCubic(prog(t, ...T.glyphFly));
+  const flyOut = ioCubic(prog(t, T.exitMorph[0], T.exitMorph[1] - 0.04));
+  const fly = flyIn * (1 - flyOut);
+  const popIn = spring(prog(t, ...T.pop), 0.45, 12);
+  const popOut = iBack(prog(t, ...T.exitPop), 2.2);
+  const gScale = popIn * (1 - popOut);
+  const gw = lerp(GW, L.slot.w, fly), gh = lerp(GH, L.slot.h, fly);
+  const gx = lerp(CX, L.slot.cx, fly), gy = lerp(CY, L.slot.cy, fly);
+  const gRot = lerp(-24, 0, oCubic(prog(t, ...T.pop))) + 20 * popOut;
+  gl.width = px(gw); gl.height = px(gh);
+  gl.borderRadius = px(gh * 0.28);
+  gl.transform = `translate(${px(gx - gw / 2)},${px(gy - gh / 2)}) rotate(${gRot.toFixed(3)}deg) scale(${Math.max(0, gScale).toFixed(5)})`;
+  gl.boxShadow = `0 ${px(gh * 0.08)} ${px(gh * 0.3)} rgba(255,0,51,${(0.42 * (1 - fly)).toFixed(3)})`;
+  gl.display = gScale <= 0.0001 ? 'none' : 'block';
+
+  // Content reveal / exit helpers
+  const out = oCubic(prog(t, ...T.exitContent));
+  const outA = 1 - out;
+  const reveal = (id, [a, b], dy = 28, sc = false) => {
+    const p = prog(t, a, b);
+    const e = oQuart(p);
+    const st = S(id);
+    st.opacity = (Math.min(1, p * 2.2) * outA).toFixed(4);
+    st.transform = sc ? `scale(${(spring(p, 0.5, 12) * (1 - 0.06 * out)).toFixed(5)})` : `translateY(${px((1 - e) * dy - out * 10)})`;
+  };
+
+  // Header label + dots
+  const hp = oQuart(prog(t, ...T.head));
+  S('headLabel').opacity = (prog(t, ...T.head) * outA).toFixed(4);
+  S('headLabel').transform = `translateX(${px(-18 * (1 - hp))})`;
+  S('headDots').opacity = (prog(t, T.head[0] + 0.1, T.head[1] + 0.1) * outA).toFixed(4);
+
+  // Banner: wipe in, slow push; doodles pop one by one and keep wobbling; name rises
+  const bn = prog(t, ...T.banner), bne = ioCubic(bn);
+  S('banner').clipPath = `inset(0 ${((1 - bne) * 100).toFixed(3)}% 0 0 round 22px)`;
+  S('banner').opacity = (Math.min(1, bn * 4) * outA).toFixed(4);
+  S('banner').transform = `translateY(${px(-8 * out)})`;
+  S('bannerSvg').transform = `scale(${(1 + 0.12 * (1 - oCubic(bn)) + 0.012 * Math.sin(t * 0.9)).toFixed(5)})`;
+  doodles.forEach((el, i) => {
+    const d0 = T.doodles[0] + i * 0.075, p = prog(t, d0, d0 + 0.5);
+    const wob = Math.sin(t * 2.2 + i * 1.7) * 4 * live;
+    el.style.transform = `rotate(${(-50 * (1 - oCubic(p)) + wob).toFixed(3)}deg) scale(${spring(p, 0.42, 13).toFixed(5)})`;
+    el.style.opacity = Math.min(1, p * 4).toFixed(4);
+  });
+  const bt0 = oQuart(prog(t, ...T.bText));
+  $('bText').style.transform = `translateY(${px(70 * (1 - bt0))})`;
+  $('bText').style.opacity = Math.min(1, prog(t, ...T.bText) * 3).toFixed(4);
+  const bs = oQuart(prog(t, ...T.bSide));
+  $('bSide').style.transform = `translateX(${px(40 * (1 - bs))})`;
+  $('bSide').style.opacity = prog(t, ...T.bSide).toFixed(4);
+
+  // Avatar: scale in + thin ring drawing
+  const ap = prog(t, ...T.ava);
+  S('avaImg').transform = `scale(${(spring(ap, 0.5, 11) * (1 - 0.08 * out)).toFixed(5)})`;
+  S('avaImg').opacity = (Math.min(1, ap * 3) * outA).toFixed(4);
+  const rp = oCubic(prog(t, ...T.ring));
+  const circ = 2 * Math.PI * 76;
+  $('ringC').setAttribute('stroke-dasharray', `${(circ * rp).toFixed(2)} ${circ.toFixed(2)}`);
+  S('ring').transform = `rotate(${(-90 - 140 * (1 - rp)).toFixed(3)}deg)`;
+  S('ring').opacity = (rp > 0 ? outA : 0).toFixed(4);
+
+  // Channel name (mask rise), verified check pop
+  const up = oQuart(prog(t, ...T.name));
+  S('cname').transform = `translateY(${px(56 * (1 - up) - 12 * out)})`;
+  S('cname').opacity = (prog(t, T.name[0], T.name[0] + 0.15) * outA).toFixed(4);
+  const bp = prog(t, ...T.badge);
+  S('badge').transform = `scale(${(spring(bp, 0.36, 14) * (1 - out)).toFixed(5)}) rotate(${(-110 * (1 - oCubic(bp))).toFixed(3)}deg)`;
+  S('badge').opacity = (bp > 0 ? outA : 0).toFixed(4);
+
+  // Meta row: handle · subscribers · videos (count up, then +1)
+  reveal('row2', T.meta, 22);
+  const cp = oExpo(prog(t, ...T.count));
+  const rl = prog(t, ...T.roll);
+  if (t < T.roll[0]) {
+    $('nSubs').textContent = fmt(CH.subscribers * cp); $('nSubs').dataset.v = '';
+  } else {
+    renderNumber('nSubs', fmt(CH.subscribers), fmt(CH.subscribers + 1), rl);
+  }
+  $('nVids').textContent = fmt(CH.videos * cp);
+  S('nSubs').width = px(lerp(L.wSubA, L.wSubB, ioCubic(rl)));
+  // subscriber count flashes red and bumps while the digits roll
+  const fl = hump(prog(t, T.roll[0] - 0.04, T.roll[1] + 0.42));
+  const nf = S('nSubs');
+  nf.color = `rgb(${Math.round(lerp(241, 255, fl))},${Math.round(lerp(241, 78, fl))},${Math.round(lerp(241, 92, fl))})`;
+  nf.transformOrigin = '50% 60%';
+  nf.transform = `scale(${(1 + 0.1 * fl).toFixed(4)})`;
+
+  // Description lines
+  document.querySelectorAll('.descM > .in').forEach((el, i) => {
+    const a = T.desc0 + i * T.descStep;
+    const p = prog(t, a, a + 0.42);
+    el.style.transform = `translateY(${px(40 * (1 - oQuart(p)) - 8 * out)})`;
+    el.style.opacity = (Math.min(1, p * 2.4) * outA).toFixed(4);
+  });
+
+  // Subscribe + Community buttons
+  reveal('btnSub', T.btnS, 0, true);
+  reveal('btnCom', T.btnC, 0, true);
+  if (t >= T.btnC[1]) S('btnCom').transform = `scale(${(1 - 0.06 * out).toFixed(5)})`;
+  const fp = prog(t, ...T.sub);
+  const fe = oQuart(fp);
+  const bw = lerp(L.wA, L.wB, spring(fp, 0.7, 12));
+  S('btnSub').width = px(bw);
+  document.querySelector('#btnSub .bgOn').style.opacity = fe.toFixed(4);
+  S('lblA').transform = `translateY(${px(-44 * fe)})`; S('lblA').opacity = (1 - fe).toFixed(4);
+  S('lblB').transform = `translateY(${px(44 * (1 - fe))})`; S('lblB').opacity = fe.toFixed(4);
+  const hov = prog(t, T.hover, T.hover + 0.08) * (1 - fp);
+  const pr = t < T.press ? 0 : t < T.release ? oQuart(prog(t, T.press, T.release)) : 1 - spring(prog(t, T.release, T.release + 0.42), 0.38, 14);
+  if (t >= T.btnS[1]) S('btnSub').transform = `scale(${((1 - 0.075 * pr) * (1 - 0.06 * out)).toFixed(5)})`;
+  S('btnSub').filter = `brightness(${(1 - 0.1 * hov).toFixed(4)})`;
+  const rpP = prog(t, T.press + 0.02, T.press + 0.6);
+  const rip = document.querySelector('#btnSub .ripple').style;
+  rip.left = px(L.btn.w * 0.46); rip.top = px(L.btn.h * 0.55);
+  rip.transform = `scale(${(oCubic(rpP) * 3.4).toFixed(4)})`;
+  rip.opacity = (rpP > 0 ? 0.9 * (1 - oCubic(rpP)) : 0).toFixed(4);
+  // bell rings once subscribed
+  const bt = t - T.bell[0];
+  const bellA = bt > 0 && bt < T.bell[1] - T.bell[0] ? 26 * Math.sin(bt * 2 * Math.PI * 6.2) * Math.exp(-bt * 4.2) * Math.min(1, bt * 20) : 0;
+  S('bellIc').transform = `rotate(${bellA.toFixed(3)}deg)`;
+
+  // Gradient highlight around Subscribe before the click, red burst ring on subscribe
+  const pu = prog(t, ...T.pulse), bu = prog(t, T.sub[0], T.sub[0] + 0.55);
+  const ring = S('btnRing'), glow = S('btnGlow');
+  let rs = 1, ra = 0, ga = 0, bg;
+  const ang = (t * 300) % 360;
+  if (pu > 0 && pu < 1) { ra = hump(pu) ** 0.6; ga = 0.55 * ra; rs = 1 + 0.03 * Math.sin(pu * Math.PI * 4); }
+  bg = `conic-gradient(from ${ang.toFixed(2)}deg, #FF0033, #FF7A1A, #FFD000, #FF2D95, #FF0033)`;
+  if (bu > 0 && bu < 1) { rs = 1 + 0.42 * oQuart(bu); ra = 0.8 * (1 - oCubic(bu)); ga = 0; bg = '#FF3355'; }
+  const rw = (bu > 0 ? bw : L.wA) + 14, rh = L.btn.h + 14;
+  for (const st of [ring, glow]) {
+    st.left = px(L.btn.x - 7); st.top = px(L.btn.y - 7); st.width = px(rw); st.height = px(rh);
+    st.transformOrigin = '50% 50%'; st.background = bg;
+  }
+  ring.transform = `scale(${rs.toFixed(4)})`; ring.opacity = (ra * outA).toFixed(4);
+  glow.transform = `scale(${(1.02 + 0.06 * ga).toFixed(4)})`; glow.opacity = (ga * outA).toFixed(4);
+  glow.display = ga > 0.001 ? 'block' : 'none';
+
+  // Particles from the Subscribe button
+  const ox = L.btn.x + L.btn.w * 0.55, oy = L.btn.y - 6;
+  for (const p of parts) {
+    const tau = t - T.burst - p.delay;
+    if (tau <= 0 || tau >= p.life) { p.el.style.display = 'none'; continue; }
+    p.el.style.display = 'block';
+    const k = p.kind === 'p' ? 3.2 : 4.6;
+    const vk = FIT ? 0.62 : 1;
+    const dragT = (1 - Math.exp(-k * tau)) / k;
+    const x = ox + p.vx * vk * dragT + Math.sin(tau * 9 + p.wob) * p.wobA;
+    const y = oy + p.vy * vk * dragT + (p.kind === 'p' ? -70 * vk * tau * tau : 260 * tau * tau);
+    const u = tau / p.life;
+    const sc = spring(clamp(tau / 0.32), 0.42, 13) * (1 - 0.35 * prog(u, 0.6, 1));
+    const op = 1 - prog(u, 0.55, 1);
+    const h = p.kind === 'p' ? p.size * 22 / 32 : p.size;
+    p.el.style.transform = `translate(${px(x - p.size / 2)},${px(y - h / 2)}) rotate(${(p.rot0 + p.spin * tau).toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+    p.el.style.opacity = op.toFixed(4);
+  }
+
+  // Cursor: glide in, swap to hand over the button, press, leave.
+  const cur = S('cursor');
+  const ci = prog(t, ...T.cursorIn), co = prog(t, ...T.cursorOut);
+  const target = { x: L.btn.x + L.btn.w * 0.46, y: L.btn.y + L.btn.h * 0.55 };
+  const start = FIT ? { x: target.x + 300, y: target.y + 210 } : { x: target.x + 560, y: target.y + 400 };
+  const ctrl = FIT ? { x: target.x + 210, y: target.y + 30 } : { x: target.x + 380, y: target.y + 50 };
+  const ce = oQuint(ci);
+  const bez = (a, c, b, u) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * c + u * u * b;
+  let cx = bez(start.x, ctrl.x, target.x, ce), cy = bez(start.y, ctrl.y, target.y, ce);
+  const ceo = iCubic(co) * 0.4 + ioCubic(co) * 0.6;
+  cx += (FIT ? 230 : 420) * ceo; cy += (FIT ? 120 : 240) * ceo;
+  const cursorA = (ci > 0 ? Math.min(1, ci * 5) : 0) * (1 - prog(co, 0.3, 0.9));
+  const prc = t < T.press ? 0 : t < T.release ? oQuart(prog(t, T.press, T.release)) : 1 - oCubic(prog(t, T.release, T.release + 0.16));
+  cur.display = cursorA > 0 ? 'block' : 'none';
+  cur.opacity = cursorA.toFixed(4);
+  cur.transform = `translate(${px(cx)},${px(cy)}) scale(${(1.12 * (1 - 0.16 * prc)).toFixed(4)})`;
+  const isHand = t >= T.hover && t < T.cursorOut[0] + 0.12;
+  S('arrow').display = isHand ? 'none' : 'block';
+  S('hand').display = isHand ? 'block' : 'none';
+}
+
+window.ready = document.fonts.load('600 40px InterV').then(() => document.fonts.ready).then(() => {
+  const img = $('avaPic');
+  return img.complete ? null : new Promise((r) => { img.onload = r; img.onerror = r; });
+}).then(() => { measure(); seek(0); });
+window.seek = seek;
+window.DUR = DUR;
+if (location.hash.startsWith('#t=')) window.ready.then(() => seek(parseFloat(location.hash.slice(3))));
+if (location.search.includes('preview')) document.body.classList.add('preview');
+</script>
+</body>
+</html>

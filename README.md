@@ -254,6 +254,33 @@ cd motion/ig-follow && node build.cjs && cd .. && node ig-follow/render.cjs cues
 # versión compacta: lo mismo con VARIANT=compact delante de frames, encode y hevc
 ```
 
+## Overlay «Suscríbete en YouTube» (7 s, 4K, fondo transparente) — `motion/yt-subscribe/`
+
+Igual que el de Instagram, pero con tu canal de YouTube (★AKKAGUILLEE★ · @akkaguillee). La secuencia:
+
+1. El logo de YouTube aparece con rebote y se abre en la tarjeta del canal, con la interfaz en español.
+2. Entran el banner (redibujado en vectorial: papel crema, garabatos amarillos y «akkaguillee» en negro), la foto, el nombre con el verificado, los contadores (9.999 suscriptores · 120 vídeos), la descripción, el enlace y los botones «Suscribirse» y «Comunidad».
+3. Un brillo de colores recorre el botón. La cámara se acerca, el cursor hace clic: «Suscribirse» → «Suscrito», el contador pasa a 10.000, salen iconos de play y la campana se agita.
+4. La cámara se aleja y la tarjeta vuelve a convertirse en el logo.
+
+Sonido: pop, whooshes, garabatos, tics del contador, clic, campanita de éxito y la campana de notificación.
+
+| Archivo | Qué es |
+|---|---|
+| `motion/out/youtube-subscribe-overlay-compact-4k60-iphone-hevc-alpha.mov` | **Para esquinas y laterales, en CapCut iPhone.** HEVC con alfa (color premultiplicado). Nada se acerca a menos de ~67 px (en 1080p) de ningún borde |
+| `motion/out/youtube-subscribe-overlay-4k60-iphone-hevc-alpha.mov` | Lo mismo a pantalla completa (el zoom llega a los bordes) |
+| `motion/out/youtube-subscribe-overlay[-compact]-4k60-prores4444.mov` | ProRes 4444 con alfa para editores de escritorio. No está en git (pesa demasiado) |
+| `motion/out/youtube-subscribe-overlay[-compact]-4k60-alpha.webm` · `-greenscreen.mp4` · `-preview.mp4` | WebM con alfa, fondo verde y vista previa |
+| `motion/yt-subscribe/channel.json` | Nombre, usuario, números, descripción, enlace, texto del banner y textos de los botones |
+
+```bash
+cd motion && node yt-subscribe/build.cjs && node yt-subscribe/render.cjs cues \
+  && python3 yt-subscribe/sfx.py out/yt-subscribe-cues.json out/yt-subscribe-sfx.wav \
+  && node yt-subscribe/render.cjs frames 4 && node yt-subscribe/render.cjs encode \
+  && FFMPEG_HEVC=/ruta/a/ffmpeg-7.1-o-superior node yt-subscribe/render.cjs hevc
+# versión compacta: lo mismo con VARIANT=compact delante de frames, encode y hevc
+```
+
 ## Atajos
 
 `⌘/Ctrl K` paleta · `N` crear · `/` buscar · `I` idea · `V` vídeo · `T` tarea · `E` evento · `U` subir · `G` + `O/I/S/C/T/R/A/B/L` navegar · `Esc` cerrar.
