@@ -136,6 +136,7 @@ async function encode() {
     '-filter_complex', `[1:v]${down}[fg];[0:v][fg]overlay=shortest=1:format=auto,format=yuv420p[v]`, '-map', '[v]', '-map', '2:a', '-shortest',
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '12', '-tune', 'animation', '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', path.join(OUT, `${NAME}-1080p60-greenscreen.mp4`)]);
   // 5) Preview over a dark backdrop (just for watching)
+  if (fs.existsSync(path.join(OUT, `${NAME}-preview.mp4`)) && process.env.KEEP_PREVIEW) { console.log('encoded →', OUT); return; }
   const bg = path.join(OUT, 'ig-follow-backdrop.png');
   const browser = await chromium.launch();
   const { page, cdp } = await openPage(browser, { preview: true });

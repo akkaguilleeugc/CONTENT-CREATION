@@ -15,3 +15,4 @@ motion/out/kroopy-devices-parts.txt
 
 # Local Netlify folder
 .netlify
+motion/out/*-prores4444.mov
