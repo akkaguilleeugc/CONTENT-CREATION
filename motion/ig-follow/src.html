@@ -149,6 +149,9 @@ body.preview { background: radial-gradient(120% 120% at 30% 20%, #3a4656 0%, #1b
 // ── Profile data (from @akkaguillee) ─────────────────────────────────
 const PROFILE = __PROFILE_JSON__;
 
+// ?fit → compact variant: everything stays inside the frame at all times (for corners / small overlays)
+const FIT = /[?&]fit\b/.test(location.search);
+
 // ── Timeline (seconds) ───────────────────────────────────────────────
 const DUR = 7.0;
 const T = {
@@ -343,10 +346,18 @@ function seek(t) {
   const zo = prog(t, ...T.zoomOut);
   const zoE = zo <= 0 ? 0 : spring(zo, 0.78, 9);
   const zoomAmt = zi * (1 - zoE);
-  const Z = 1.62;
+  const Z = FIT ? 1.32 : 1.62;
+  const BASE = FIT ? 0.84 : 1;
   const focus = { x: lerp(L.btn.cx, L.followers.cx, 0.35) - 40, y: lerp(L.btn.cy, L.followers.cy, 0.45) };
-  const s = Math.exp(lerp(0, Math.log(Z), zoomAmt));
-  const fx = lerp(CX, focus.x, zoomAmt), fy = lerp(CY, focus.y, zoomAmt);
+  const s = BASE * Math.exp(lerp(0, Math.log(Z), zoomAmt));
+  let fx = lerp(CX, focus.x, zoomAmt), fy = lerp(CY, focus.y, zoomAmt);
+  if (FIT) {
+    // keep the whole card, including its soft drop shadow, at least M px inside the frame
+    const M = 64, ext = { l: L.x0 - 96, r: L.x0 + L.w + 96, t: L.y0 - 52, b: L.y0 + L.h + 142 };
+    const clampF = (f, lo, hi) => (lo > hi ? (lo + hi) / 2 : clamp(f, lo, hi));
+    fx = clampF(fx, ext.r - (1920 - M - CX) / s, ext.l + (CX - M) / s);
+    fy = clampF(fy, ext.b - (1080 - M - CY) / s, ext.t + (CY - M) / s);
+  }
   S('cam').transform = `translate(${px(CX)},${px(CY)}) scale(${s.toFixed(5)}) translate(${px(-fx)},${px(-fy)})`;
 
   // Rig: idle float + 3D tilt on entry/exit.
@@ -515,9 +526,10 @@ function seek(t) {
     if (tau <= 0 || tau >= p.life) { p.el.style.display = 'none'; continue; }
     p.el.style.display = 'block';
     const k = p.kind === 'h' ? 3.2 : 4.6;
+    const vk = FIT ? 0.62 : 1;
     const dragT = (1 - Math.exp(-k * tau)) / k;
-    const x = ox + p.vx * dragT + Math.sin(tau * 9 + p.wob) * p.wobA;
-    const y = oy + p.vy * dragT + (p.kind === 'h' ? -70 * tau * tau : 260 * tau * tau);
+    const x = ox + p.vx * vk * dragT + Math.sin(tau * 9 + p.wob) * p.wobA;
+    const y = oy + p.vy * vk * dragT + (p.kind === 'h' ? -70 * vk * tau * tau : 260 * tau * tau);
     const u = tau / p.life;
     const sc = spring(clamp(tau / 0.32), 0.42, 13) * (1 - 0.35 * prog(u, 0.6, 1));
     const op = 1 - prog(u, 0.55, 1);
@@ -529,13 +541,13 @@ function seek(t) {
   const cur = S('cursor');
   const ci = prog(t, ...T.cursorIn), co = prog(t, ...T.cursorOut);
   const target = { x: L.btn.x + L.btn.w * 0.46, y: L.btn.y + L.btn.h * 0.55 };
-  const start = { x: target.x + 560, y: target.y + 470 };
-  const ctrl = { x: target.x + 380, y: target.y + 60 };
+  const start = FIT ? { x: target.x + 300, y: target.y + 250 } : { x: target.x + 560, y: target.y + 470 };
+  const ctrl = FIT ? { x: target.x + 210, y: target.y + 40 } : { x: target.x + 380, y: target.y + 60 };
   const ce = oQuint(ci);
   const bez = (a, c, b, u) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * c + u * u * b;
   let cx = bez(start.x, ctrl.x, target.x, ce), cy = bez(start.y, ctrl.y, target.y, ce);
   const ceo = iCubic(co) * 0.4 + ioCubic(co) * 0.6;
-  cx += 420 * ceo; cy += 300 * ceo;
+  cx += (FIT ? 230 : 420) * ceo; cy += (FIT ? 170 : 300) * ceo;
   const cursorA = (ci > 0 ? Math.min(1, ci * 5) : 0) * (1 - prog(co, 0.3, 0.9));
   const prc = t < T.press ? 0 : t < T.release ? oQuart(prog(t, T.press, T.release)) : 1 - oCubic(prog(t, T.release, T.release + 0.16));
   cur.display = cursorA > 0 ? 'block' : 'none';

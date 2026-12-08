@@ -6,6 +6,7 @@
  *   node render.cjs cues              # sound cue times → out/ig-follow-cues.json (read by sfx.py)
  *   node render.cjs frames [workers] [from to]  # 3840×2160 RGBA PNG frames, 60 fps, 3 sub-frames blended (motion blur)
  *   node render.cjs encode            # 4K60: ProRes 4444 + alpha, green-screen MP4, WebM VP9 alpha, preview MP4
+ *   VARIANT=compact node render.cjs … # same, but the animation never leaves the frame (for corners / small overlays)
  *
  * Motion blur is averaged in premultiplied alpha so moving edges never get dark fringes,
  * Frames are captured at deviceScaleFactor 2 (3840×2160), so every deliverable is native 4K.
@@ -16,18 +17,21 @@ const path = require('path');
 const fs = require('fs');
 
 const HERE = __dirname;
+// VARIANT=compact → everything stays inside the frame (for corners); default = full-screen zoom
+const COMPACT = process.env.VARIANT === 'compact';
 const HTML = 'file://' + path.join(HERE, 'ig-follow.html');
 const OUT = path.join(HERE, '..', 'out');
-const FRAMES = path.join(HERE, '..', 'frames', 'ig-follow');
+const FRAMES = path.join(HERE, '..', 'frames', COMPACT ? 'ig-follow-compact' : 'ig-follow');
 const FPS = 60, SUB = 3;
-const NAME = 'instagram-follow-overlay';
+const NAME = COMPACT ? 'instagram-follow-overlay-compact' : 'instagram-follow-overlay';
 
 async function openPage(browser, { scale = 1, preview = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: scale });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.error('[page]', e.message));
   page.on('console', (m) => m.type() === 'error' && console.error('[console]', m.text()));
-  await page.goto(HTML + (preview ? '?preview' : ''));
+  const qs = [preview && 'preview', COMPACT && 'fit'].filter(Boolean).join('&');
+  await page.goto(HTML + (qs ? '?' + qs : ''));
   await page.evaluate(() => window.ready);
   const cdp = await ctx.newCDPSession(page);
   if (!preview) await cdp.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
@@ -121,18 +125,20 @@ async function encode() {
   const q = ['-y', '-hide_banner', '-loglevel', 'error'];
   const bt709 = ['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709'];
   const shortest = ['-map', '0:v', '-map', '1:a', '-shortest'];
+  // RGB→YUV with the BT.709 matrix (ffmpeg defaults to BT.601, which shifts colours once tagged 709)
+  const to709 = 'scale=out_color_matrix=bt709:out_range=tv';
   const QS = process.env.PRORES_Q || '9'; // prores_ks quantiser: lower = bigger; 9 is indistinguishable from the PNG frames at 100%
 
   // 1) Main: ProRes 4444 + alpha, 3840×2160 60 fps, PCM 24-bit
-  await run('ffmpeg', [...q, ...seq, '-i', WAV, ...shortest, '-c:v', 'prores_ks', '-profile:v', '4444', '-qscale:v', QS, '-pix_fmt', 'yuva444p10le',
+  await run('ffmpeg', [...q, ...seq, '-i', WAV, ...shortest, '-vf', `${to709},format=yuva444p10le`, '-c:v', 'prores_ks', '-profile:v', '4444', '-qscale:v', QS, '-pix_fmt', 'yuva444p10le',
     '-alpha_bits', '8', '-vendor', 'apl0', ...bt709, '-c:a', 'pcm_s24le', '-ar', '48000', path.join(OUT, `${NAME}-4k60-prores4444.mov`)]);
   // 2) Green screen 4K H.264 (key out #00FF00 in editors without alpha support)
   await run('ffmpeg', [...q, '-f', 'lavfi', '-i', 'color=c=0x00FF00:s=3840x2160:r=60', ...seq, '-i', WAV,
-    '-filter_complex', '[0:v][1:v]overlay=shortest=1:format=auto,format=yuv420p[v]', '-map', '[v]', '-map', '2:a', '-shortest',
+    '-filter_complex', `[0:v][1:v]overlay=shortest=1:format=auto,${to709},format=yuv420p[v]`, '-map', '[v]', '-map', '2:a', '-shortest',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '13', '-tune', 'animation', ...bt709, '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart',
     path.join(OUT, `${NAME}-4k60-greenscreen.mp4`)]);
   // 3) WebM VP9 + alpha 4K (light; OBS, browsers, Kdenlive, Shotcut)
-  await run('ffmpeg', [...q, ...seq, '-i', WAV, ...shortest, '-vf', 'format=yuva420p', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-b:v', '0', '-crf', '18',
+  await run('ffmpeg', [...q, ...seq, '-i', WAV, ...shortest, '-vf', `${to709},format=yuva420p`, ...bt709, '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-b:v', '0', '-crf', '18',
     '-row-mt', '1', '-tile-columns', '2', '-deadline', 'good', '-cpu-used', '3', '-auto-alt-ref', '0', '-c:a', 'libopus', '-b:a', '256k',
     path.join(OUT, `${NAME}-4k60-alpha.webm`)]);
   // 4) Preview over a dark backdrop (just for watching)
@@ -143,7 +149,7 @@ async function encode() {
   fs.writeFileSync(bg, await page.screenshot({ type: 'png', scale: 'device' }));
   await browser.close();
   await run('ffmpeg', [...q, '-loop', '1', '-framerate', String(FPS), '-i', bg, ...seq, '-i', WAV,
-    '-filter_complex', '[0:v][1:v]overlay=shortest=1:format=auto,format=yuv420p[v]', '-map', '[v]', '-map', '2:a', '-shortest',
+    '-filter_complex', `[0:v][1:v]overlay=shortest=1:format=auto,${to709},format=yuv420p[v]`, '-map', '[v]', '-map', '2:a', '-shortest',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', ...bt709, '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', path.join(OUT, `${NAME}-4k60-preview.mp4`)]);
   fs.unlinkSync(bg);
   console.log('encoded →', OUT);
