@@ -217,17 +217,23 @@ node render.cjs video 4     # 4 procesos en paralelo → ../out/kroopy-launch-80
 cd motion/kroopy-devices && node build.cjs && node render.cjs audio && node render.cjs video 4
 ```
 
-## Overlay «Sígueme en Instagram» (7 s, fondo transparente) — `motion/ig-follow/`
+## Overlay «Sígueme en Instagram» (7 s, 4K, fondo transparente) — `motion/ig-follow/`
 
-Horizontal 16:9 para meter encima del vídeo de YouTube cuando digas «sígueme en Instagram». El logo de Instagram aparece con rebote y se estira en una barra que se abre en la tarjeta del perfil de @akkaguillee (inclinación 3D). Después entran la foto con el anillo de historia, el usuario con el verificado, los contadores (6 publicaciones · 1.285 seguidores · 3.053 seguidos) y la bio. La cámara hace zoom al botón, el cursor pasa a mano y hace clic. «Follow» pasa a «Following», el contador sube a 1.286 y salen corazones. Al final la cámara se aleja y la tarjeta vuelve a convertirse en el logo. Sin música: solo efectos (pop, whooshes, tics del contador, clic de ratón, campanita de éxito).
+Horizontal 16:9, 3840×2160 a 60 fps, para meterlo encima del vídeo de YouTube cuando digas «sígueme en Instagram». La secuencia:
+
+1. El logo de Instagram aparece con rebote, se estira en una barra y se abre en la tarjeta del perfil de @akkaguillee (con inclinación 3D).
+2. Entran la foto con el anillo de historia, el usuario con el verificado, los contadores subiendo (6 publicaciones · 12.847 seguidores · 948 seguidos) y la bio.
+3. La cámara hace zoom al botón, el cursor pasa a mano y hace clic: «Follow» → «Following», el contador sube a 12.848 y salen corazones.
+4. La cámara se aleja y la tarjeta vuelve a convertirse en el logo.
+
+Sin música, solo efectos: pop, whooshes, tics del contador, clic de ratón y campanita de éxito.
 
 | Archivo | Qué es |
 |---|---|
-| `motion/out/instagram-follow-overlay-1080p60-prores4444.mov` | **Principal.** ProRes 4444 con canal alfa + audio PCM 24 bit (Premiere, DaVinci, Final Cut, After Effects, CapCut PC) |
-| `motion/out/instagram-follow-overlay-4k60-prores4444.mov` | Lo mismo en 3840×2160 |
-| `motion/out/instagram-follow-overlay-1080p60-alpha.webm` | VP9 con alfa + Opus (ligero; navegadores, OBS, Kdenlive, Shotcut) |
-| `motion/out/instagram-follow-overlay-1080p60-greenscreen.mp4` | Fondo verde #00FF00 para editores sin alfa (CapCut móvil, InShot…): aplicar «croma» |
-| `motion/out/instagram-follow-overlay-preview.mp4` | Solo para verlo, sobre un fondo oscuro |
+| `motion/out/instagram-follow-overlay-4k60-prores4444.mov` | **Principal.** ProRes 4444 con canal alfa + audio PCM 24 bit (Premiere, DaVinci, Final Cut, After Effects, CapCut PC). No está en git (pesa demasiado para GitHub) |
+| `motion/out/instagram-follow-overlay-4k60-alpha.webm` | VP9 con alfa + Opus (ligero; OBS, navegadores, Kdenlive, Shotcut) |
+| `motion/out/instagram-follow-overlay-4k60-greenscreen.mp4` | Fondo verde #00FF00 para editores sin alfa (CapCut móvil, InShot…): aplicar «croma» |
+| `motion/out/instagram-follow-overlay-4k60-preview.mp4` | Solo para verlo, sobre un fondo oscuro |
 | `motion/out/ig-follow-sfx.wav` | Los efectos de sonido por separado (48 kHz · 24 bit) |
 | `motion/ig-follow/profile.json` | Usuario, nombre, bio, enlace y números: cámbialos aquí y vuelve a renderizar |
 | `motion/ig-follow/src.html` | Composición `window.seek(t)` (abre `ig-follow.html?preview#t=3.3` para ver un instante) |

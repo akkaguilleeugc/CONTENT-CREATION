@@ -5,10 +5,10 @@
  *   node render.cjs stills dir "[[name,t],…]"   # review stills over a dark backdrop
  *   node render.cjs cues              # sound cue times → out/ig-follow-cues.json (read by sfx.py)
  *   node render.cjs frames [workers] [from to]  # 3840×2160 RGBA PNG frames, 60 fps, 3 sub-frames blended (motion blur)
- *   node render.cjs encode            # ProRes 4444 (4K + 1080p), WebM VP9 alpha, green-screen MP4, preview MP4
+ *   node render.cjs encode            # 4K60: ProRes 4444 + alpha, green-screen MP4, WebM VP9 alpha, preview MP4
  *
  * Motion blur is averaged in premultiplied alpha so moving edges never get dark fringes,
- * and the 1080p versions are box-downscaled from the 4K master (2×2 supersampling).
+ * Frames are captured at deviceScaleFactor 2 (3840×2160), so every deliverable is native 4K.
  */
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
@@ -119,33 +119,32 @@ async function encode() {
   if (!fs.existsSync(WAV)) throw new Error('missing ' + WAV + ' (run sfx.py first)');
   const seq = ['-framerate', String(FPS), '-start_number', '0', '-i', path.join(FRAMES, 'f_%05d.png')];
   const q = ['-y', '-hide_banner', '-loglevel', 'error'];
-  const down = 'format=rgba,premultiply=inplace=1,scale=1920:1080:flags=area,unpremultiply=inplace=1';
-  const prores = ['-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le', '-alpha_bits', '16', '-vendor', 'apl0', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709'];
-  const pcm = ['-c:a', 'pcm_s24le', '-ar', '48000'];
+  const bt709 = ['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709'];
   const shortest = ['-map', '0:v', '-map', '1:a', '-shortest'];
+  const QS = process.env.PRORES_Q || '6'; // prores_ks quantiser: lower = bigger/better; 6 is visually lossless here
 
-  // 1) ProRes 4444 + alpha, 1080p60 (main deliverable)
-  await run('ffmpeg', [...q, ...seq, '-i', WAV, ...shortest, '-vf', down, ...prores, ...pcm, path.join(OUT, `${NAME}-1080p60-prores4444.mov`)]);
-  // 2) ProRes 4444 + alpha, 4K60
-  await run('ffmpeg', [...q, ...seq, '-i', WAV, ...shortest, ...prores, ...pcm, path.join(OUT, `${NAME}-4k60-prores4444.mov`)]);
-  // 3) WebM VP9 + alpha, 1080p60 (light)
-  await run('ffmpeg', [...q, ...seq, '-i', WAV, ...shortest, '-vf', down + ',format=yuva420p', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-b:v', '0', '-crf', '16',
-    '-row-mt', '1', '-deadline', 'good', '-cpu-used', '1', '-auto-alt-ref', '0', '-c:a', 'libopus', '-b:a', '256k', path.join(OUT, `${NAME}-1080p60-alpha.webm`)]);
-  // 4) Green screen MP4 (for editors without alpha support: key out #00FF00)
-  await run('ffmpeg', [...q, '-f', 'lavfi', '-i', 'color=c=0x00FF00:s=1920x1080:r=60', ...seq, '-i', WAV,
-    '-filter_complex', `[1:v]${down}[fg];[0:v][fg]overlay=shortest=1:format=auto,format=yuv420p[v]`, '-map', '[v]', '-map', '2:a', '-shortest',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '12', '-tune', 'animation', '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', path.join(OUT, `${NAME}-1080p60-greenscreen.mp4`)]);
-  // 5) Preview over a dark backdrop (just for watching)
-  if (fs.existsSync(path.join(OUT, `${NAME}-preview.mp4`)) && process.env.KEEP_PREVIEW) { console.log('encoded →', OUT); return; }
+  // 1) Main: ProRes 4444 + alpha, 3840×2160 60 fps, PCM 24-bit
+  await run('ffmpeg', [...q, ...seq, '-i', WAV, ...shortest, '-c:v', 'prores_ks', '-profile:v', '4444', '-qscale:v', QS, '-pix_fmt', 'yuva444p10le',
+    '-alpha_bits', '16', '-vendor', 'apl0', ...bt709, '-c:a', 'pcm_s24le', '-ar', '48000', path.join(OUT, `${NAME}-4k60-prores4444.mov`)]);
+  // 2) Green screen 4K H.264 (key out #00FF00 in editors without alpha support)
+  await run('ffmpeg', [...q, '-f', 'lavfi', '-i', 'color=c=0x00FF00:s=3840x2160:r=60', ...seq, '-i', WAV,
+    '-filter_complex', '[0:v][1:v]overlay=shortest=1:format=auto,format=yuv420p[v]', '-map', '[v]', '-map', '2:a', '-shortest',
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '13', '-tune', 'animation', ...bt709, '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart',
+    path.join(OUT, `${NAME}-4k60-greenscreen.mp4`)]);
+  // 3) WebM VP9 + alpha 4K (light; OBS, browsers, Kdenlive, Shotcut)
+  await run('ffmpeg', [...q, ...seq, '-i', WAV, ...shortest, '-vf', 'format=yuva420p', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-b:v', '0', '-crf', '18',
+    '-row-mt', '1', '-tile-columns', '2', '-deadline', 'good', '-cpu-used', '3', '-auto-alt-ref', '0', '-c:a', 'libopus', '-b:a', '256k',
+    path.join(OUT, `${NAME}-4k60-alpha.webm`)]);
+  // 4) Preview over a dark backdrop (just for watching)
   const bg = path.join(OUT, 'ig-follow-backdrop.png');
   const browser = await chromium.launch();
-  const { page, cdp } = await openPage(browser, { preview: true });
+  const { page } = await openPage(browser, { preview: true, scale: 2 });
   await page.evaluate(() => { window.seek(window.DUR); });
-  fs.writeFileSync(bg, Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  fs.writeFileSync(bg, await page.screenshot({ type: 'png', scale: 'device' }));
   await browser.close();
   await run('ffmpeg', [...q, '-loop', '1', '-framerate', String(FPS), '-i', bg, ...seq, '-i', WAV,
-    '-filter_complex', `[1:v]${down}[fg];[0:v][fg]overlay=shortest=1:format=auto,format=yuv420p[v]`, '-map', '[v]', '-map', '2:a', '-shortest',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', path.join(OUT, `${NAME}-preview.mp4`)]);
+    '-filter_complex', '[0:v][1:v]overlay=shortest=1:format=auto,format=yuv420p[v]', '-map', '[v]', '-map', '2:a', '-shortest',
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', ...bt709, '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', path.join(OUT, `${NAME}-4k60-preview.mp4`)]);
   fs.unlinkSync(bg);
   console.log('encoded →', OUT);
 }
