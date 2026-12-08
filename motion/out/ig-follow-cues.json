@@ -1,0 +1,19 @@
+{
+  "pop": 0.02,
+  "morphWhoosh": 0.46,
+  "land": 1.04,
+  "avatar": 0.87,
+  "badge": 1.29,
+  "countStart": 1.2,
+  "countEnd": 2.15,
+  "sweep": 2.05,
+  "zoomIn": 2.3,
+  "press": 3.12,
+  "release": 3.2,
+  "follow": 3.22,
+  "hearts": 3.2,
+  "zoomOut": 3.78,
+  "exitWhoosh": 5.97,
+  "exitPop": 6.6,
+  "dur": 7
+}

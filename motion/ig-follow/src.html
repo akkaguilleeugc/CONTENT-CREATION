@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Instagram follow overlay · @akkaguillee (1920×1080 · transparent)</title>
+<!--
+  Overlay for YouTube: Instagram glyph → profile card → cursor clicks Follow → Following.
+  Transparent background. Every style is computed from time inside window.seek(t): no CSS
+  animations, no timers, no state between frames, so seek(3.2) always draws the same picture.
+  Built from src.html by build.cjs (inlines Inter and the avatar). Rendered by render.cjs.
+-->
+<style>
+@font-face { font-family: 'InterV'; font-weight: 100 900; src: url(data:font/woff2;base64,__INTER_B64__) format('woff2'); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; background: transparent; overflow: hidden; }
+body { font-family: 'InterV', 'Inter', system-ui, sans-serif; color: #F5F7FA; -webkit-font-smoothing: antialiased; font-kerning: normal; }
+body.preview { background: radial-gradient(120% 120% at 30% 20%, #3a4656 0%, #1b222c 55%, #10141a 100%); }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; }
+#cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#rig { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 960px 540px; }
+.abs { position: absolute; }
+
+/* Instagram glyph (official colours, drawn) */
+.igrad { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%); }
+#glyph { position: absolute; left: 0; top: 0; width: 100px; height: 100px; border-radius: 26%; transform-origin: 50% 50%; }
+#glyph svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#glyph .shine { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(160deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 42%); }
+
+/* Card */
+#card { position: absolute; left: 0; top: 0; overflow: hidden; }
+#card .bg-grad, #card .bg-dark { position: absolute; inset: 0; }
+#card .bg-dark { background: linear-gradient(180deg, #121820 0%, #0C1014 60%); }
+#card .edge { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.085), inset 0 1.5px 0 rgba(255,255,255,.07); }
+#card .sweep { position: absolute; top: -20%; height: 140%; width: 260px; left: 0; background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.075) 50%, rgba(255,255,255,0) 100%); transform-origin: 0 0; }
+#shadow { position: absolute; left: 0; top: 0; }
+
+#content { position: absolute; left: 0; top: 0; width: 1240px; padding: 34px 60px 52px; }
+#head { display: flex; align-items: center; height: 46px; }
+#headSlot { width: 46px; height: 46px; flex: none; }
+#headLabel { margin-left: 16px; font-size: 27px; font-weight: 650; letter-spacing: -0.01em; }
+#headDots { margin-left: auto; display: flex; gap: 6px; }
+#headDots i { width: 7px; height: 7px; border-radius: 50%; background: #F5F7FA; display: block; }
+#body { display: flex; align-items: center; margin-top: 30px; }
+#ava { position: relative; width: 300px; height: 300px; flex: none; }
+#ring { position: absolute; inset: 0; width: 300px; height: 300px; }
+#avaImg { position: absolute; left: 15px; top: 15px; width: 270px; height: 270px; border-radius: 50%; overflow: hidden; background: #1c232c; }
+#avaImg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#col { margin-left: 64px; flex: 1; min-width: 0; }
+#row1 { display: flex; align-items: center; height: 58px; }
+#uname { font-size: 42px; font-weight: 600; letter-spacing: -0.015em; white-space: nowrap; line-height: 1; }
+#badge { width: 36px; height: 36px; margin-left: 12px; flex: none; }
+#badge svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.btn { position: relative; height: 58px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; flex: none; }
+#btnFollow { margin-left: 30px; background: #0095F6; }
+#btnFollow .bgOn { position: absolute; inset: 0; background: #2B3036; opacity: 0; }
+#btnFollow .lbl { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 10px; }
+#btnFollow .ripple { position: absolute; left: 0; top: 0; width: 100px; height: 100px; margin: -50px 0 0 -50px; border-radius: 50%; background: rgba(255,255,255,.55); }
+#btnMsg { margin-left: 12px; background: #2B3036; padding: 0 30px; }
+#btnRing { position: absolute; left: 0; top: 0; border-radius: 18px; border: 2.5px solid #0095F6; }
+#row2 { display: flex; gap: 46px; margin-top: 28px; font-size: 29px; line-height: 1; white-space: nowrap; }
+.stat { display: flex; gap: 0.32em; }
+.stat > * { display: block; height: 38px; line-height: 38px; }
+.stat b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat > span { color: #F5F7FA; font-weight: 400; }
+.num .d { font-weight: 700; }
+.num { position: relative; overflow: hidden; white-space: nowrap; padding-right: 2px; }
+.num .d { display: inline-block; position: relative; }
+#row3 { margin-top: 26px; font-size: 26px; line-height: 36px; }
+#row3 .ln { display: block; white-space: nowrap; }
+#row3 .nm { font-weight: 650; }
+#row3 .cat { color: #AAADB4; }
+#row3 .lnk { color: #8DA6FF; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+#row3 .lnk svg { width: 27px; height: 27px; flex: none; }
+.mask { overflow: hidden; display: block; padding: 4px 0 6px; margin: -4px 0 -6px; }
+.mask > .in { display: block; }
+
+#fx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#fx .p { position: absolute; left: 0; top: 0; }
+#fx svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+#cursor { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+#cursor svg { position: absolute; filter: drop-shadow(0 5px 8px rgba(0,0,0,.45)); overflow: visible; }
+#arrow { left: -3px; top: -3px; width: 40px; height: 56px; }
+#hand { left: -21px; top: -3px; width: 52px; height: 62px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="cam">
+    <div id="rig">
+      <div id="shadow"></div>
+      <div id="card"><div class="bg-grad igrad"></div><div class="bg-dark"></div><div class="sweep"></div><div class="edge"></div></div>
+      <div id="content">
+        <div id="head"><div id="headSlot"></div><span id="headLabel">Instagram</span><div id="headDots"><i></i><i></i><i></i></div></div>
+        <div id="body">
+          <div id="ava">
+            <svg id="ring" viewBox="0 0 300 300">
+              <defs>
+                <linearGradient id="rg" x1="0.1" y1="0.95" x2="0.9" y2="0.05">
+                  <stop offset="0" stop-color="#FEDA75"/><stop offset="0.25" stop-color="#FA7E1E"/><stop offset="0.5" stop-color="#D62976"/><stop offset="0.75" stop-color="#962FBF"/><stop offset="1" stop-color="#4F5BD5"/>
+                </linearGradient>
+              </defs>
+              <circle id="ringC" cx="150" cy="150" r="146" fill="none" stroke="url(#rg)" stroke-width="8" stroke-linecap="round"/>
+            </svg>
+            <div id="avaImg"><img id="avaPic" src="data:image/jpeg;base64,__AVATAR_B64__" alt=""></div>
+          </div>
+          <div id="col">
+            <div id="row1">
+              <div class="mask" id="unameMask"><span class="in" id="uname">akkaguillee</span></div>
+              <div id="badge"><svg viewBox="-20 -20 40 40"><path id="badgePath" fill="#0095F6"/><path d="M-7.2 0.4 L-2.4 5.2 L7.6 -5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div class="btn" id="btnFollow">
+                <div class="bgOn"></div>
+                <div class="ripple"></div>
+                <div class="lbl" id="lblA">Follow</div>
+                <div class="lbl" id="lblB">Following<svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="#F5F7FA" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </div>
+              <div class="btn" id="btnMsg">Message</div>
+            </div>
+            <div id="row2">
+              <div class="stat" id="stPosts"><b class="num" id="nPosts"></b> <span>posts</span></div>
+              <div class="stat" id="stFollowers"><b class="num" id="nFollowers"></b> <span>followers</span></div>
+              <div class="stat" id="stFollowing"><b class="num" id="nFollowing"></b> <span>following</span></div>
+            </div>
+            <div id="row3"></div>
+          </div>
+        </div>
+      </div>
+      <div id="btnRing"></div>
+      <div id="fx"></div>
+      <div id="glyph" class="igrad"><div class="shine"></div><svg viewBox="0 0 100 100"><rect x="21.5" y="21.5" width="57" height="57" rx="17" fill="none" stroke="#fff" stroke-width="7.2"/><circle cx="50" cy="50" r="13.6" fill="none" stroke="#fff" stroke-width="7.2"/><circle cx="66.6" cy="33.4" r="4.4" fill="#fff"/></svg></div>
+      <div id="cursor">
+        <svg id="arrow" viewBox="0 0 40 56"><path d="M3 3 L3 43 L12.6 34 L19.2 49.2 L26.4 46.2 L19.9 31.2 L33 31.2 Z" fill="#fff" stroke="#0b0b0b" stroke-width="2.6" stroke-linejoin="round"/></svg>
+        <svg id="hand" viewBox="0 0 52 62">
+          <g fill="#0b0b0b" stroke="#0b0b0b" stroke-width="5" stroke-linejoin="round">
+            <rect x="17" y="3" width="9.6" height="34" rx="4.8"/><rect x="26" y="20" width="9" height="20" rx="4.5"/><rect x="34.4" y="23" width="8.8" height="18" rx="4.4"/><rect x="42.4" y="26.5" width="7.6" height="16" rx="3.8"/>
+            <rect x="12.5" y="30" width="37.5" height="29" rx="12"/><rect x="3" y="28" width="9" height="20" rx="4.5" transform="rotate(-38 7.5 38)"/>
+          </g>
+          <g fill="#fff">
+            <rect x="17" y="3" width="9.6" height="34" rx="4.8"/><rect x="26" y="20" width="9" height="20" rx="4.5"/><rect x="34.4" y="23" width="8.8" height="18" rx="4.4"/><rect x="42.4" y="26.5" width="7.6" height="16" rx="3.8"/>
+            <rect x="12.5" y="30" width="37.5" height="29" rx="12"/><rect x="3" y="28" width="9" height="20" rx="4.5" transform="rotate(-38 7.5 38)"/>
+          </g>
+          <g stroke="#0b0b0b" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M26.2 24 V33"/><path d="M34.6 27 V35"/><path d="M42.6 30 V37"/></g>
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// ── Profile data (from @akkaguillee) ─────────────────────────────────
+const PROFILE = __PROFILE_JSON__;
+
+// ── Timeline (seconds) ───────────────────────────────────────────────
+const DUR = 7.0;
+const T = {
+  pop: [0.0, 0.52],
+  morph: [0.46, 1.1],          // glyph → card
+  glyphFly: [0.5, 1.08],       // glyph shrinks into the header slot
+  head: [0.92, 1.32],
+  ava: [0.84, 1.5], ring: [0.96, 1.78],
+  uname: [1.0, 1.42], badge: [1.24, 1.8],
+  btnF: [1.08, 1.56], btnM: [1.14, 1.62],
+  stats: [1.14, 1.58], count: [1.2, 2.15],
+  bio0: 1.3, bioStep: 0.055,
+  sweep: [1.95, 2.75],
+  pulse: [2.14, 2.86],
+  zoomIn: [2.3, 3.08],
+  cursorIn: [2.44, 3.06], hover: 2.98,
+  press: 3.12, release: 3.2,
+  follow: [3.2, 3.48],
+  burst: 3.2,
+  roll: [3.3, 3.62],
+  cursorOut: [3.62, 4.1],
+  zoomOut: [3.78, 4.62],
+  exitContent: [5.92, 6.24],
+  exitMorph: [6.1, 6.56],
+  exitPop: [6.54, 6.88],
+};
+
+// Sound cues consumed by sfx.py (kept next to the visuals they belong to)
+window.CUES = {
+  pop: T.pop[0] + 0.02,
+  morphWhoosh: T.morph[0],
+  land: T.morph[1] - 0.06,
+  avatar: T.ava[0] + 0.03,
+  badge: T.badge[0] + 0.05,
+  countStart: T.count[0], countEnd: T.count[1],
+  sweep: T.sweep[0] + 0.1,
+  zoomIn: T.zoomIn[0],
+  press: T.press, release: T.release,
+  follow: T.follow[0] + 0.02,
+  hearts: T.burst,
+  zoomOut: T.zoomOut[0],
+  exitWhoosh: T.exitContent[0] + 0.05,
+  exitPop: T.exitPop[0] + 0.06,
+  dur: DUR,
+};
+
+// ── Easing ───────────────────────────────────────────────────────────
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const oCubic = (p) => 1 - Math.pow(1 - p, 3);
+const oQuart = (p) => 1 - Math.pow(1 - p, 4);
+const oQuint = (p) => 1 - Math.pow(1 - p, 5);
+const oExpo = (p) => (p >= 1 ? 1 : 1 - Math.pow(2, -10 * p));
+const iCubic = (p) => p * p * p;
+const ioCubic = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const ioQuint = (p) => (p < 0.5 ? 16 * p ** 5 : 1 - Math.pow(-2 * p + 2, 5) / 2);
+const iBack = (p, c = 1.7) => (c + 1) * p * p * p - c * p * p;
+const oBack = (p, c = 1.7) => 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2);
+/** Damped spring 0→1 over p∈[0,1]; zeta lower = bouncier. */
+function spring(p, zeta = 0.42, w = 13) {
+  if (p <= 0) return 0;
+  if (p >= 1) return 1;
+  const wd = w * Math.sqrt(1 - zeta * zeta);
+  const env = Math.exp(-zeta * w * p);
+  const x = 1 - env * (Math.cos(wd * p) + (zeta * w / wd) * Math.sin(wd * p));
+  // fade residual so it lands exactly at 1
+  return lerp(x, 1, Math.pow(p, 6));
+}
+const hump = (p) => Math.sin(Math.PI * clamp(p)) ** 2;
+
+// ── Helpers ──────────────────────────────────────────────────────────
+const $ = (id) => document.getElementById(id);
+const px = (v) => v.toFixed(3) + 'px';
+function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, PROFILE.thousands); }
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// Verified badge outline: 8 rounded scallops
+(function badge() {
+  const N = 8, R = 16.4, A = 1.75, pts = [];
+  for (let i = 0; i <= 720; i++) {
+    const th = (i / 720) * Math.PI * 2;
+    const r = R + A * Math.cos(N * th);
+    pts.push((i ? 'L' : 'M') + (r * Math.cos(th)).toFixed(3) + ' ' + (r * Math.sin(th)).toFixed(3));
+  }
+  $('badgePath').setAttribute('d', pts.join(' ') + 'Z');
+})();
+
+// Bio lines
+(function bio() {
+  $('uname').textContent = PROFILE.username;
+  const row = $('row3');
+  const lines = [];
+  lines.push(`<span class="ln nm">${PROFILE.name}</span>`);
+  if (PROFILE.category) lines.push(`<span class="ln cat">${PROFILE.category}</span>`);
+  PROFILE.bio.forEach((b) => lines.push(`<span class="ln">${b}</span>`));
+  if (PROFILE.link) lines.push(`<span class="ln lnk"><svg viewBox="0 0 24 24" fill="none" stroke="#8DA6FF" stroke-width="2.3" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4l-1.1 1.1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.1-1.1"/></svg>${PROFILE.link}</span>`);
+  row.innerHTML = lines.map((l) => `<div class="mask bioM"><div class="in">${l}</div></div>`).join('');
+})();
+
+// Particles (hearts + sparkles), seeded so every render is identical
+const HEART = 'M12 21.6l-1.5-1.36C5.2 15.4 1.8 12.3 1.8 8.5 1.8 5.4 4.2 3 7.3 3c1.7 0 3.4.8 4.7 2.1C13.3 3.8 15 3 16.7 3c3.1 0 5.5 2.4 5.5 5.5 0 3.8-3.4 6.9-8.7 11.7L12 21.6z';
+const STAR = 'M12 0 C12.8 7.2 16.8 11.2 24 12 C16.8 12.8 12.8 16.8 12 24 C11.2 16.8 7.2 12.8 0 12 C7.2 11.2 11.2 7.2 12 0 Z';
+const PAL = [['#ff3d6e', '#ff8a3d'], ['#d62976', '#962fbf'], ['#fa7e1e', '#feda75'], ['#ff3040', '#ff6a88'], ['#962fbf', '#4f5bd5']];
+const parts = [];
+(function particles() {
+  const r = rng(20261208), fx = $('fx');
+  let defs = '<svg width="0" height="0" style="position:absolute"><defs>';
+  PAL.forEach((c, i) => { defs += `<linearGradient id="hg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient>`; });
+  defs += '</defs></svg>';
+  fx.insertAdjacentHTML('beforeend', defs);
+  const mk = (kind, i) => {
+    const heart = kind === 'h';
+    const a = (heart ? lerp(-150, -30, r()) : lerp(-172, -8, r())) * Math.PI / 180;
+    const sp = heart ? lerp(420, 980, r()) : lerp(650, 1450, r());
+    const p = {
+      kind, delay: heart ? 0.03 + r() * 0.16 : r() * 0.06,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      size: heart ? lerp(30, 58, r()) : lerp(12, 24, r()),
+      life: heart ? lerp(1.0, 1.5, r()) : lerp(0.45, 0.8, r()),
+      spin: lerp(-200, 200, r()), rot0: heart ? lerp(-25, 25, r()) : r() * 90,
+      wob: r() * Math.PI * 2, wobA: heart ? lerp(6, 16, r()) : 0,
+      pal: Math.floor(r() * PAL.length),
+      col: ['#ffffff', '#feda75', '#ff8fb1', '#9fd8ff'][Math.floor(r() * 4)],
+    };
+    const el = document.createElement('div');
+    el.className = 'p';
+    el.style.width = el.style.height = p.size + 'px';
+    el.innerHTML = heart
+      ? `<svg viewBox="0 0 24 24"><path d="${HEART}" fill="url(#hg${p.pal})"/></svg>`
+      : `<svg viewBox="0 0 24 24"><path d="${STAR}" fill="${p.col}"/></svg>`;
+    fx.appendChild(el);
+    p.el = el;
+    parts.push(p);
+  };
+  for (let i = 0; i < 14; i++) mk('h', i);
+  for (let i = 0; i < 22; i++) mk('s', i);
+})();
+
+// ── Layout measurement (done once, with everything at rest) ─────────
+const G = 236;            // glyph size on screen
+const CX = 960, CY = 540;
+let L = null;             // measured layout
+function measure() {
+  const content = $('content');
+  const w = content.offsetWidth, h = content.offsetHeight;
+  const x0 = Math.round(CX - w / 2), y0 = Math.round(CY - h / 2);
+  content.style.left = x0 + 'px'; content.style.top = y0 + 'px';
+  const rel = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; };
+  // widths of both button states
+  const bf = $('btnFollow');
+  const tmp = document.createElement('span');
+  tmp.style.cssText = 'position:absolute;visibility:hidden;font:600 24px InterV,Inter,sans-serif;white-space:nowrap';
+  document.body.appendChild(tmp);
+  tmp.textContent = 'Follow'; const wA = Math.ceil(tmp.offsetWidth) + 64;
+  tmp.textContent = 'Following'; const wB = Math.ceil(tmp.offsetWidth) + 64 + 32;
+  tmp.remove();
+  bf.style.width = wA + 'px';
+  // reserve final widths for the counters so labels never jitter
+  const nums = { nPosts: PROFILE.posts, nFollowers: PROFILE.followers + 1, nFollowing: PROFILE.following };
+  for (const id in nums) { const el = $(id); el.textContent = fmt(nums[id]); el.style.minWidth = Math.ceil(el.offsetWidth + 1) + 'px'; }
+  L = {
+    x0, y0, w, h,
+    slot: rel($('headSlot')), btn: rel(bf), wA, wB,
+    followers: rel($('nFollowers')), ava: rel($('ava')), row1: rel($('row1')),
+  };
+  renderNumber('nFollowers', fmt(PROFILE.followers), fmt(PROFILE.followers), 0);
+}
+
+// Odometer-style number: only the digits that change roll.
+function renderNumber(id, a, b, p) {
+  const el = $(id);
+  if (p <= 0 || a === b) { if (el.dataset.v !== a) { el.textContent = a; el.dataset.v = a; } return; }
+  if (p >= 1) { if (el.dataset.v !== b) { el.textContent = b; el.dataset.v = b; } return; }
+  let html = '';
+  const same = a.length === b.length;
+  for (let i = 0; i < b.length; i++) {
+    const ca = same ? a[i] : '', cb = b[i];
+    if (same && ca === cb) { html += `<span class="d">${cb}</span>`; continue; }
+    const e = oBack(p, 1.4);
+    html += `<span class="d"><span style="position:absolute;left:0;top:${(-e * 1.2).toFixed(4)}em;opacity:${(1 - p).toFixed(3)}">${ca}</span><span style="position:relative;display:inline-block;transform:translateY(${((1 - e) * 1.2).toFixed(4)}em)">${cb}</span></span>`;
+  }
+  el.innerHTML = html; el.dataset.v = '';
+}
+
+// ── Frame ────────────────────────────────────────────────────────────
+function seek(t) {
+  const S = (id) => $(id).style;
+
+  // Camera: zoom towards the Follow button, then back.
+  const zi = ioQuint(prog(t, ...T.zoomIn));
+  const zo = prog(t, ...T.zoomOut);
+  const zoE = zo <= 0 ? 0 : spring(zo, 0.78, 9);
+  const zoomAmt = zi * (1 - zoE);
+  const Z = 1.62;
+  const focus = { x: lerp(L.btn.cx, L.followers.cx, 0.35) - 40, y: lerp(L.btn.cy, L.followers.cy, 0.45) };
+  const s = Math.exp(lerp(0, Math.log(Z), zoomAmt));
+  const fx = lerp(CX, focus.x, zoomAmt), fy = lerp(CY, focus.y, zoomAmt);
+  S('cam').transform = `translate(${px(CX)},${px(CY)}) scale(${s.toFixed(5)}) translate(${px(-fx)},${px(-fy)})`;
+
+  // Rig: idle float + 3D tilt on entry/exit.
+  const live = prog(t, 1.1, 1.6) * (1 - prog(t, 5.7, 5.95));
+  const floatY = Math.sin((t - 1.1) * 1.9) * 3.2 * live;
+  const tiltIn = hump(prog(t, 0.5, 1.5));
+  const tiltOut = hump(prog(t, 5.92, 6.6));
+  const rx = 9 * tiltIn - 7 * tiltOut, ry = -7 * tiltIn + 6 * tiltOut;
+  S('rig').transform = `translateY(${px(floatY)}) perspective(2600px) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
+
+  // Card box: glyph square → bar → card (and back on exit).
+  const mIn = prog(t, ...T.morph), mOut = prog(t, ...T.exitMorph);
+  const m = t < T.exitMorph[0] ? mIn : 1 - mOut;
+  const entering = t < T.exitMorph[0];
+  const barH = G * 0.4;
+  const mW = ioCubic(prog(m, 0, 0.6));
+  const cw = lerp(G, L.w, mW);
+  const hA = ioCubic(prog(m, 0, 0.42));
+  const hB = prog(m, 0.42, 1);
+  const chFinal = hB <= 0 ? lerp(G, barH, hA) : lerp(barH, L.h, entering ? spring(hB, 0.6, 11) : ioCubic(hB));
+  const crad = lerp(G * 0.26, 40, oCubic(prog(m, 0, 0.7)));
+  const cardOn = (t >= T.morph[0] && t < T.exitPop[0] + 0.02) ? 1 : 0;
+  const card = S('card');
+  card.display = cardOn ? 'block' : 'none';
+  card.width = px(cw); card.height = px(chFinal);
+  card.left = px(CX - cw / 2); card.top = px(CY - chFinal / 2);
+  card.borderRadius = px(crad);
+  const darkA = oCubic(prog(m, 0.38, 0.92));
+  document.querySelector('#card .bg-dark').style.opacity = darkA.toFixed(4);
+  // shadow behind the card: coloured glow while gradient, dark drop when card
+  const sh = S('shadow');
+  sh.display = cardOn ? 'block' : 'none';
+  sh.width = card.width; sh.height = card.height; sh.left = card.left; sh.top = card.top; sh.borderRadius = card.borderRadius;
+  const glowA = (1 - darkA) * 0.5, dropA = darkA * 0.62;
+  sh.boxShadow = `0 ${px(22)} ${px(70)} rgba(214,41,118,${glowA.toFixed(3)}), 0 ${px(34)} ${px(90)} rgba(0,0,0,${dropA.toFixed(3)}), 0 ${px(8)} ${px(24)} rgba(0,0,0,${(dropA * 0.55).toFixed(3)})`;
+
+  // Light sweep across the card
+  const sw = prog(t, ...T.sweep);
+  const swEl = document.querySelector('#card .sweep');
+  swEl.style.opacity = sw > 0 && sw < 1 ? '1' : '0';
+  swEl.style.transform = `translateX(${px(lerp(-400, cw + 200, ioCubic(sw)))}) skewX(-18deg)`;
+
+  // Glyph: pop in at centre, fly to the header slot, fly back, pop out.
+  const gl = S('glyph');
+  const flyIn = ioCubic(prog(t, ...T.glyphFly));
+  const flyOut = ioCubic(prog(t, T.exitMorph[0], T.exitMorph[1] - 0.04));
+  const fly = flyIn * (1 - flyOut);
+  const popIn = spring(prog(t, ...T.pop), 0.45, 12);
+  const popOut = iBack(prog(t, ...T.exitPop), 2.2);
+  const gScale = popIn * (1 - popOut);
+  const size = lerp(G, L.slot.w, fly);
+  const gx = lerp(CX, L.slot.cx, fly), gy = lerp(CY, L.slot.cy, fly);
+  const gRot = lerp(-28, 0, oCubic(prog(t, ...T.pop))) + 22 * popOut + 360 * 0 * fly;
+  gl.width = gl.height = px(size);
+  gl.transform = `translate(${px(gx - size / 2)},${px(gy - size / 2)}) rotate(${gRot.toFixed(3)}deg) scale(${Math.max(0, gScale).toFixed(5)})`;
+  gl.boxShadow = `0 ${px(size * 0.08)} ${px(size * 0.28)} rgba(214,41,118,${(0.45 * (1 - fly)).toFixed(3)})`;
+  gl.display = gScale <= 0.0001 ? 'none' : 'block';
+
+  // Content reveal / exit helpers
+  const out = oCubic(prog(t, ...T.exitContent));
+  const outA = 1 - out;
+  const reveal = (id, [a, b], dy = 28, sc = false) => {
+    const p = prog(t, a, b);
+    const e = oQuart(p);
+    const st = S(id);
+    st.opacity = (Math.min(1, p * 2.2) * outA).toFixed(4);
+    st.transform = sc ? `scale(${(spring(p, 0.5, 12) * (1 - 0.06 * out)).toFixed(5)})` : `translateY(${px((1 - e) * dy - out * 10)})`;
+  };
+
+  // Header label + dots
+  const hp = oQuart(prog(t, ...T.head));
+  S('headLabel').opacity = (prog(t, ...T.head) * outA).toFixed(4);
+  S('headLabel').transform = `translateX(${px(-18 * (1 - hp))})`;
+  S('headDots').opacity = (prog(t, T.head[0] + 0.1, T.head[1] + 0.1) * outA).toFixed(4);
+
+  // Avatar: scale in + ring drawing, slow ring spin
+  const ap = prog(t, ...T.ava);
+  S('avaImg').transform = `scale(${(spring(ap, 0.5, 11) * (1 - 0.08 * out)).toFixed(5)})`;
+  S('avaImg').opacity = (Math.min(1, ap * 3) * outA).toFixed(4);
+  const rp = oCubic(prog(t, ...T.ring));
+  const circ = 2 * Math.PI * 146;
+  const ring = $('ringC');
+  ring.setAttribute('stroke-dasharray', `${(circ * rp).toFixed(2)} ${circ.toFixed(2)}`);
+  S('ring').transform = `rotate(${(-90 - 140 * (1 - rp) + (t - 1.0) * 14).toFixed(3)}deg)`;
+  S('ring').opacity = (rp > 0 ? outA : 0).toFixed(4);
+
+  // Username (mask rise), verified badge pop
+  const up = oQuart(prog(t, ...T.uname));
+  S('uname').transform = `translateY(${px(52 * (1 - up) - 12 * out)})`;
+  S('uname').opacity = (prog(t, T.uname[0], T.uname[0] + 0.15) * outA).toFixed(4);
+  const bp = prog(t, ...T.badge);
+  S('badge').transform = `scale(${(spring(bp, 0.36, 14) * (1 - out)).toFixed(5)}) rotate(${(-110 * (1 - oCubic(bp))).toFixed(3)}deg)`;
+  S('badge').opacity = (bp > 0 ? outA : 0).toFixed(4);
+
+  // Buttons
+  reveal('btnFollow', T.btnF, 0, true);
+  reveal('btnMsg', T.btnM, 0, true);
+
+  // Follow → Following
+  const fp = prog(t, ...T.follow);
+  const fe = oQuart(fp);
+  const bw = lerp(L.wA, L.wB, spring(fp, 0.7, 12));
+  S('btnFollow').width = px(bw);
+  document.querySelector('#btnFollow .bgOn').style.opacity = fe.toFixed(4);
+  S('lblA').transform = `translateY(${px(-44 * fe)})`; S('lblA').opacity = (1 - fe).toFixed(4);
+  S('lblB').transform = `translateY(${px(44 * (1 - fe))})`; S('lblB').opacity = fe.toFixed(4);
+  // hover + press
+  const hov = prog(t, T.hover, T.hover + 0.08) * (1 - fp);
+  const pr = t < T.press ? 0 : t < T.release ? oQuart(prog(t, T.press, T.release)) : 1 - spring(prog(t, T.release, T.release + 0.42), 0.38, 14);
+  const btnScale = (t < T.btnF[1] ? 1 : 1) * (1 - 0.075 * pr);
+  if (t >= T.btnF[1]) S('btnFollow').transform = `scale(${(btnScale * (1 - 0.06 * out)).toFixed(5)})`;
+  S('btnFollow').filter = `brightness(${(1 + 0.14 * hov).toFixed(4)})`;
+  // ripple from the click point
+  const rpP = prog(t, T.press + 0.02, T.press + 0.6);
+  const rip = document.querySelector('#btnFollow .ripple').style;
+  rip.left = px(L.btn.w * 0.46); rip.top = px(L.btn.h * 0.55);
+  rip.transform = `scale(${(oCubic(rpP) * 3.2).toFixed(4)})`;
+  rip.opacity = (rpP > 0 ? 0.9 * (1 - oCubic(rpP)) : 0).toFixed(4);
+
+  // Attention pulse ring before the click, burst ring on follow
+  const br = S('btnRing');
+  const pu = prog(t, ...T.pulse), bu = prog(t, T.follow[0], T.follow[0] + 0.55);
+  const btnX = L.btn.x, btnY = L.btn.y;
+  let ringScale = 1, ringA = 0, ringColor = '#0095F6';
+  if (pu > 0 && pu < 1) { ringScale = 1 + 0.32 * oCubic(pu); ringA = 0.85 * (1 - oCubic(pu)) * Math.min(1, pu * 8); }
+  if (bu > 0 && bu < 1) { ringScale = 1 + 0.42 * oQuart(bu); ringA = 0.75 * (1 - oCubic(bu)); ringColor = '#58BFFF'; }
+  br.left = px(btnX - 6); br.top = px(btnY - 6);
+  br.width = px((bu > 0 ? bw : L.wA) + 12); br.height = px(L.btn.h + 12);
+  br.borderColor = ringColor;
+  br.transformOrigin = '50% 50%';
+  br.transform = `scale(${ringScale.toFixed(4)})`;
+  br.opacity = ringA.toFixed(4);
+  br.boxShadow = `0 0 ${px(22)} rgba(0,149,246,${(0.55 * ringA).toFixed(3)}), inset 0 0 ${px(12)} rgba(0,149,246,${(0.35 * ringA).toFixed(3)})`;
+
+  // Stats: count-up, then followers +1
+  reveal('row2', T.stats, 22);
+  const cp = oExpo(prog(t, ...T.count));
+  if (t < T.roll[0]) {
+    $('nPosts').textContent = fmt(PROFILE.posts * cp);
+    $('nFollowers').textContent = fmt(PROFILE.followers * cp); $('nFollowers').dataset.v = '';
+    $('nFollowing').textContent = fmt(PROFILE.following * cp);
+  } else {
+    $('nPosts').textContent = fmt(PROFILE.posts);
+    $('nFollowing').textContent = fmt(PROFILE.following);
+    renderNumber('nFollowers', fmt(PROFILE.followers), fmt(PROFILE.followers + 1), prog(t, ...T.roll));
+  }
+  // followers flash + bump while the digit rolls
+  const fl = hump(prog(t, T.roll[0] - 0.04, T.roll[1] + 0.42));
+  const nf = S('nFollowers');
+  nf.color = `rgb(${Math.round(lerp(245, 76, fl))},${Math.round(lerp(247, 194, fl))},${Math.round(lerp(250, 255, fl))})`;
+  nf.transformOrigin = '50% 60%';
+  nf.transform = `scale(${(1 + 0.1 * fl).toFixed(4)})`;
+
+  // Bio lines
+  document.querySelectorAll('.bioM > .in').forEach((el, i) => {
+    const a = T.bio0 + i * T.bioStep;
+    const p = prog(t, a, a + 0.42);
+    el.style.transform = `translateY(${px(40 * (1 - oQuart(p)) - 8 * out)})`;
+    el.style.opacity = (Math.min(1, p * 2.4) * outA).toFixed(4);
+  });
+
+  // Particles from the Follow button
+  const ox = L.btn.x + L.btn.w * 0.55, oy = L.btn.y - 6;
+  for (const p of parts) {
+    const tau = t - T.burst - p.delay;
+    if (tau <= 0 || tau >= p.life) { p.el.style.display = 'none'; continue; }
+    p.el.style.display = 'block';
+    const k = p.kind === 'h' ? 3.2 : 4.6;
+    const dragT = (1 - Math.exp(-k * tau)) / k;
+    const x = ox + p.vx * dragT + Math.sin(tau * 9 + p.wob) * p.wobA;
+    const y = oy + p.vy * dragT + (p.kind === 'h' ? -70 * tau * tau : 260 * tau * tau);
+    const u = tau / p.life;
+    const sc = spring(clamp(tau / 0.32), 0.42, 13) * (1 - 0.35 * prog(u, 0.6, 1));
+    const op = 1 - prog(u, 0.55, 1);
+    p.el.style.transform = `translate(${px(x - p.size / 2)},${px(y - p.size / 2)}) rotate(${(p.rot0 + p.spin * tau).toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+    p.el.style.opacity = op.toFixed(4);
+  }
+
+  // Cursor: glide in, swap to hand over the button, press, leave.
+  const cur = S('cursor');
+  const ci = prog(t, ...T.cursorIn), co = prog(t, ...T.cursorOut);
+  const target = { x: L.btn.x + L.btn.w * 0.46, y: L.btn.y + L.btn.h * 0.55 };
+  const start = { x: target.x + 560, y: target.y + 470 };
+  const ctrl = { x: target.x + 380, y: target.y + 60 };
+  const ce = oQuint(ci);
+  const bez = (a, c, b, u) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * c + u * u * b;
+  let cx = bez(start.x, ctrl.x, target.x, ce), cy = bez(start.y, ctrl.y, target.y, ce);
+  const ceo = iCubic(co) * 0.4 + ioCubic(co) * 0.6;
+  cx += 420 * ceo; cy += 300 * ceo;
+  const cursorA = (ci > 0 ? Math.min(1, ci * 5) : 0) * (1 - prog(co, 0.3, 0.9));
+  const prc = t < T.press ? 0 : t < T.release ? oQuart(prog(t, T.press, T.release)) : 1 - oCubic(prog(t, T.release, T.release + 0.16));
+  cur.display = cursorA > 0 ? 'block' : 'none';
+  cur.opacity = cursorA.toFixed(4);
+  cur.transform = `translate(${px(cx)},${px(cy)}) scale(${(1.12 * (1 - 0.16 * prc)).toFixed(4)})`;
+  const isHand = t >= T.hover && t < T.cursorOut[0] + 0.12;
+  S('arrow').display = isHand ? 'none' : 'block';
+  S('hand').display = isHand ? 'block' : 'none';
+}
+
+window.ready = document.fonts.load('600 40px InterV').then(() => document.fonts.ready).then(() => {
+  const img = $('avaPic');
+  return img.complete ? null : new Promise((r) => { img.onload = r; img.onerror = r; });
+}).then(() => { measure(); seek(0); });
+window.seek = seek;
+window.DUR = DUR;
+if (location.hash.startsWith('#t=')) window.ready.then(() => seek(parseFloat(location.hash.slice(3))));
+if (location.search.includes('preview')) document.body.classList.add('preview');
+</script>
+</body>
+</html>
