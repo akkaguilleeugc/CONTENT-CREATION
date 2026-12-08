@@ -121,11 +121,11 @@ async function encode() {
   const q = ['-y', '-hide_banner', '-loglevel', 'error'];
   const bt709 = ['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709'];
   const shortest = ['-map', '0:v', '-map', '1:a', '-shortest'];
-  const QS = process.env.PRORES_Q || '6'; // prores_ks quantiser: lower = bigger/better; 6 is visually lossless here
+  const QS = process.env.PRORES_Q || '9'; // prores_ks quantiser: lower = bigger; 9 is indistinguishable from the PNG frames at 100%
 
   // 1) Main: ProRes 4444 + alpha, 3840×2160 60 fps, PCM 24-bit
   await run('ffmpeg', [...q, ...seq, '-i', WAV, ...shortest, '-c:v', 'prores_ks', '-profile:v', '4444', '-qscale:v', QS, '-pix_fmt', 'yuva444p10le',
-    '-alpha_bits', '16', '-vendor', 'apl0', ...bt709, '-c:a', 'pcm_s24le', '-ar', '48000', path.join(OUT, `${NAME}-4k60-prores4444.mov`)]);
+    '-alpha_bits', '8', '-vendor', 'apl0', ...bt709, '-c:a', 'pcm_s24le', '-ar', '48000', path.join(OUT, `${NAME}-4k60-prores4444.mov`)]);
   // 2) Green screen 4K H.264 (key out #00FF00 in editors without alpha support)
   await run('ffmpeg', [...q, '-f', 'lavfi', '-i', 'color=c=0x00FF00:s=3840x2160:r=60', ...seq, '-i', WAV,
     '-filter_complex', '[0:v][1:v]overlay=shortest=1:format=auto,format=yuv420p[v]', '-map', '[v]', '-map', '2:a', '-shortest',
