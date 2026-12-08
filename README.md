@@ -222,8 +222,8 @@ cd motion/kroopy-devices && node build.cjs && node render.cjs audio && node rend
 Horizontal 16:9, 3840×2160 a 60 fps, para meterlo encima del vídeo de YouTube cuando digas «sígueme en Instagram». La secuencia:
 
 1. El logo de Instagram aparece con rebote, se estira en una barra y se abre en la tarjeta del perfil de @akkaguillee (con inclinación 3D).
-2. Entran la foto con el anillo de historia, el usuario con el verificado, los contadores subiendo (72 publicaciones · 15.000 seguidores · 948 seguidos) y la bio.
-3. La cámara hace zoom al botón, el cursor pasa a mano y hace clic: «Follow» → «Following», el contador sube a 15.001 y salen corazones.
+2. Entran la foto con el anillo de historia, el usuario con el verificado, los contadores subiendo (72 publicaciones · 14.999 seguidores · 948 seguidos) y la bio.
+3. La cámara hace zoom al botón, el cursor pasa a mano y hace clic: «Follow» → «Following», el contador pasa a 15.000 y salen corazones.
 4. La cámara se aleja y la tarjeta vuelve a convertirse en el logo.
 
 Sin música, solo efectos: pop, whooshes, tics del contador, clic de ratón y campanita de éxito.
