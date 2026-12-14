@@ -1,6 +1,7 @@
 // El asistente: conversación con el cerebro (proceso principal), voz y estado para animar a KROO.
 import { useSyncExternalStore } from 'react';
 import { focus, fmt, phaseLabel } from './focus';
+import { kroopyOn } from './kroopy';
 import { actions, dayKey, getData, streak, uid } from './store';
 import { runTool } from './tools';
 import { forSpeech, playAudio, record, speakLocal, stopSpeaking, type Recording } from './voice';
@@ -60,6 +61,27 @@ export const toolLabel: Record<string, string> = {
   system_status: 'Comprobando el sistema',
   get_weather: 'Consultando el tiempo',
   web_search: 'Buscando en internet',
+  read_clipboard: 'Leyendo lo que has copiado',
+  kroopy_today: 'Mirando tu día en KROOPY',
+  kroopy_tasks: 'Revisando tus tareas de KROOPY',
+  kroopy_add_tasks: 'Creando tareas en KROOPY',
+  kroopy_update_task: 'Actualizando la tarea',
+  kroopy_delete_task: 'Borrando la tarea',
+  kroopy_habits: 'Revisando tus hábitos',
+  kroopy_check_habit: 'Marcando el hábito',
+  kroopy_create_habit: 'Creando el hábito',
+  kroopy_update_habit: 'Ajustando el hábito',
+  kroopy_ideas: 'Repasando tus ideas',
+  kroopy_add_idea: 'Apuntando la idea',
+  kroopy_idea_to_project: 'Creando el proyecto',
+  kroopy_projects: 'Revisando tus proyectos',
+  kroopy_project: 'Leyendo el proyecto',
+  kroopy_create_project: 'Creando el proyecto',
+  kroopy_update_project: 'Guardando en el proyecto',
+  kroopy_calendar: 'Mirando tu calendario',
+  kroopy_add_event: 'Añadiendo al calendario',
+  kroopy_goals: 'Mirando tus objetivos',
+  kroopy_log_time: 'Registrando el tiempo',
 };
 
 export const toolDone: Record<string, string> = {
@@ -82,6 +104,27 @@ export const toolDone: Record<string, string> = {
   system_status: 'Sistema',
   get_weather: 'El tiempo',
   web_search: 'Búsqueda web',
+  read_clipboard: 'Portapapeles',
+  kroopy_today: 'Tu día',
+  kroopy_tasks: 'Tareas',
+  kroopy_add_tasks: 'Tarea creada',
+  kroopy_update_task: 'Tarea actualizada',
+  kroopy_delete_task: 'Tarea borrada',
+  kroopy_habits: 'Hábitos',
+  kroopy_check_habit: 'Hábito marcado',
+  kroopy_create_habit: 'Hábito creado',
+  kroopy_update_habit: 'Hábito ajustado',
+  kroopy_ideas: 'Ideas',
+  kroopy_add_idea: 'Idea guardada',
+  kroopy_idea_to_project: 'Proyecto creado',
+  kroopy_projects: 'Proyectos',
+  kroopy_project: 'Proyecto',
+  kroopy_create_project: 'Proyecto creado',
+  kroopy_update_project: 'Proyecto actualizado',
+  kroopy_calendar: 'Calendario',
+  kroopy_add_event: 'Evento añadido',
+  kroopy_goals: 'Objetivos',
+  kroopy_log_time: 'Tiempo registrado',
 };
 
 // Cada ventana atiende las herramientas de sus propias peticiones.
@@ -109,8 +152,10 @@ function context(): string {
     `Usuario: ${s.name || 'sin nombre'}. Llámalo «${s.address || s.name || 'jefe'}».`,
     s.city ? `Ciudad: ${s.city}.` : 'Ciudad: desconocida.',
     d.memories.length ? `Memoria (lo que sabes del usuario):\n${d.memories.map((m) => `  - ${m.text}`).join('\n')}` : 'Memoria: vacía.',
-    `Tareas pendientes: ${pending.length}.${top ? '\n' + top : ''}`,
-    `Hábitos de hoy: ${habits || 'ninguno creado'}.`,
+    // Con KROOPY conectado, las tareas y hábitos de verdad son los de KROOPY (los añade el proceso principal).
+    ...(kroopyOn()
+      ? []
+      : [`Tareas pendientes: ${pending.length}.${top ? '\n' + top : ''}`, `Hábitos de hoy: ${habits || 'ninguno creado'}.`]),
     `Enfoque: ${f.running ? `${phaseLabel[f.phase]} en marcha, quedan ${fmt(f.remaining)}` : 'parado'}; ${focusToday} min de enfoque hoy.`,
   ].join('\n');
 }
@@ -242,6 +287,20 @@ export const isRecording = () => !!recording;
 /** Pista para la transcripción: la frase empieza por el nombre del asistente. */
 const WAKE_HINT = 'KROO es el nombre del asistente. Ejemplos: «KROO, ¿qué tiempo hace?», «KROO, añade una tarea».';
 
+/** Pista corta para confirmar el «KROO» (vocabulario, sin ejemplos que empujen a «oírlo» donde no está). */
+const VERIFY_HINT = 'Nombres propios: KROO, KROOPY.';
+
+/**
+ * El oído cree haber oído «KROO»: se confirma en silencio transcribiendo solo ese trozo.
+ * Hasta que no se confirma, no suena nada ni cambia nada en pantalla.
+ */
+export async function verifyWake(wav: ArrayBuffer): Promise<boolean> {
+  if (!window.kroo || st.status !== 'idle') return false;
+  const t = await window.kroo.transcribe(wav, VERIFY_HINT);
+  if (t.error || !t.text) return false;
+  return !!matchWake(t.text);
+}
+
 /** Se ha oído «KROO»: KROO te escucha (la grabación la hace el oído). */
 export function wakeHeard() {
   stopSpeaking();
@@ -266,7 +325,8 @@ export async function wakeUtterance(wav: ArrayBuffer | null): Promise<string> {
     set({ status: 'error', error: t.error });
     return '';
   }
-  const m = matchWake(t.text);
+  // Ya se confirmó que empezaba por «KROO»: si la transcripción larga lo escribe raro, se usa la frase entera.
+  const m = matchWake(t.text) ?? (t.text.trim() ? { rest: t.text.trim() } : null);
   if (!m) {
     set({ status: 'idle', heard: '' });
     return '';

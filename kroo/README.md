@@ -14,16 +14,41 @@ Tu asistente personal de escritorio para Windows, al estilo J.A.R.V.I.S., con la
   y webs (YouTube, Google, Maps, Spotify…), el tiempo de tu ciudad, búsquedas en internet y el estado del PC
   (CPU, memoria, disco y batería).
 - **Te recuerda:** «recuerda que…» guarda datos sobre ti que KROO tiene en cuenta en adelante (se pueden borrar en Ajustes).
+- **Conectado a KROOPY:** inicia sesión con tu cuenta de KROOPY y KROO trabaja con tus datos de verdad
+  (tareas, hábitos, ideas, proyectos de vídeo, calendario y objetivos). Lo que cambies en uno aparece en el otro.
+- **Constancia en el gym:** tarjeta con tu semana, racha y cumplimiento; «He ido al gym» con un clic o con la voz;
+  aviso a la hora de entrenar.
+- **Creación de contenido:** agenda de grabar/editar/publicar de los próximos 7 días, ideas rápidas, tablero de
+  proyectos por fases, guion, copy y hashtags con IA, y aviso 30 minutos antes de publicar.
+- **Resumen del día:** a la hora que elijas, KROO te cuenta (o te escribe en la isla) qué tienes hoy.
+- **El puntero de KROOPY:** el mismo cursor (punto + anillo) y los brillos que siguen al ratón.
 - **Arranca con Windows** en segundo plano (opcional) y vive en la bandeja del sistema.
 
 ## Instalar
-Ejecuta `KROO-Setup-1.2.0.exe`. Como no está firmado digitalmente, Windows puede mostrar
+Ejecuta `KROO-Setup-1.3.0.exe` (si ya tienes KROO, instálalo encima: tus datos se conservan). Como no está firmado digitalmente, Windows puede mostrar
 «Windows protegió tu PC»: pulsa **Más información → Ejecutar de todas formas**.
 
 Al abrirlo por primera vez te pide tu nombre, cómo quieres que te llame, tu ciudad y tu **clave de OpenAI**
 (la misma que usa KROOPY, `OPENAI_API_KEY`). La clave se guarda **cifrada con Windows** (`safeStorage`) en
 `%APPDATA%\KROO\openai.key` y solo se envía a OpenAI. Sin clave, KROO funciona como organizador y habla con
 las voces de Windows, pero no puede conversar.
+
+### Conectar con KROOPY
+**Ajustes → Cuenta de KROOPY** → el mismo email y contraseña que usas en kroopy.es → **Iniciar sesión**.
+- La contraseña no se guarda: KROOPY devuelve una sesión que se guarda cifrada (`%APPDATA%\KROO\kroopy.key`),
+  igual que la clave de OpenAI. Tus datos de KROOPY se copian cifrados en `%APPDATA%\KROO\kroopy.bin` para que
+  KROO funcione rápido y sin internet; se sincroniza cada minuto y al abrir la ventana.
+- Si tenías tareas o hábitos en KROO, el botón **Pasarlos a KROOPY** los sube a tu cuenta.
+- Con la cuenta conectada, Tareas y Hábitos son los de KROOPY y aparece **Contenido**.
+- Ejemplos de voz: «KROO, he ido al gym» · «apunta una idea: …» · «¿qué tengo hoy?» · «añade una tarea para mañana
+  a las 10: …» · «pasa el vídeo de la rutina a edición» · «escríbeme tres ganchos para …» · «pon el gym lunes,
+  miércoles y viernes a las 19:00» · «apunta 45 minutos de edición».
+- **Cerrar sesión** sube lo pendiente y borra la copia local.
+
+### Resumen del día y avisos
+**Ajustes → Resumen del día y avisos:** hora del resumen (por defecto 08:30) y si quieres el resumen y los avisos
+**con voz**, **solo en la isla** o **no**. Avisa de la hora del gym (y de otros hábitos con hora), de tareas y
+eventos con recordatorio, y 30 minutos antes de cada publicación.
 
 ### Qué usa de OpenAI
 | Para | Modelo |
@@ -47,27 +72,30 @@ Si ElevenLabs falla (sin créditos o sin internet), KROO habla con la voz de Ope
   del borde) o **Notch** (pegada al borde superior, como el de un portátil).
 - **Entrenar mi voz:** di «KROO» 3 veces con tu voz normal. Luego **Probar** te dice si te reconoce.
   Si no te oye, sube la **sensibilidad**; si se activa sin llamarlo, bájala o vuelve a entrenar donde lo uses.
-- Funciona así: tu PC compara lo que oye con tu «KROO» grabado (huellas MFCC + DTW, sin internet). Solo cuando
-  cree oírlo, envía esa frase a OpenAI para transcribirla; si de verdad empieza por «KROO», responde con tu voz
-  elegida. Si dices solo «KROO», te contesta «¿Sí?» y te escucha. Necesita la clave de OpenAI.
+- Funciona así: tu PC compara lo que oye con tu «KROO» grabado (huellas MFCC + DTW, sin internet). Cuando cree
+  oírlo, **comprueba en silencio** ese segundo de audio con OpenAI: solo si de verdad dijiste «KROO» suena el aviso
+  y se abre la isla. Si no, no pasa nada visible. Si se equivoca varias veces seguidas, se vuelve más exigente
+  durante unos minutos. Si dices solo «KROO», te contesta «¿Sí?» y te escucha. Necesita la clave de OpenAI.
+- **Pausar:** clic derecho en la isla (o el icono de la bandeja) → **Pausar «KROO» 1 hora** o **Desactivar «KROO»**.
 - Mientras escucha «KROO», Windows muestra el icono del micrófono en la barra de tareas.
 
 ## Privacidad
-Tareas, hábitos, notas, memoria, recordatorios y conversación se guardan solo en este PC (`%APPDATA%\KROO`).
+Sin cuenta de KROOPY, tareas, hábitos, notas, memoria, recordatorios y conversación se guardan solo en este PC
+(`%APPDATA%\KROO`). Con la cuenta conectada, tareas, hábitos, ideas, proyectos, eventos y objetivos se guardan en
+tu cuenta de KROOPY (como en la web) y KROO se comunica solo con kroopy.es.
 Lo que le dices a KROO (y el contexto necesario: tus tareas pendientes, hábitos y memoria) se envía a OpenAI
 para poder responderte. La palabra «KROO» se detecta en el PC: el micrófono no se envía a ningún sitio salvo la
 frase que sigue a un «KROO» detectado. Tu «KROO» grabado se guarda solo en este PC. El tiempo se consulta en Open-Meteo con el nombre de tu ciudad.
 
 ## Desarrollo
-Requisitos: Node.js 22+. KROO vive en la carpeta `kroo/` del repositorio de KROOPY y es un proyecto aparte
-(sus propias dependencias): todos los comandos se ejecutan dentro de `kroo/`.
+Requisitos: Node.js 22+.
 
 ```bash
-cd kroo
 npm install
 npm run build          # interfaz (dist/) + proceso principal (dist-electron/)
 npx electron .         # abre KROO
 KROO_MOCK=1 npx electron .   # modo de prueba sin clave: respuestas y voz simuladas
+KROOPY_API=http://localhost:8787/api npx electron .   # usar otro servidor de KROOPY (pruebas)
 ```
 
 ## Generar el instalador de Windows
@@ -82,12 +110,17 @@ KROO_MOCK=1 npx electron .   # modo de prueba sin clave: respuestas y voz simula
 | `electron/ai.ts` | Cerebro: chat con herramientas, transcripción y voz (Vercel AI SDK + OpenAI) |
 | `electron/system.ts` | Abrir apps y webs, estado del PC y el tiempo |
 | `electron/reminders.ts` | Recordatorios que sobreviven a reinicios |
-| `electron/key.ts` | Claves de OpenAI y ElevenLabs cifradas |
+| `electron/key.ts` | Claves de OpenAI y ElevenLabs y sesión de KROOPY, cifradas |
+| `electron/kroopy.ts` | Conexión con KROOPY: sesión, sincronización, datos (tareas, hábitos, contenido) y avisos |
+| `electron/kroopyTools.ts` | Herramientas de la IA para tus datos de KROOPY |
 | `electron/eleven.ts` | Voz con ElevenLabs |
 | `src/assistant.ts` | Conversación, escucha y habla en la interfaz |
 | `src/tools.ts` | Herramientas que tocan tus datos (tareas, hábitos, notas, enfoque, memoria) |
 | `src/components/Core.tsx` | El núcleo HUD animado con Kroo en el centro |
-| `src/pages/` | KROO, Panel, Tareas, Hábitos, Enfoque, Notas, Ajustes, bienvenida e isla (`Island.tsx`) |
+| `src/kroopy.ts` | Datos de KROOPY en la interfaz |
+| `src/briefing.ts` | Texto del resumen del día |
+| `src/components/PointerFX.tsx` | Puntero y brillos de KROOPY |
+| `src/pages/` | KROO, Hoy, Tareas, Hábitos y gym, Contenido, Enfoque, Notas, Ajustes, bienvenida e isla (`Island.tsx`) |
 | `src/island/spring.ts` | Muelles físicos que animan la forma de la isla |
 | `src/wake/` | Palabra «KROO»: detección local (`engine.ts`) y micrófono/entrenamiento (`listener.ts`) |
 | `src/styles/` | Tokens y estilos con la identidad KROOPY |

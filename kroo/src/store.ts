@@ -80,6 +80,8 @@ export interface Settings {
   wakeSensitivity: 'baja' | 'normal' | 'alta';
   /** Sonido al detectar «KROO». */
   wakeChime: boolean;
+  /** «KROO» en pausa hasta esta hora (ms); 0 = sin pausa. */
+  wakePausedUntil: number;
 }
 
 export interface Data {
@@ -117,6 +119,7 @@ export const defaultSettings: Settings = {
   wakeWord: false,
   wakeSensitivity: 'normal',
   wakeChime: true,
+  wakePausedUntil: 0,
 };
 
 function fresh(): Data {

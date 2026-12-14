@@ -1,9 +1,9 @@
-// Las claves (OpenAI y ElevenLabs) se guardan cifradas con el almacén seguro del sistema (DPAPI en Windows).
+// Las claves (OpenAI, ElevenLabs y la sesión de KROOPY) se guardan cifradas con el almacén seguro del sistema (DPAPI en Windows).
 import { app, safeStorage } from 'electron';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export type SecretName = 'openai' | 'elevenlabs';
+export type SecretName = 'openai' | 'elevenlabs' | 'kroopy';
 
 const file = (n: SecretName) => join(app.getPath('userData'), `${n}.key`);
 const cache = new Map<SecretName, string>();

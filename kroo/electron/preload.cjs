@@ -56,6 +56,22 @@ contextBridge.exposeInMainWorld('kroo', {
   onKeysChanged: (cb) => on('kroo:keys', cb),
   onOpenSettings: (cb) => on('kroo:open-settings', cb),
 
+  kroopy: {
+    status: () => ipcRenderer.invoke('kroo:kroopy:status'),
+    signIn: (email, password) => ipcRenderer.invoke('kroo:kroopy:signin', email, password),
+    signOut: () => ipcRenderer.invoke('kroo:kroopy:signout'),
+    sync: () => ipcRenderer.invoke('kroo:kroopy:sync'),
+    snapshot: () => ipcRenderer.invoke('kroo:kroopy:snapshot'),
+    op: (name, args) => ipcRenderer.invoke('kroo:kroopy:op', name, args),
+    open: (path) => ipcRenderer.invoke('kroo:kroopy:open', path),
+    onChange: (cb) => on('kroo:kroopy:changed', cb),
+  },
+  onBriefing: (cb) => on('kroo:briefing', cb),
+  wake: {
+    report: (state) => ipcRenderer.send('kroo:wake:state', String(state)),
+    onSet: (cb) => on('kroo:wake:set', cb),
+  },
+
   island: {
     hover: (over) => ipcRenderer.send('kroo:island:hover', !!over),
     open: () => ipcRenderer.send('kroo:island:open'),

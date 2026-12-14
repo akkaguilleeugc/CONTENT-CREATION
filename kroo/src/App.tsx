@@ -1,7 +1,12 @@
-import { CheckSquare, HeartPulse, LayoutGrid, Minimize2, NotebookPen, Settings as SettingsIcon, Sparkles, Timer } from 'lucide-react';
+import { CheckSquare, Clapperboard, HeartPulse, LayoutGrid, Minimize2, NotebookPen, Settings as SettingsIcon, Sparkles, Timer } from 'lucide-react';
 import { useEffect, useState, type ComponentType } from 'react';
 import { useAssistant } from './assistant';
 import { BrandMark, Wordmark } from './components/Brand';
+import { CustomCursor, PointerGlow } from './components/PointerFX';
+import { useKroopy } from './kroopy';
+import Content from './pages/Content';
+import KHabits from './pages/KHabits';
+import KTasks from './pages/KTasks';
 import { Mascot } from './components/Mascot';
 import { statusLabel } from './components/Core';
 import { fmt, useFocus } from './focus';
@@ -16,7 +21,7 @@ import Settings from './pages/Settings';
 import Tasks from './pages/Tasks';
 import { useData } from './store';
 
-export type Page = 'kroo' | 'home' | 'tasks' | 'habits' | 'focus' | 'notes' | 'settings';
+export type Page = 'kroo' | 'home' | 'tasks' | 'habits' | 'content' | 'focus' | 'notes' | 'settings';
 
 type Item = { id: Page; label: string; icon: ComponentType<{ size?: number }>; key: string };
 const groups: { label: string; items: Item[] }[] = [
@@ -24,20 +29,42 @@ const groups: { label: string; items: Item[] }[] = [
     label: 'Asistente',
     items: [
       { id: 'kroo', label: 'KROO', icon: Sparkles, key: '1' },
-      { id: 'home', label: 'Panel', icon: LayoutGrid, key: '2' },
+      { id: 'home', label: 'Hoy', icon: LayoutGrid, key: '2' },
     ],
   },
   {
-    label: 'Productividad',
+    label: 'Tu día',
     items: [
       { id: 'tasks', label: 'Tareas', icon: CheckSquare, key: '3' },
-      { id: 'habits', label: 'Hábitos', icon: HeartPulse, key: '4' },
-      { id: 'focus', label: 'Enfoque', icon: Timer, key: '5' },
-      { id: 'notes', label: 'Notas', icon: NotebookPen, key: '6' },
+      { id: 'habits', label: 'Hábitos y gym', icon: HeartPulse, key: '4' },
+      { id: 'content', label: 'Contenido', icon: Clapperboard, key: '5' },
+      { id: 'focus', label: 'Enfoque', icon: Timer, key: '6' },
+      { id: 'notes', label: 'Notas', icon: NotebookPen, key: '7' },
     ],
   },
 ];
-const all = [...groups.flatMap((g) => g.items), { id: 'settings' as Page, label: 'Ajustes', icon: SettingsIcon, key: '7' }];
+const all = [...groups.flatMap((g) => g.items), { id: 'settings' as Page, label: 'Ajustes', icon: SettingsIcon, key: '8' }];
+
+/** Contenido necesita tu cuenta de KROOPY (es donde viven tus ideas y vídeos). */
+function ContentLocked({ go }: { go: (p: Page) => void }) {
+  return (
+    <div className="page">
+      <section className="card kp-connect kp-connect--big">
+        <Clapperboard size={26} />
+        <div>
+          <h3>Tu contenido vive en KROOPY</h3>
+          <p className="muted">
+            Conecta tu cuenta y aquí verás tus ideas, el pipeline (guion → grabar → editar → publicar), lo que toca esta semana, y KROO podrá escribir hooks, guiones y
+            copys directamente en tus proyectos.
+          </p>
+        </div>
+        <button className="btn btn--lime" onClick={() => go('settings')}>
+          Conectar KROOPY
+        </button>
+      </section>
+    </div>
+  );
+}
 
 export default function App() {
   if (typeof location !== 'undefined' && location.hash === '#island') return <Island />;
@@ -65,6 +92,7 @@ function useUnfold() {
 
 function MainApp() {
   const data = useData();
+  const kp = useKroopy();
   const focus = useFocus();
   const a = useAssistant();
   const [page, setPage] = useState<Page>('kroo');
@@ -94,7 +122,7 @@ function MainApp() {
     document.documentElement.dataset.theme = data.settings.theme;
   }, [data.settings.theme]);
 
-  // Atajos: Ctrl+1…7 para cambiar de sección.
+  // Atajos: Ctrl+1…8 para cambiar de sección.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
@@ -111,16 +139,22 @@ function MainApp() {
   if (!data.onboarded)
     return (
       <div className={unfold}>
+        <CustomCursor />
         <Onboarding onDone={refreshKey} />
       </div>
     );
 
-  const pending = data.tasks.filter((t) => !t.done).length;
+  const snap = kp.snap;
+  const pending = snap
+    ? snap.tasks.filter((t) => t.status !== 'done' && (t.myDay === snap.today || (!!t.dueDate && t.dueDate <= snap.today))).length
+    : data.tasks.filter((t) => !t.done).length;
+  const gymDue = !!snap?.habits.some((h) => h.gym && h.stats.scheduledToday && !h.stats.todayDone);
   const NavItem = ({ n }: { n: Item }) => (
     <button className={`nav__item ${page === n.id ? 'nav__item--active' : ''}`} onClick={() => setPage(n.id)} title={`${n.label} (Ctrl+${n.key})`}>
       <n.icon size={18} />
       <span>{n.label}</span>
-      {n.id === 'tasks' && pending > 0 && <span className="nav__count">{pending}</span>}
+      {n.id === 'tasks' && pending > 0 && <span className="nav__count" title={snap ? 'Para hoy' : 'Pendientes'}>{pending}</span>}
+      {n.id === 'habits' && gymDue && <span className="nav__count nav__count--live" title="Hoy toca gym">gym</span>}
       {n.id === 'focus' && focus.running && <span className="nav__count nav__count--live">{fmt(focus.remaining)}</span>}
       {n.id === 'kroo' && a.status !== 'idle' && <span className="nav__live" title={statusLabel[a.status]} />}
     </button>
@@ -128,6 +162,8 @@ function MainApp() {
 
   return (
     <div className={`app ${unfold}`}>
+      <PointerGlow />
+      <CustomCursor />
       <aside className="sidebar">
         <div className="brand">
           <BrandMark size={40} />
@@ -165,6 +201,10 @@ function MainApp() {
               <div className="me__status">
                 <span className={`dot ${keyReady ? 'dot--on' : ''}`} /> {keyReady ? 'Cerebro conectado' : 'Sin cerebro conectado'}
               </div>
+              <button className="me__status me__kroopy" onClick={() => setPage('settings')} title={kp.status?.connected ? kp.status.email : 'Conecta tu cuenta de KROOPY'}>
+                <span className={`dot ${kp.status?.connected ? 'dot--on' : kp.status?.expired ? 'dot--warn' : ''}`} />{' '}
+                {kp.status?.connected ? (kp.status.syncing ? 'KROOPY · sincronizando' : 'KROOPY conectado') : kp.status?.expired ? 'KROOPY: entra de nuevo' : 'KROOPY sin conectar'}
+              </button>
             </div>
           </div>
         </div>
@@ -172,8 +212,9 @@ function MainApp() {
       <main className="main">
         {page === 'kroo' && <Assistant go={setPage} keyReady={keyReady} hotkey={hotkey} />}
         {page === 'home' && <Home go={setPage} />}
-        {page === 'tasks' && <Tasks />}
-        {page === 'habits' && <Habits />}
+        {page === 'tasks' && (snap ? <KTasks /> : <Tasks />)}
+        {page === 'habits' && (snap ? <KHabits /> : <Habits />)}
+        {page === 'content' && (snap ? <Content go={setPage} /> : <ContentLocked go={setPage} />)}
         {page === 'focus' && <Focus />}
         {page === 'notes' && <Notes />}
         {page === 'settings' && <Settings onKeyChange={refreshKey} onHotkey={setHotkey} focusSection={settingsFocus} />}

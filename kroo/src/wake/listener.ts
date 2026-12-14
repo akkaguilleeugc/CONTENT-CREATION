@@ -87,8 +87,14 @@ export interface WakeEvents {
   onLevel?(level: number): void;
   /** Puntuación de cada trozo de voz evaluado (para la prueba en Ajustes). */
   onScore?(r: { distance: number; threshold: number; match: boolean }): void;
-  /** «KROO» detectado: empieza a grabar lo que sigue. */
-  onWake?(): void;
+  /**
+   * Parece «KROO» (decidido en este equipo). Se sigue grabando EN SILENCIO mientras se confirma con
+   * `confirm()` o se descarta con `reject()`: así un falso «KROO» no suena ni cambia nada en pantalla.
+   * Recibe solo el trozo de la palabra (WAV de 16 kHz, ~1 s).
+   */
+  onCandidate?(wav: ArrayBuffer): void;
+  /** «KROO» confirmado: KROO te escucha. `speaking` = ya estás diciendo la orden. */
+  onWake?(speaking: boolean): void;
   /** La frase completa tras «KROO» (WAV de 16 kHz), o null si se canceló. */
   onUtterance?(wav: ArrayBuffer | null): void;
   onError?(message: string): void;
@@ -99,7 +105,20 @@ export interface WakeOptions {
   sensitivity: Sensitivity;
   /** Grabar la frase que sigue a «KROO» (false en la prueba de Ajustes). */
   capture?: boolean;
+  /** Confirmar cada detección antes de reaccionar (onCandidate → confirm/reject). */
+  verify?: boolean;
 }
+
+type Capture = {
+  parts: Float32Array[];
+  start: number;
+  lastVoice: number;
+  heard: boolean;
+  /** null = confirmando; true = es «KROO». */
+  verified: boolean | null;
+  /** Si la frase terminó antes de confirmar, aquí espera. */
+  done: ArrayBuffer | null;
+};
 
 /** Escucha continua: detecta «KROO» y graba lo que dices a continuación. */
 export class WakeListener {
@@ -108,8 +127,10 @@ export class WakeListener {
   private seg: Segmenter;
   private t = 0; // muestras procesadas
   private cooldownUntil = 0;
-  private cap: { parts: Float32Array[]; start: number; lastVoice: number; heard: boolean } | null = null;
+  private cap: Capture | null = null;
   private starting = false;
+  /** Momentos (en muestras) de falsas alarmas recientes: si se acumulan, KROO se vuelve más exigente. */
+  private rejects: number[] = [];
 
   constructor(
     private opts: WakeOptions,
@@ -132,8 +153,42 @@ export class WakeListener {
   get running() {
     return !!this.close;
   }
+  /** Grabando lo que dices tras un «KROO» confirmado. */
   get capturing() {
-    return !!this.cap;
+    return !!this.cap && this.cap.verified === true;
+  }
+
+  /** 1 = normal; menos de 1 = más exigente tras varias falsas alarmas seguidas. */
+  get strictness() {
+    const now = this.t;
+    this.rejects = this.rejects.filter((r) => now - r < RATE * 600);
+    const last3 = this.rejects.filter((r) => now - r < RATE * 180).length;
+    if (this.rejects.length >= 6) return 0.8;
+    if (last3 >= 3) return 0.88;
+    return 1;
+  }
+
+  /** Era «KROO» de verdad: a partir de aquí KROO reacciona. */
+  confirm() {
+    const c = this.cap;
+    if (!c || c.verified !== null) return;
+    c.verified = true;
+    this.ev.onWake?.(c.heard);
+    if (c.done) {
+      this.cap = null;
+      this.ev.onUtterance?.(c.done);
+    }
+  }
+
+  /** No era «KROO»: se descarta sin decir nada y se anota la falsa alarma. */
+  reject() {
+    const c = this.cap;
+    if (!c || c.verified !== null) return;
+    this.cap = null;
+    this.rejects.push(this.t);
+    // Tras varias seguidas, un respiro más largo (p. ej. si hay un vídeo o una llamada de fondo).
+    this.cooldownUntil = this.t + RATE * (this.strictness < 1 ? 6 : 1);
+    this.seg.reset();
   }
 
   setOptions(o: Partial<WakeOptions>) {
@@ -171,10 +226,11 @@ export class WakeListener {
 
   /** Corta la grabación en curso sin enviarla. */
   abortCapture() {
-    if (!this.cap) return;
+    const c = this.cap;
+    if (!c) return;
     this.cap = null;
     this.cooldownUntil = this.t + RATE;
-    this.ev.onUtterance?.(null);
+    if (c.verified) this.ev.onUtterance?.(null);
   }
 
   /** Procesa audio (16 kHz). Público para poder probarlo sin micrófono. */
@@ -183,34 +239,40 @@ export class WakeListener {
     for (let o = 0; o < x.length; o += HOP) {
       const piece = x.subarray(o, Math.min(x.length, o + HOP));
       this.t += piece.length;
-      if (this.cap) this.capture(piece);
-      else this.seg.push(piece);
+      // Si la confirmación no llega (sin internet…), se descarta a los 8 s.
+      if (this.cap?.verified === null && this.t - this.cap.start > RATE * 8) this.reject();
+      if (this.cap && !this.cap.done) this.capture(piece);
+      else if (!this.cap) this.seg.push(piece);
     }
   }
 
   private candidate(m: MelSegment) {
     if (this.cap || this.paused || this.t < this.cooldownUntil) return;
-    const r = score(this.opts.model, m, this.opts.sensitivity);
+    const raw = score(this.opts.model, m, this.opts.sensitivity);
+    const r = { ...raw, threshold: raw.threshold * this.strictness };
+    r.match = r.distance <= r.threshold;
     this.ev.onScore?.(r);
     if (!r.match) return;
     if (this.opts.capture === false) {
       this.cooldownUntil = this.t + RATE / 2;
-      this.ev.onWake?.();
+      this.ev.onWake?.(false);
       return;
     }
     // El audio del trozo + lo que el segmentador tenía a medias = la grabación hasta ahora.
     const audio = this.seg.audio();
     const pending = this.seg.takeBuffer();
     this.seg.reset();
-    this.cap = { parts: [audio, pending], start: this.t, lastVoice: this.t, heard: false };
-    this.ev.onWake?.();
+    const verify = this.opts.verify !== false && !!this.ev.onCandidate;
+    this.cap = { parts: [audio, pending], start: this.t, lastVoice: this.t, heard: false, verified: verify ? null : true, done: null };
+    if (verify) this.ev.onCandidate!(toWav(concat([audio, pending])));
+    else this.ev.onWake?.(false);
   }
 
   private capture(piece: Float32Array) {
     const c = this.cap!;
     c.parts.push(piece.slice());
     const rms = rmsOf(piece);
-    this.ev.onLevel?.(Math.min(1, rms * 9));
+    if (c.verified) this.ev.onLevel?.(Math.min(1, rms * 9));
     if (rms > this.seg.threshold) {
       c.lastVoice = this.t;
       c.heard = true;
@@ -220,12 +282,18 @@ export class WakeListener {
     // Tras «KROO»: hasta 3,5 s para empezar a hablar; luego, 1,2 s de silencio cierran la frase; 12 s como máximo.
     const done = (c.heard && silent > RATE * 1.2) || (!c.heard && since > RATE * 3.5) || since > RATE * 12;
     if (!done) return;
-    this.cap = null;
     this.cooldownUntil = this.t + RATE;
     const all = concat(c.parts);
     // Quita el silencio final (deja 0,3 s) para que la transcripción sea más rápida.
     const keep = Math.min(all.length, all.length - Math.max(0, this.t - c.lastVoice - RATE * 0.3));
-    this.ev.onUtterance?.(toWav(all.subarray(0, Math.max(keep, RATE / 2))));
+    const wav = toWav(all.subarray(0, Math.max(keep, RATE / 2)));
+    if (c.verified === null) {
+      // Aún confirmando: la frase espera (y si resulta no ser «KROO», se tira).
+      c.done = wav;
+      return;
+    }
+    this.cap = null;
+    this.ev.onUtterance?.(wav);
   }
 }
 

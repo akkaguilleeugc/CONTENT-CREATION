@@ -1,10 +1,11 @@
-import { Brain, Database, Info, Keyboard, KeyRound, Palette, Timer, Trash2, User, Volume2, BellRing, Sparkles } from 'lucide-react';
+import { Brain, Database, Info, Keyboard, KeyRound, Palette, Timer, Trash2, User, Volume2, BellRing, Sparkles, Link2, Sunrise } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PageHead } from '../components/Brand';
 import { Icon } from '../components/Icon';
 import { focus } from '../focus';
 import { actions, dayKey, getData, replaceAll, resetAll, useData } from '../store';
 import { IslandSettings } from './IslandSettings';
+import { BriefingSettings, KroopySettings } from './KroopySettings';
 import { VoiceSettings } from './VoiceSettings';
 
 const HOTKEYS = ['Alt+K', 'Ctrl+Alt+K', 'Ctrl+Shift+Space', 'Alt+Space', 'Ctrl+Alt+J', 'F9'];
@@ -153,6 +154,14 @@ export default function Settings({ onKeyChange, onHotkey, focusSection }: { onKe
       <PageHead title="Ajustes" sub="Afina a KROO a tu gusto." />
 
       <div className="settings-grid">
+        <Section icon={<Link2 size={16} />} title="Cuenta de KROOPY" id="ajustes-kroopy">
+          <KroopySettings />
+        </Section>
+
+        <Section icon={<Sunrise size={16} />} title="Resumen del día y avisos" id="ajustes-briefing">
+          <BriefingSettings main={main} setSys={(p) => void setSys(p)} />
+        </Section>
+
         <Section icon={<User size={16} />} title="Tú">
           <label className="field">
             <span>Tu nombre</span>
@@ -329,7 +338,8 @@ export default function Settings({ onKeyChange, onHotkey, focusSection }: { onKe
 
         <Section icon={<Database size={16} />} title="Tus datos" wide>
           <p className="muted">
-            Tareas, hábitos, notas, memoria y conversación se guardan solo en este PC. Lo que hablas con KROO se envía a OpenAI para poder responderte.
+            Notas, memoria y conversación se guardan solo en este PC (y tareas y hábitos, si no usas KROOPY). Con KROOPY conectado, tus tareas, hábitos, ideas y
+            proyectos viven en tu cuenta de KROOPY. Lo que hablas con KROO se envía a OpenAI para poder responderte.
           </p>
           <div className="row-btns">
             <button className="btn btn--soft" onClick={exportData}>
@@ -367,7 +377,7 @@ export default function Settings({ onKeyChange, onHotkey, focusSection }: { onKe
         <Section icon={<Info size={16} />} title="Acerca de" wide>
           <p className="muted">
             KROO {__APP_VERSION__} · Tu asistente personal con la identidad de KROOPY. Atajos: {main?.hotkey ?? 'Alt+K'} para llamarme desde cualquier
-            sitio, Ctrl+1 a Ctrl+7 para moverte entre secciones.
+            sitio, Ctrl+1 a Ctrl+8 para moverte entre secciones.
           </p>
         </Section>
       </div>

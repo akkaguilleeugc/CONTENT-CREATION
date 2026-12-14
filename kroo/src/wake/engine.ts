@@ -199,7 +199,8 @@ export interface WakeModel {
   createdAt: number;
 }
 
-export const SENSITIVITY = { baja: 1.25, normal: 1.5, alta: 1.8 } as const;
+// Más estricto que en 1.2: ahora además cada detección se confirma (en silencio) antes de reaccionar.
+export const SENSITIVITY = { baja: 1.22, normal: 1.38, alta: 1.6 } as const;
 export type Sensitivity = keyof typeof SENSITIVITY;
 
 /** Potencia de voz (sin ruido) de cada trama. */

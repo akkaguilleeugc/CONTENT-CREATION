@@ -209,9 +209,17 @@ export function IslandSettings({ main, setSys }: { main: KrooMainSettings | null
         )}
 
         <label className="toggle">
-          <input type="checkbox" checked={settings.wakeWord && !!model} disabled={!model} onChange={(e) => actions.setSettings({ wakeWord: e.target.checked })} />
+          <input type="checkbox" checked={settings.wakeWord && !!model} disabled={!model} onChange={(e) => actions.setSettings({ wakeWord: e.target.checked, wakePausedUntil: 0 })} />
           <span>Escuchar «KROO» en segundo plano</span>
         </label>
+        {settings.wakeWord && model && settings.wakePausedUntil > Date.now() && (
+          <p className="note">
+            En pausa hasta las {new Date(settings.wakePausedUntil).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}.{' '}
+            <button className="link" onClick={() => actions.setSettings({ wakePausedUntil: 0 })}>
+              Reanudar ahora
+            </button>
+          </p>
+        )}
         <div className="field">
           <span>Sensibilidad</span>
           <div className="seg">
@@ -221,7 +229,10 @@ export function IslandSettings({ main, setSys }: { main: KrooMainSettings | null
               </button>
             ))}
           </div>
-          <span className="muted small">Si no te oye, súbela; si salta sin llamarlo, bájala o vuelve a entrenar en el sitio donde lo usas.</span>
+          <span className="muted small">
+            Antes de reaccionar, KROO comprueba en silencio que de verdad has dicho «KROO»: si no, no suena ni se abre nada. Si aun así no te oye, súbela; si
+            confirma demasiado a menudo, bájala o vuelve a entrenar en el sitio donde lo usas (y con el ruido de siempre).
+          </span>
         </div>
         <label className="toggle">
           <input type="checkbox" checked={settings.wakeChime} onChange={(e) => actions.setSettings({ wakeChime: e.target.checked })} />
@@ -230,7 +241,10 @@ export function IslandSettings({ main, setSys }: { main: KrooMainSettings | null
         {keyOk === false && <p className="note note--error">Para entender lo que dices tras «KROO» necesito la clave de OpenAI (Cerebro).</p>}
         {!islandOn && settings.wakeWord && model && <p className="note note--error">La isla está oculta: actívala para que pueda oír «KROO».</p>}
         {msg && <p className={`note ${msg.ok ? '' : 'note--error'}`}>{msg.text}</p>}
-        <p className="muted small">Mientras escucho «KROO», Windows muestra el icono del micrófono en la barra de tareas.</p>
+        <p className="muted small">
+          Mientras escucho «KROO», Windows muestra el icono del micrófono. Para silenciarme un rato: clic derecho en la isla o en el icono de la bandeja → «Pausar
+          «KROO» 1 hora». Si salta varias veces seguidas sin llamarlo (un vídeo, una llamada), me vuelvo más exigente yo solo.
+        </p>
       </div>
     </>
   );

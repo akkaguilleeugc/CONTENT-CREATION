@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { cancelChat, runChat, speak, testKey, transcribeAudio, type ChatRequest } from './ai';
 import { elevenModels, elevenSpeak, elevenTest, elevenVoices } from './eleven';
 import { keyStatus, secretStatus, setKey, setSecret } from './key';
+import * as kroopy from './kroopy';
 import { cancelReminder, initReminders, listReminders } from './reminders';
 import { openApp, openWebsite, systemStatus } from './system';
 
@@ -20,8 +21,16 @@ interface MainSettings {
   keepInTray: boolean;
   /** Mostrar la isla dinámica arriba de la pantalla. */
   island: boolean;
+  /** Resumen del día: con voz, solo en la isla, o nada. */
+  briefing: 'voz' | 'texto' | 'off';
+  /** A partir de qué hora (HH:mm) se da el resumen, una vez al día. */
+  briefingTime: string;
+  /** Avisos de KROOPY (gym, publicaciones, tareas con aviso): con voz, solo en la isla, o nada. */
+  nudges: 'voz' | 'texto' | 'off';
+  /** Último día en que se dio el resumen. */
+  lastBriefing: string;
 }
-const defaults: MainSettings = { hotkey: 'Alt+K', autostart: false, keepInTray: true, island: true };
+const defaults: MainSettings = { hotkey: 'Alt+K', autostart: false, keepInTray: true, island: true, briefing: 'voz', briefingTime: '08:30', nudges: 'voz', lastBriefing: '' };
 const settingsFile = () => join(app.getPath('userData'), 'main-settings.json');
 let settings: MainSettings = { ...defaults };
 
@@ -127,6 +136,8 @@ function createMain(show: boolean) {
   win.on('closed', () => {
     win = null;
   });
+  // Al volver a KROO, trae lo último de KROOPY.
+  win.on('focus', () => void kroopy.sync());
 }
 
 // ---------- isla dinámica ----------
@@ -195,11 +206,54 @@ function summon() {
   win?.webContents.send('kroo:island:summon');
 }
 
-function islandSay(text: string) {
+/** Muestra un aviso en la isla (y lo dice en voz alta si `speak`). Sin isla, solo queda la notificación. */
+function islandSay(text: string, opts: { kicker?: string; speak?: boolean } = {}) {
   if (!island) return;
-  const go = () => island?.webContents.send('kroo:island:say', text);
+  const payload = { text, kicker: opts.kicker ?? 'Recordatorio', speak: opts.speak !== false };
+  const go = () => island?.webContents.send('kroo:island:say', payload);
   if (island.webContents.isLoading()) island.webContents.once('did-finish-load', go);
   else go();
+}
+
+// ---------- KROOPY: avisos y resumen del día ----------
+
+const hhmm = (d = new Date()) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+function tick() {
+  // Avisos de KROOPY (gym, publicaciones, tareas y eventos con aviso).
+  if (settings.nudges !== 'off') {
+    for (const n of kroopy.dueNudges()) {
+      notify(n.title, n.text);
+      islandSay(n.text, { kicker: n.title.replace(/^\S+\s/, ''), speak: settings.nudges === 'voz' });
+    }
+  }
+  // Resumen del día: una vez al día, la primera vez que KROO está encendido desde la hora elegida (hasta 4 h después).
+  if (settings.briefing !== 'off') {
+    const today = kroopy.dayStr();
+    const now = hhmm();
+    const [h, m] = (settings.briefingTime || '08:30').split(':').map(Number);
+    const late = new Date();
+    late.setHours(h + 4, m, 0, 0);
+    if (settings.lastBriefing !== today && now >= settings.briefingTime && Date.now() < late.getTime() && !lastBusy) {
+      settings.lastBriefing = today;
+      saveSettings();
+      const target = island ?? win;
+      target?.webContents.send('kroo:briefing', { speak: settings.briefing === 'voz' });
+    }
+  }
+}
+
+// El estado de «KROO» (escucha en segundo plano) lo lleva la isla; aquí solo se refleja en los menús.
+let wakeState: 'on' | 'paused' | 'off' | 'none' = 'none';
+function wakeMenu(): Electron.MenuItemConstructorOptions[] {
+  if (wakeState === 'none') return [];
+  const send = (action: string) => island?.webContents.send('kroo:wake:set', action);
+  if (wakeState === 'on')
+    return [
+      { label: 'Pausar «KROO» 1 hora', click: () => send('pause') },
+      { label: 'Desactivar «KROO»', click: () => send('off') },
+    ];
+  return [{ label: wakeState === 'paused' ? 'Reanudar «KROO» ahora' : 'Activar «KROO»', click: () => send('on') }];
 }
 
 // Si otra ventana está ocupada (escuchando, hablando, entrenando…) la isla no busca «KROO».
@@ -218,6 +272,7 @@ function islandMenu() {
     { label: 'Abrir KROO', click: revealMain },
     { label: `Hablar con KROO (${settings.hotkey})`, click: summon },
     { type: 'separator' },
+    ...wakeMenu(),
     { label: 'Ajustes de la isla y de «KROO»…', click: () => openSettings('island') },
     { label: 'Ocultar la isla', click: () => setIsland(false) },
     { type: 'separator' },
@@ -297,6 +352,7 @@ function createTray() {
       { label: 'Abrir KROO', click: revealMain },
       { label: `Hablar con KROO (${settings.hotkey})`, click: summon },
       { label: settings.island ? 'Ocultar la isla' : 'Mostrar la isla', click: () => setIsland(!settings.island) },
+      ...wakeMenu(),
       { type: 'separator' },
       {
         label: 'Salir',
@@ -399,6 +455,29 @@ function registerIpc() {
   ipcMain.handle('kroo:reminders', () => listReminders());
   ipcMain.handle('kroo:reminders:cancel', (_e, id: string) => !!cancelReminder(id));
 
+  // KROOPY: sesión, sincronización, datos y cambios.
+  ipcMain.handle('kroo:kroopy:status', () => kroopy.status());
+  ipcMain.handle('kroo:kroopy:signin', (_e, email: string, password: string) => kroopy.signIn(String(email ?? ''), String(password ?? '')));
+  ipcMain.handle('kroo:kroopy:signout', () => kroopy.signOut());
+  ipcMain.handle('kroo:kroopy:sync', async () => {
+    await kroopy.sync();
+    return kroopy.status();
+  });
+  ipcMain.handle('kroo:kroopy:snapshot', () => (kroopy.connected() || kroopy.status().expired ? kroopy.snapshot() : null));
+  ipcMain.handle('kroo:kroopy:op', (_e, op: string, a: Record<string, any>) => kroopyOp(String(op), a ?? {}));
+  ipcMain.handle('kroo:kroopy:open', (_e, path: string) => {
+    const p = typeof path === 'string' && /^\/[\w\-/]*$/.test(path) ? path : '/';
+    void shell.openExternal(kroopy.KROOPY_SITE + p);
+    return true;
+  });
+  ipcMain.on('kroo:wake:state', (e, state: string) => {
+    if (!island || e.sender !== island.webContents) return;
+    const next = (['on', 'paused', 'off', 'none'].includes(state) ? state : 'none') as typeof wakeState;
+    if (next === wakeState) return;
+    wakeState = next;
+    rebuildTray();
+  });
+
   ipcMain.handle('kroo:main-settings', () => ({ ...settings, platform: process.platform }));
   ipcMain.handle('kroo:main-settings:set', (_e, patch: Partial<MainSettings>) => {
     const prevHotkey = settings.hotkey;
@@ -434,6 +513,64 @@ function registerIpc() {
   ipcMain.on('kroo:main:collapse', collapseMain);
 }
 
+/** Cambios en KROOPY pedidos desde la interfaz (los mismos que puede hacer el cerebro). */
+function kroopyOp(op: string, a: Record<string, any>): { ok: boolean; error?: string; id?: string } {
+  if (!kroopy.connected()) return { ok: false, error: 'No has iniciado sesión en KROOPY.' };
+  try {
+    let r: { id: string } | null | boolean = null;
+    switch (op) {
+      case 'task.add':
+        r = kroopy.addTask(a as kroopy.TaskInput);
+        break;
+      case 'task.done':
+        r = kroopy.setTaskDone(String(a.id), !!a.done);
+        break;
+      case 'task.update':
+        r = kroopy.updateTask(String(a.id), a.patch ?? {});
+        break;
+      case 'task.remove':
+        r = kroopy.removeTask(String(a.id));
+        break;
+      case 'habit.set':
+        r = kroopy.setHabit(String(a.id), String(a.date ?? kroopy.dayStr()), !!a.done);
+        break;
+      case 'habit.add':
+        r = kroopy.addHabit(a as kroopy.HabitInput);
+        break;
+      case 'habit.update':
+        r = kroopy.updateHabit(String(a.id), a.patch ?? {});
+        break;
+      case 'idea.add':
+        r = kroopy.addIdea(a as kroopy.IdeaInput);
+        break;
+      case 'idea.update':
+        r = kroopy.updateIdea(String(a.id), a.patch ?? {});
+        break;
+      case 'idea.convert':
+        r = kroopy.convertIdea(String(a.id));
+        break;
+      case 'project.stage':
+        r = kroopy.setStage(String(a.id), a.stage);
+        break;
+      case 'project.update':
+        r = kroopy.updateProject(String(a.id), a.patch ?? {});
+        break;
+      case 'event.add':
+        r = kroopy.addEvent(a as kroopy.EventInput);
+        break;
+      case 'time.log':
+        r = kroopy.logTime(a as { minutes: number });
+        break;
+      default:
+        return { ok: false, error: `Operación desconocida: ${op}` };
+    }
+    if (!r) return { ok: false, error: 'No lo encuentro en KROOPY.' };
+    return { ok: true, id: typeof r === 'object' ? r.id : undefined };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+}
+
 function notify(title: string, body: string) {
   if (Notification.isSupported()) {
     const n = new Notification({ title, body, icon: ICON });
@@ -466,10 +603,14 @@ if (!app.requestSingleInstanceLock()) {
       broadcast('kroo:reminder', r);
       islandSay(`Te recuerdo: ${r.text}`);
     });
+    kroopy.initKroopy(() => broadcast('kroo:kroopy:changed'));
+    setInterval(tick, Number(process.env.KROO_TICK_MS) || 30_000);
+    setTimeout(tick, 8_000);
   });
 
   app.on('before-quit', () => {
     quitting = true;
+    kroopy.flush();
   });
   app.on('will-quit', () => globalShortcut.unregisterAll());
   app.on('window-all-closed', () => {

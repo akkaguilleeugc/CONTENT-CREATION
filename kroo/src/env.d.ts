@@ -19,7 +19,115 @@ interface KrooMainSettings {
   autostart: boolean;
   keepInTray: boolean;
   island: boolean;
+  briefing: 'voz' | 'texto' | 'off';
+  briefingTime: string;
+  nudges: 'voz' | 'texto' | 'off';
   platform?: string;
+}
+
+interface KroopyStatus {
+  connected: boolean;
+  /** Había sesión pero caducó: hay que volver a entrar. */
+  expired: boolean;
+  email: string;
+  lastSync: number | null;
+  syncing: boolean;
+  error: string;
+  pending: number;
+  site: string;
+}
+
+type KroopyPriority = 'low' | 'medium' | 'high' | 'urgent';
+type KroopyStage = 'idea' | 'planning' | 'script' | 'ready' | 'recording' | 'editing' | 'review' | 'scheduled' | 'published';
+
+interface KroopyTask {
+  id: string;
+  title: string;
+  description: string;
+  status: 'todo' | 'in_progress' | 'done';
+  priority: KroopyPriority;
+  category: string;
+  dueDate?: string;
+  dueTime?: string;
+  myDay?: string;
+  recurrence?: string;
+  projectId?: string;
+  completedAt?: string;
+  order: number;
+  subtasks: number;
+  subtasksDone: number;
+}
+
+interface KroopyHabit {
+  id: string;
+  name: string;
+  description: string;
+  frequency: 'daily' | 'weekdays' | 'custom' | 'weekly';
+  days: number[];
+  target: number;
+  color: string;
+  reminderTime?: string;
+  gym: boolean;
+  stats: {
+    streak: number;
+    rate: number;
+    total: number;
+    todayDone: boolean;
+    thisWeek: number;
+    plannedThisWeek: number;
+    scheduledToday: boolean;
+    week: { date: string; done: boolean; scheduled: boolean }[];
+    last: string[];
+  };
+}
+
+interface KroopyIdea {
+  id: string;
+  title: string;
+  description: string;
+  status: string;
+  priority: KroopyPriority;
+  category: string;
+  platformIds: string[];
+  favorite: boolean;
+  createdAt: string;
+  projectId?: string;
+}
+
+interface KroopyProject {
+  id: string;
+  title: string;
+  description: string;
+  stage: KroopyStage;
+  priority: KroopyPriority;
+  platformIds: string[];
+  format: string;
+  category: string;
+  recordDate?: string;
+  editDate?: string;
+  publishDate?: string;
+  publishTime?: string;
+  publishedAt?: string;
+  updatedAt: string;
+  script: Partial<Record<'hook' | 'intro' | 'body' | 'keyPoints' | 'cta' | 'closing', string>>;
+  publication: { caption?: string; hashtags?: string; link?: string };
+  production: { label: string; done: boolean }[];
+  editing: { label: string; done: boolean }[];
+  tags: string[];
+}
+
+interface KroopySnapshot {
+  status: KroopyStatus;
+  today: string;
+  weekStartsOn: 0 | 1;
+  platforms: { id: string; name: string; color: string }[];
+  tasks: KroopyTask[];
+  habits: KroopyHabit[];
+  ideas: KroopyIdea[];
+  projects: KroopyProject[];
+  events: { id: string; title: string; type: string; date: string; startTime?: string; endTime?: string; notes: string }[];
+  goals: { id: string; title: string; metric: string; target: number; unit: string; dueDate: string; value: number; pct: number }[];
+  minutesToday: number;
 }
 
 interface KrooBridge {
@@ -60,6 +168,25 @@ interface KrooBridge {
   onKeysChanged(cb: () => void): () => void;
   /** Desde el menú de la isla: abrir Ajustes en una sección. */
   onOpenSettings(cb: (section: string) => void): () => void;
+  kroopy: {
+    status(): Promise<KroopyStatus>;
+    signIn(email: string, password: string): Promise<{ ok: boolean; error?: string; status: KroopyStatus }>;
+    signOut(): Promise<KroopyStatus>;
+    sync(): Promise<KroopyStatus>;
+    snapshot(): Promise<KroopySnapshot | null>;
+    op(name: string, args: Record<string, unknown>): Promise<{ ok: boolean; error?: string; id?: string }>;
+    /** Abre KROOPY en el navegador (ruta como /tasks o /studio/<id>). */
+    open(path: string): Promise<boolean>;
+    onChange(cb: () => void): () => void;
+  };
+  /** Es la hora del resumen del día. */
+  onBriefing(cb: (o: { speak: boolean }) => void): () => void;
+  wake: {
+    /** La isla informa del estado de «KROO» (para los menús). */
+    report(state: 'on' | 'paused' | 'off' | 'none'): void;
+    /** Desde el menú: pausar 1 hora, desactivar o activar. */
+    onSet(cb: (action: 'pause' | 'off' | 'on') => void): () => void;
+  };
   island: {
     /** El ratón entra o sale de la isla (fuera de ella los clics pasan a las ventanas de debajo). */
     hover(over: boolean): void;
@@ -67,7 +194,7 @@ interface KrooBridge {
     open(): void;
     menu(): void;
     onSummon(cb: () => void): () => void;
-    onSay(cb: (text: string) => void): () => void;
+    onSay(cb: (m: { text: string; kicker: string; speak: boolean }) => void): () => void;
     onBusy(cb: (busy: boolean) => void): () => void;
   };
   main: {

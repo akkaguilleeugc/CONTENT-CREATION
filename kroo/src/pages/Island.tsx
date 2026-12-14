@@ -3,11 +3,12 @@
 // Clic derecho: menú. Y si entrenas tu voz, basta con decir «KROO».
 import { AlertTriangle, BellRing, Timer } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { cancel, getAssistant, isRecording, listen, say, useAssistant, wakeHeard, wakeUtterance } from '../assistant';
+import { cancel, getAssistant, isRecording, listen, say, useAssistant, verifyWake, wakeHeard, wakeUtterance } from '../assistant';
+import { briefingText } from '../briefing';
 import { Wordmark } from '../components/Brand';
 import { fmt, phaseLabel, useFocus } from '../focus';
 import { SPRINGS, SpringGroup, type SpringConfig } from '../island/spring';
-import { getData, useData } from '../store';
+import { actions, getData, useData } from '../store';
 import { onLevel, pushLevel, stopSpeaking, wakeChime } from '../voice';
 import { loadModel, onModelChange, WakeListener } from '../wake/listener';
 import type { WakeModel } from '../wake/engine';
@@ -54,7 +55,7 @@ export default function Island() {
   const style = s.islandStyle === 'notch' ? 'notch' : 'island';
 
   const [hover, setHover] = useState(false);
-  const [alert, setAlert] = useState<string | null>(null);
+  const [alert, setAlert] = useState<{ text: string; kicker: string } | null>(null);
   const [hold, setHold] = useState(false);
   const [opening, setOpening] = useState(false);
   const [localError, setLocalError] = useState('');
@@ -184,14 +185,40 @@ export default function Island() {
     };
   }, []);
 
-  const wakeOn = s.wakeWord && !!model && keyOk;
+  // Pausa temporal desde el menú («Pausar «KROO» 1 hora»): al acabar, vuelve sola.
+  const [now, setNow] = useState(() => Date.now());
+  const paused = s.wakePausedUntil > now;
+  useEffect(() => {
+    if (!paused) return;
+    const t = window.setTimeout(() => setNow(Date.now()), Math.min(2_147_000_000, s.wakePausedUntil - Date.now() + 200));
+    return () => window.clearTimeout(t);
+  }, [paused, s.wakePausedUntil]);
+
+  const wakeOn = s.wakeWord && !!model && keyOk && !paused;
+  const wakeState: 'on' | 'paused' | 'off' | 'none' = !model || !keyOk ? 'none' : !s.wakeWord ? 'off' : paused ? 'paused' : 'on';
+  useEffect(() => window.kroo?.wake.report(wakeState), [wakeState]);
+  useEffect(
+    () =>
+      window.kroo?.wake.onSet((action) => {
+        if (action === 'pause') actions.setSettings({ wakePausedUntil: Date.now() + 60 * 60_000 });
+        if (action === 'off') actions.setSettings({ wakeWord: false, wakePausedUntil: 0 });
+        if (action === 'on') actions.setSettings({ wakeWord: true, wakePausedUntil: 0 });
+        setNow(Date.now());
+      }),
+    [],
+  );
+
   useEffect(() => {
     if (!wakeOn || !model) return;
     const l = new WakeListener(
-      { model, sensitivity: getData().settings.wakeSensitivity },
+      { model, sensitivity: getData().settings.wakeSensitivity, verify: true },
       {
-        onWake: () => {
-          if (getData().settings.wakeChime) wakeChime();
+        // Parece «KROO»: se confirma en silencio. Si no lo era, no pasa nada visible.
+        onCandidate: (wav) => {
+          void verifyWake(wav).then((ok) => (ok ? l.confirm() : l.reject()));
+        },
+        onWake: (speaking) => {
+          if (getData().settings.wakeChime && !speaking) wakeChime();
           wakeHeard();
         },
         onUtterance: (wav) => {
@@ -247,10 +274,23 @@ export default function Island() {
   useEffect(() => {
     const offs = [
       window.kroo?.island.onSummon(() => toggleRef.current()),
-      window.kroo?.island.onSay((text) => {
+      window.kroo?.island.onSay((m) => {
         setHold(false);
-        setAlert(text);
-        void say(text).then(() => window.setTimeout(() => setAlert((cur) => (cur === text ? null : cur)), 5000));
+        const a = { text: m.text, kicker: m.kicker || 'Recordatorio' };
+        setAlert(a);
+        const clear = () => window.setTimeout(() => setAlert((cur) => (cur === a ? null : cur)), m.speak ? 5000 : 9000);
+        if (m.speak) void say(m.text).then(clear);
+        else clear();
+      }),
+      // Resumen del día: aparece como respuesta de KROO (y la dice si eliges «con voz»).
+      window.kroo?.onBriefing(({ speak }) => {
+        if (getAssistant().status !== 'idle') return;
+        const text = briefingText();
+        actions.pushChat({ role: 'assistant', text });
+        setHold(true);
+        window.clearTimeout(holdTimer.current);
+        if (speak) void say(text);
+        else holdTimer.current = window.setTimeout(() => setHold(false), 14_000);
       }),
     ];
     return () => offs.forEach((o) => o?.());
@@ -308,7 +348,7 @@ export default function Island() {
                 <Orb />
                 <Wordmark height={15} />
                 <span className="isle__fill" />
-                <span className="isle__hint">{f.running ? fmt(f.remaining) : wakeOn ? 'di «KROO»' : 'clic · hablar'}</span>
+                <span className="isle__hint">{f.running ? fmt(f.remaining) : wakeOn ? 'di «KROO»' : wakeState === 'paused' ? '«KROO» en pausa' : 'clic · hablar'}</span>
               </div>
             )}
 
@@ -363,8 +403,8 @@ export default function Island() {
                   <BellRing size={18} />
                 </span>
                 <div className="isle__text">
-                  <small className="isle__kicker">Recordatorio</small>
-                  <b>{alert}</b>
+                  <small className="isle__kicker">{alert?.kicker}</small>
+                  <b className="isle__clamp">{alert?.text}</b>
                 </div>
                 {a.status === 'speaking' && <Bars />}
               </div>

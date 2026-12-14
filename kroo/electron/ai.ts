@@ -2,9 +2,11 @@
 // «terra» que tu clave pueda usar, y le da herramientas para actuar en tu PC y en tus datos.
 import { createOpenAI } from '@ai-sdk/openai';
 import { generateSpeech, isStepCount, streamText, tool, transcribe, type LanguageModel, type ModelMessage, type ToolSet } from 'ai';
-import type { WebContents } from 'electron';
+import { clipboard, type WebContents } from 'electron';
 import { z } from 'zod';
 import { getKey } from './key';
+import { connected as kroopyOn, contextLines as kroopyContext } from './kroopy';
+import { kroopyTools } from './kroopyTools';
 import { addReminder, cancelReminder, listReminders } from './reminders';
 import { openApp, openWebsite, systemStatus, weather } from './system';
 
@@ -79,7 +81,10 @@ Cómo eres:
 - Si algo no se puede hacer, dilo con honestidad y propone una alternativa.
 - Si te dicen algo personal que conviene recordar (gustos, datos, objetivos), guárdalo con «remember».
 - Para fechas relativas («mañana», «el viernes») usa la fecha actual del contexto. Las fechas van en formato AAAA-MM-DD.
-- Un «informe» o «resumen del día» incluye: saludo según la hora, el tiempo si hay ciudad, tareas pendientes importantes, hábitos de hoy y recordatorios.
+- Un «informe» o «resumen del día» incluye: saludo según la hora, el tiempo si hay ciudad, tareas pendientes importantes, hábitos de hoy (el gym primero), lo que toca grabar, editar o publicar, y recordatorios.
+- Si KROOPY está conectado (lo dice el contexto), sus datos son los de verdad: usa las herramientas kroopy_* para tareas, hábitos, ideas, proyectos, calendario y objetivos, no las locales.
+- Gym y constancia: si el usuario dice que ha entrenado, ido al gym o hecho un hábito, márcalo (kroopy_check_habit o check_habit) y dile su racha en pocas palabras. Si pregunta cómo va, da veces esta semana y racha. Anima sin ser pesado.
+- Contenido: puedes apuntar ideas al vuelo, convertirlas en proyectos, mover proyectos de fase, poner fechas de grabar/editar/publicar y escribir hooks, guiones, copys y hashtags en el proyecto (kroopy_update_project). Antes de reescribir un guion, léelo con kroopy_project.
 ${voice ? '- Estás hablando en voz alta: responde en 1 a 3 frases, sin markdown, sin listas ni emojis, con números y horas escritos de forma natural.' : '- Escribes en un chat: respuestas breves; usa listas cortas solo si ayudan.'}
 
 Contexto actual:
@@ -91,6 +96,9 @@ ${context}`;
 type Ask = (name: string, args: unknown) => Promise<unknown>;
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Fecha AAAA-MM-DD');
+
+/** Herramientas locales de tareas y hábitos: se sustituyen por las de KROOPY cuando inicias sesión. */
+const LOCAL_ONLY = ['list_tasks', 'add_tasks', 'complete_task', 'delete_task', 'list_habits', 'check_habit'];
 
 function buildTools(ask: Ask, city: string, withWeb: boolean): ToolSet {
   const viaApp = (name: string) => (args: unknown) => ask(name, args);
@@ -203,7 +211,19 @@ function buildTools(ask: Ask, city: string, withWeb: boolean): ToolSet {
       inputSchema: z.object({ city: z.string().max(80).optional() }),
       execute: (a) => weather(a, city),
     }),
+    read_clipboard: tool({
+      description: 'Lee el texto que el usuario ha copiado (portapapeles). Úsalo cuando diga «esto», «lo que he copiado» o «guarda este enlace».',
+      inputSchema: z.object({}),
+      execute: async () => {
+        const text = String(await clipboard.readText()).slice(0, 6000);
+        return text ? { text } : { ok: false, error: 'El portapapeles está vacío o no tiene texto.' };
+      },
+    }),
   };
+  if (kroopyOn()) {
+    for (const n of LOCAL_ONLY) delete (tools as Record<string, unknown>)[n];
+    Object.assign(tools, kroopyTools());
+  }
   if (withWeb) (tools as Record<string, unknown>).web_search = provider().tools.webSearch({});
   return tools;
 }
@@ -253,7 +273,7 @@ export async function runChat(req: ChatRequest, sender: WebContents, ask: Ask): 
     let failure: unknown = null;
     const result = streamText({
       model,
-      instructions: instructions(req.context, req.voice),
+      instructions: instructions([req.context, kroopyContext()].filter(Boolean).join('\n'), req.voice),
       messages,
       tools: buildTools(ask, req.city, withWeb && !mock()),
       stopWhen: isStepCount(8),
@@ -304,6 +324,7 @@ export async function runChat(req: ChatRequest, sender: WebContents, ask: Ask): 
 export async function transcribeAudio(audio: Uint8Array, hint?: string): Promise<{ text: string; error?: string }> {
   if (mock()) {
     const heard = hint ? process.env.KROO_MOCK_WAKE_HEARD ?? 'KROO, ¿qué hora es?' : process.env.KROO_MOCK_HEARD ?? 'Añade una tarea: probar la voz de KROO';
+    if (process.env.KROO_MOCK_LOG) console.log(`[mock] transcribe ${hint ? 'wake' : 'command'}: ${heard}`);
     return { text: heard };
   }
   if (!getKey()) return { text: '', error: friendly(new Error('no key')) };
@@ -366,6 +387,10 @@ async function mockModel(): Promise<LanguageModel> {
       const last = prompt[prompt.length - 1];
       if (last.role === 'tool') return { stream: textStream(`Hecho. Resultado de la herramienta: ${JSON.stringify(last.content).slice(0, 300)}`) };
       const said = JSON.stringify(last.content).toLowerCase();
+      if (kroopyOn() && said.includes('gym')) return { stream: toolStream('kroopy_check_habit', { habit: 'gym' }) };
+      if (kroopyOn() && said.includes('idea')) return { stream: toolStream('kroopy_add_idea', { title: 'Vídeo: mi rutina de gym en 60 segundos' }) };
+      if (kroopyOn() && (said.includes('informe') || said.includes('qué tengo'))) return { stream: toolStream('kroopy_today', {}) };
+      if (kroopyOn() && said.includes('tarea')) return { stream: toolStream('kroopy_add_tasks', { tasks: [{ title: 'Grabar el hook del vídeo', dueDate: new Date().toISOString().slice(0, 10) }] }) };
       if (said.includes('recuérdame')) return { stream: toolStream('set_reminder', { text: 'Beber agua', in_minutes: 0.1 }) };
       if (said.includes('tarea')) return { stream: toolStream('add_tasks', { tasks: [{ title: 'Probar la voz de KROO', priority: 'alta' }] }) };
       if (said.includes('hábito') || said.includes('habito')) return { stream: toolStream('check_habit', { habit: 'Beber agua', create: true, emoji: '💧' }) };
