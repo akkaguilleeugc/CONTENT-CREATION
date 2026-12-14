@@ -1,0 +1,413 @@
+// La isla dinámica de KROO: una píldora negra arriba de la pantalla (o un notch pegado al borde) que cambia
+// de forma con muelles físicos según lo que pasa. Un clic: hablar. Doble clic: abrir la interfaz completa.
+// Clic derecho: menú. Y si entrenas tu voz, basta con decir «KROO».
+import { AlertTriangle, BellRing, Timer } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { cancel, getAssistant, isRecording, listen, say, useAssistant, wakeHeard, wakeUtterance } from '../assistant';
+import { Wordmark } from '../components/Brand';
+import { fmt, phaseLabel, useFocus } from '../focus';
+import { SPRINGS, SpringGroup, type SpringConfig } from '../island/spring';
+import { getData, useData } from '../store';
+import { onLevel, pushLevel, stopSpeaking, wakeChime } from '../voice';
+import { loadModel, onModelChange, WakeListener } from '../wake/listener';
+import type { WakeModel } from '../wake/engine';
+
+export type IslandMode = 'compact' | 'peek' | 'activity' | 'listen' | 'think' | 'reply' | 'alert' | 'error' | 'opening';
+
+type Box = { w: number; h: number; r: number };
+const SIZES: Record<'island' | 'notch', Record<IslandMode, Box>> = {
+  island: {
+    compact: { w: 138, h: 36, r: 18 },
+    peek: { w: 262, h: 44, r: 22 },
+    activity: { w: 252, h: 38, r: 19 },
+    listen: { w: 400, h: 82, r: 34 },
+    think: { w: 352, h: 60, r: 30 },
+    reply: { w: 452, h: 120, r: 34 },
+    alert: { w: 412, h: 84, r: 34 },
+    error: { w: 412, h: 84, r: 30 },
+    opening: { w: 600, h: 300, r: 42 },
+  },
+  notch: {
+    compact: { w: 196, h: 32, r: 14 },
+    peek: { w: 286, h: 42, r: 18 },
+    activity: { w: 272, h: 38, r: 18 },
+    listen: { w: 412, h: 86, r: 30 },
+    think: { w: 360, h: 62, r: 26 },
+    reply: { w: 460, h: 124, r: 30 },
+    alert: { w: 420, h: 88, r: 30 },
+    error: { w: 420, h: 88, r: 28 },
+    opening: { w: 600, h: 300, r: 38 },
+  },
+};
+
+function useWakeModel() {
+  const [model, setModel] = useState<WakeModel | null>(() => loadModel());
+  useEffect(() => onModelChange(() => setModel(loadModel())), []);
+  return model;
+}
+
+export default function Island() {
+  const a = useAssistant();
+  const data = useData();
+  const f = useFocus();
+  const s = data.settings;
+  const style = s.islandStyle === 'notch' ? 'notch' : 'island';
+
+  const [hover, setHover] = useState(false);
+  const [alert, setAlert] = useState<string | null>(null);
+  const [hold, setHold] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [localError, setLocalError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [keyOk, setKeyOk] = useState(false);
+  const [replyH, setReplyH] = useState(0);
+
+  const isle = useRef<HTMLDivElement>(null);
+  const replyBody = useRef<HTMLDivElement>(null);
+  const springs = useRef<SpringGroup<'w' | 'h' | 'r'> | null>(null);
+  const clickTimer = useRef(0);
+  const holdTimer = useRef(0);
+  const listener = useRef<WakeListener | null>(null);
+  const model = useWakeModel();
+
+  // ---------- qué mostrar ----------
+  const lastAnswer = [...data.chat].reverse().find((m) => m.role === 'assistant');
+  const mode: IslandMode = opening
+    ? 'opening'
+    : alert
+      ? 'alert'
+      : localError
+        ? 'error'
+        : a.status === 'listening'
+          ? 'listen'
+          : a.status === 'transcribing' || a.status === 'thinking'
+            ? 'think'
+            : a.status === 'answering' || a.status === 'speaking'
+              ? 'reply'
+              : a.status === 'error'
+                ? 'error'
+                : hold
+                  ? 'reply'
+                  : hover
+                    ? 'peek'
+                    : f.running
+                      ? 'activity'
+                      : 'compact';
+
+  // Al terminar de hablar, la respuesta se queda unos segundos (más si tienes el ratón encima).
+  const prevStatus = useRef(a.status);
+  useEffect(() => {
+    const was = prevStatus.current;
+    prevStatus.current = a.status;
+    if ((was === 'speaking' || was === 'answering') && a.status === 'idle') {
+      setHold(true);
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = window.setTimeout(() => setHold(false), 6500);
+    }
+    if (a.status === 'listening' || a.status === 'thinking') setHold(false);
+    if (a.status === 'error') {
+      const t = window.setTimeout(() => getAssistant().status === 'error' && cancel(), 7000);
+      return () => window.clearTimeout(t);
+    }
+  }, [a.status]);
+  useEffect(() => {
+    if (!localError) return;
+    const t = window.setTimeout(() => setLocalError(''), 7000);
+    return () => window.clearTimeout(t);
+  }, [localError]);
+  useEffect(() => {
+    if (!hold) return;
+    if (hover) window.clearTimeout(holdTimer.current);
+    else {
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = window.setTimeout(() => setHold(false), 3500);
+    }
+  }, [hover, hold]);
+
+  // ---------- forma (muelles) ----------
+  useLayoutEffect(() => {
+    document.documentElement.classList.add('is-island');
+    document.documentElement.dataset.theme = 'dark';
+    const el = isle.current!;
+    const start = SIZES[style].compact;
+    springs.current = new SpringGroup({ w: start.w * 0.6, h: start.h * 0.6, r: start.r }, (v) => {
+      el.style.setProperty('--w', `${v.w.toFixed(2)}px`);
+      el.style.setProperty('--h', `${v.h.toFixed(2)}px`);
+      el.style.setProperty('--r', `${v.r.toFixed(2)}px`);
+    });
+    return () => springs.current?.stop();
+  }, []);
+
+  useLayoutEffect(() => {
+    const target = { ...SIZES[style][mode] };
+    if (mode === 'reply' && replyH) target.h = Math.max(96, Math.min(250, replyH));
+    const now = springs.current?.current;
+    let cfg: SpringConfig = SPRINGS.shape;
+    if (now) {
+      const grow = target.w * target.h > now.w * now.h * 1.15;
+      const shrink = target.w * target.h < now.w * now.h * 0.85;
+      cfg = mode === 'opening' ? { stiffness: 260, damping: 22 } : grow ? SPRINGS.grow : shrink ? SPRINGS.shrink : SPRINGS.shape;
+    }
+    springs.current?.to(target, cfg);
+  }, [mode, style, replyH]);
+
+  // Alto de la respuesta según su texto.
+  useEffect(() => {
+    const el = replyBody.current;
+    if (!el) return setReplyH(0);
+    const ro = new ResizeObserver(() => setReplyH(Math.ceil(el.scrollHeight) + 2));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [mode]);
+
+  // Nivel de voz → variables CSS (sin re-renderizar React).
+  useEffect(() => {
+    let smooth = 0;
+    const off = onLevel((l) => {
+      smooth = smooth * 0.55 + l * 0.45;
+      isle.current?.style.setProperty('--lvl', smooth.toFixed(3));
+    });
+    return () => {
+      off();
+    };
+  }, []);
+
+  // ---------- oído de «KROO» ----------
+  useEffect(() => {
+    const check = () => void window.kroo?.key.status().then((k) => setKeyOk(k.configured));
+    check();
+    const offKeys = window.kroo?.onKeysChanged(check);
+    const offBusy = window.kroo?.island.onBusy(setBusy);
+    return () => {
+      offKeys?.();
+      offBusy?.();
+    };
+  }, []);
+
+  const wakeOn = s.wakeWord && !!model && keyOk;
+  useEffect(() => {
+    if (!wakeOn || !model) return;
+    const l = new WakeListener(
+      { model, sensitivity: getData().settings.wakeSensitivity },
+      {
+        onWake: () => {
+          if (getData().settings.wakeChime) wakeChime();
+          wakeHeard();
+        },
+        onUtterance: (wav) => {
+          pushLevel(0);
+          void wakeUtterance(wav);
+        },
+        onLevel: (lv) => {
+          if (l.capturing) pushLevel(lv);
+        },
+        onError: (m) => setLocalError(m),
+      },
+    );
+    listener.current = l;
+    void l.start();
+    return () => {
+      l.stop();
+      listener.current = null;
+    };
+  }, [wakeOn, model]);
+  useEffect(() => listener.current?.setOptions({ sensitivity: s.wakeSensitivity }), [s.wakeSensitivity]);
+  useEffect(() => {
+    if (listener.current) listener.current.paused = busy || a.status !== 'idle' || !!alert;
+  }, [busy, a.status, alert, wakeOn]);
+
+  // ---------- acciones ----------
+  const toggleTalk = () => {
+    const st = getAssistant().status;
+    if (alert) {
+      stopSpeaking();
+      setAlert(null);
+      return;
+    }
+    if (listener.current?.capturing) {
+      listener.current.abortCapture();
+      return;
+    }
+    setHold(false);
+    if (isRecording()) void listen(); // termina de escuchar y envía
+    else if (st === 'speaking') stopSpeaking();
+    else if (st === 'idle' || st === 'error') void listen();
+    else cancel();
+  };
+  const toggleRef = useRef(toggleTalk);
+  toggleRef.current = toggleTalk;
+
+  const openFull = () => {
+    window.clearTimeout(clickTimer.current);
+    setOpening(true);
+    window.setTimeout(() => window.kroo?.island.open(), 170);
+    window.setTimeout(() => setOpening(false), 620);
+  };
+
+  useEffect(() => {
+    const offs = [
+      window.kroo?.island.onSummon(() => toggleRef.current()),
+      window.kroo?.island.onSay((text) => {
+        setHold(false);
+        setAlert(text);
+        void say(text).then(() => window.setTimeout(() => setAlert((cur) => (cur === text ? null : cur)), 5000));
+      }),
+    ];
+    return () => offs.forEach((o) => o?.());
+  }, []);
+
+  const enter = () => {
+    setHover(true);
+    window.kroo?.island.hover(true);
+  };
+  const leave = () => {
+    setHover(false);
+    window.kroo?.island.hover(false);
+  };
+
+  // ---------- contenido ----------
+  const progress = f.total ? 1 - f.remaining / f.total : 0;
+  const answer = a.status === 'answering' ? a.live : (lastAnswer?.text ?? '');
+
+  return (
+    <div className={`isle-stage isle-stage--${style}`}>
+      <div ref={isle} className={`isle-wrap isle-wrap--${mode} ${a.status === 'speaking' ? 'is-speaking' : ''}`}>
+        <span className="isle__glow" aria-hidden />
+        {style === 'notch' && <span className="isle__ears" aria-hidden />}
+        <div
+          className={`isle isle--${mode} ${wakeOn ? 'isle--wake' : ''}`}
+          data-mode={mode}
+          role="button"
+          tabIndex={-1}
+          aria-label="KROO. Clic para hablar, doble clic para abrir"
+          onMouseEnter={enter}
+          onMouseLeave={leave}
+          onClick={(e) => {
+            if (e.detail > 1) return;
+            window.clearTimeout(clickTimer.current);
+            clickTimer.current = window.setTimeout(() => toggleRef.current(), 230);
+          }}
+          onDoubleClick={openFull}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            window.kroo?.island.menu();
+          }}
+        >
+        <div className="isle__body">
+          <div className="isle__panel" key={mode} style={{ width: SIZES[style][mode].w, height: mode === 'reply' ? 'auto' : SIZES[style][mode].h }}>
+            {mode === 'compact' && (
+              <div className="isle__row">
+                <Orb />
+                <span className="isle__fill" />
+                {wakeOn && <span className="isle-ear" title="Esperando «KROO»" />}
+              </div>
+            )}
+
+            {mode === 'peek' && (
+              <div className="isle__row">
+                <Orb />
+                <Wordmark height={15} />
+                <span className="isle__fill" />
+                <span className="isle__hint">{f.running ? fmt(f.remaining) : wakeOn ? 'di «KROO»' : 'clic · hablar'}</span>
+              </div>
+            )}
+
+            {mode === 'activity' && (
+              <div className="isle__row">
+                <span className="isle-ring" style={{ '--p': progress } as CSSProperties}>
+                  <Timer size={12} />
+                </span>
+                <span className="isle__label">{phaseLabel[f.phase]}</span>
+                <span className="isle__fill" />
+                <span className="isle__time">{fmt(f.remaining)}</span>
+              </div>
+            )}
+
+            {mode === 'listen' && (
+              <div className="isle__row isle__row--big">
+                <Orb live />
+                <div className="isle__text">
+                  <b>{a.heard || `Te escucho${s.address ? `, ${s.address}` : ''}…`}</b>
+                  <small>{listener.current?.capturing ? 'Habla con normalidad' : 'Clic para enviar'}</small>
+                </div>
+                <Bars />
+              </div>
+            )}
+
+            {mode === 'think' && (
+              <div className="isle__row isle__row--mid">
+                <Orb spin />
+                <div className="isle__text">
+                  <b className="isle-shimmer">{a.tool || (a.status === 'transcribing' ? 'Entendiendo…' : 'Pensando…')}</b>
+                  {a.heard && <small>«{a.heard}»</small>}
+                </div>
+              </div>
+            )}
+
+            {mode === 'reply' && (
+              <div className="isle__reply" ref={replyBody}>
+                <div className="isle__reply-head">
+                  <Orb small live={a.status === 'speaking'} />
+                  <Wordmark height={12} />
+                  <span className="isle__fill" />
+                  {a.status === 'speaking' ? <Bars small /> : <span className="isle__hint">2× abrir</span>}
+                </div>
+                {a.heard && <p className="isle__heard">«{a.heard}»</p>}
+                <p className="isle__answer">{answer || '…'}</p>
+              </div>
+            )}
+
+            {mode === 'alert' && (
+              <div className="isle__row isle__row--big">
+                <span className="isle-badge isle-badge--lime">
+                  <BellRing size={18} />
+                </span>
+                <div className="isle__text">
+                  <small className="isle__kicker">Recordatorio</small>
+                  <b>{alert}</b>
+                </div>
+                {a.status === 'speaking' && <Bars />}
+              </div>
+            )}
+
+            {mode === 'error' && (
+              <div className="isle__row isle__row--big">
+                <span className="isle-badge isle-badge--pink">
+                  <AlertTriangle size={17} />
+                </span>
+                <div className="isle__text">
+                  <small className="isle__kicker isle__kicker--pink">Algo falló</small>
+                  <b className="isle__clamp">{localError || a.error}</b>
+                </div>
+              </div>
+            )}
+
+            {mode === 'opening' && (
+              <div className="isle__open">
+                <Orb big />
+                <Wordmark height={40} />
+              </div>
+            )}
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** El núcleo de KROO en miniatura: esfera con los colores de KROOPY que respira y reacciona a la voz. */
+function Orb({ live, spin, small, big }: { live?: boolean; spin?: boolean; small?: boolean; big?: boolean }) {
+  return <span className={`isle-orb ${live ? 'isle-orb--live' : ''} ${spin ? 'isle-orb--spin' : ''} ${small ? 'isle-orb--sm' : ''} ${big ? 'isle-orb--xl' : ''}`} aria-hidden />;
+}
+
+/** Barras de voz (se mueven con el nivel del audio). */
+function Bars({ small }: { small?: boolean }) {
+  return (
+    <span className={`isle-bars ${small ? 'isle-bars--sm' : ''}`} aria-hidden>
+      {[0.55, 0.85, 1, 0.75, 0.5].map((k, i) => (
+        <i key={i} style={{ '--k': k, '--i': i } as CSSProperties} />
+      ))}
+    </span>
+  );
+}

@@ -1,0 +1,120 @@
+// Herramientas que KROO ejecuta sobre tus datos (las pide el cerebro desde el proceso principal).
+import { celebrateAt } from './celebrate';
+import { focus, fmt, phaseLabel } from './focus';
+import { actions, dayKey, getData, streak, type Priority, type Task } from './store';
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .trim();
+
+function findTask(q: string): Task | undefined {
+  const tasks = getData().tasks;
+  const n = norm(q);
+  return (
+    tasks.find((t) => t.id === q) ??
+    tasks.find((t) => !t.done && norm(t.title) === n) ??
+    tasks.find((t) => !t.done && norm(t.title).includes(n)) ??
+    tasks.find((t) => norm(t.title).includes(n))
+  );
+}
+
+const taskView = (t: Task) => ({ id: t.id, title: t.title, done: t.done, priority: t.priority, due: t.due ?? null });
+
+type Args = Record<string, any>;
+
+export async function runTool(name: string, a: Args): Promise<unknown> {
+  const today = dayKey();
+  switch (name) {
+    case 'list_tasks': {
+      const f = a.filter ?? 'pendientes';
+      const list = getData().tasks.filter((t) =>
+        f === 'pendientes' ? !t.done : f === 'hechas' ? t.done : f === 'hoy' ? !t.done && !!t.due && t.due <= today : true,
+      );
+      return { count: list.length, tasks: list.slice(0, 40).map(taskView) };
+    }
+    case 'add_tasks': {
+      const added: string[] = [];
+      for (const t of (a.tasks ?? []) as { title: string; priority?: Priority; due?: string }[]) {
+        actions.addTask(t.title, t.priority ?? 'media', t.due);
+        added.push(t.title);
+      }
+      return { ok: true, added };
+    }
+    case 'complete_task': {
+      const t = findTask(String(a.task ?? ''));
+      if (!t) return { ok: false, error: 'No encuentro esa tarea.' };
+      if (!t.done) actions.toggleTask(t.id);
+      celebrateAt();
+      return { ok: true, completed: t.title };
+    }
+    case 'delete_task': {
+      const t = findTask(String(a.task ?? ''));
+      if (!t) return { ok: false, error: 'No encuentro esa tarea.' };
+      actions.removeTask(t.id);
+      return { ok: true, deleted: t.title };
+    }
+    case 'list_habits': {
+      return {
+        habits: getData().habits.map((h) => ({ name: h.name, emoji: h.emoji, doneToday: h.days.includes(today), streak: streak(h.days) })),
+      };
+    }
+    case 'check_habit': {
+      const q = norm(String(a.habit ?? ''));
+      let h = getData().habits.find((x) => norm(x.name) === q) ?? getData().habits.find((x) => norm(x.name).includes(q) || q.includes(norm(x.name)));
+      if (!h && a.create) {
+        actions.addHabit(String(a.habit), a.emoji || '✨');
+        h = getData().habits[getData().habits.length - 1];
+      }
+      if (!h) return { ok: false, error: 'No existe ese hábito.', habits: getData().habits.map((x) => x.name) };
+      const done = h.days.includes(today);
+      const want = a.done !== false;
+      if (done !== want) actions.toggleHabitDay(h.id, today);
+      if (want) celebrateAt();
+      const fresh = getData().habits.find((x) => x.id === h!.id)!;
+      return { ok: true, habit: fresh.name, doneToday: want, streak: streak(fresh.days) };
+    }
+    case 'add_note': {
+      const id = actions.addNote();
+      actions.editNote(id, { title: String(a.title ?? '').slice(0, 120), body: String(a.body ?? '') });
+      return { ok: true, id };
+    }
+    case 'search_notes': {
+      const q = norm(String(a.query ?? ''));
+      const notes = getData()
+        .notes.filter((n) => !q || norm(n.title + ' ' + n.body).includes(q))
+        .sort((x, y) => y.updatedAt - x.updatedAt)
+        .slice(0, 8)
+        .map((n) => ({ id: n.id, title: n.title || 'Sin título', body: n.body.slice(0, 1500), updated: new Date(n.updatedAt).toLocaleString('es') }));
+      return { count: notes.length, notes };
+    }
+    case 'focus': {
+      if (a.minutes && (a.action === 'start' || a.action === 'reset')) {
+        actions.setSettings({ focusMin: a.minutes });
+        focus.setPhase('focus');
+      }
+      if (a.action === 'start') focus.start();
+      if (a.action === 'pause') focus.pause();
+      if (a.action === 'reset') focus.reset();
+      const s = focus.get();
+      return { ok: true, phase: phaseLabel[s.phase], running: s.running, remaining: fmt(s.remaining) };
+    }
+    case 'remember': {
+      actions.remember(String(a.fact ?? ''));
+      return { ok: true };
+    }
+    case 'forget': {
+      return { ok: actions.forget(String(a.fact ?? '')) };
+    }
+    case 'battery': {
+      const nav = navigator as Navigator & { getBattery?: () => Promise<{ level: number; charging: boolean }> };
+      if (!nav.getBattery) return null;
+      const b = await nav.getBattery();
+      return { percent: Math.round(b.level * 100), charging: b.charging };
+    }
+    default:
+      return { ok: false, error: `Herramienta desconocida: ${name}` };
+  }
+}

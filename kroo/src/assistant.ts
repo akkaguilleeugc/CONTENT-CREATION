@@ -1,0 +1,284 @@
+// El asistente: conversación con el cerebro (proceso principal), voz y estado para animar a KROO.
+import { useSyncExternalStore } from 'react';
+import { focus, fmt, phaseLabel } from './focus';
+import { actions, dayKey, getData, streak, uid } from './store';
+import { runTool } from './tools';
+import { forSpeech, playAudio, record, speakLocal, stopSpeaking, type Recording } from './voice';
+import { matchWake } from './wake/engine';
+
+export type Status = 'idle' | 'listening' | 'transcribing' | 'thinking' | 'answering' | 'speaking' | 'error';
+
+export interface AssistantState {
+  status: Status;
+  /** Texto de la respuesta mientras llega. */
+  live: string;
+  /** Lo último que te ha oído. */
+  heard: string;
+  /** Herramienta en uso, en palabras. */
+  tool: string;
+  error: string;
+  model: string;
+}
+
+let st: AssistantState = { status: 'idle', live: '', heard: '', tool: '', error: '', model: '' };
+const subs = new Set<() => void>();
+function set(p: Partial<AssistantState>) {
+  const prev = st.status;
+  st = { ...st, ...p };
+  // El oído de «KROO» (en la isla) descansa mientras cualquier ventana está ocupada.
+  if (st.status !== prev) window.kroo?.reportStatus?.(st.status);
+  subs.forEach((s) => s());
+}
+export function useAssistant(): AssistantState {
+  return useSyncExternalStore(
+    (s) => {
+      subs.add(s);
+      return () => subs.delete(s);
+    },
+    () => st,
+  );
+}
+export const getAssistant = () => st;
+
+export const toolLabel: Record<string, string> = {
+  list_tasks: 'Revisando tus tareas',
+  add_tasks: 'Creando tareas',
+  complete_task: 'Completando la tarea',
+  delete_task: 'Borrando la tarea',
+  list_habits: 'Revisando tus hábitos',
+  check_habit: 'Marcando el hábito',
+  add_note: 'Guardando la nota',
+  search_notes: 'Buscando en tus notas',
+  focus: 'Ajustando el enfoque',
+  remember: 'Guardando en mi memoria',
+  forget: 'Olvidando',
+  set_reminder: 'Programando el recordatorio',
+  list_reminders: 'Revisando recordatorios',
+  cancel_reminder: 'Cancelando el recordatorio',
+  open_website: 'Abriendo el navegador',
+  open_app: 'Abriendo la aplicación',
+  system_status: 'Comprobando el sistema',
+  get_weather: 'Consultando el tiempo',
+  web_search: 'Buscando en internet',
+};
+
+export const toolDone: Record<string, string> = {
+  list_tasks: 'Tareas revisadas',
+  add_tasks: 'Tarea creada',
+  complete_task: 'Tarea completada',
+  delete_task: 'Tarea borrada',
+  list_habits: 'Hábitos revisados',
+  check_habit: 'Hábito marcado',
+  add_note: 'Nota guardada',
+  search_notes: 'Notas consultadas',
+  focus: 'Enfoque',
+  remember: 'Memorizado',
+  forget: 'Olvidado',
+  set_reminder: 'Recordatorio',
+  list_reminders: 'Recordatorios',
+  cancel_reminder: 'Recordatorio cancelado',
+  open_website: 'Web abierta',
+  open_app: 'App abierta',
+  system_status: 'Sistema',
+  get_weather: 'El tiempo',
+  web_search: 'Búsqueda web',
+};
+
+// Cada ventana atiende las herramientas de sus propias peticiones.
+if (typeof window !== 'undefined' && window.kroo) window.kroo.onToolRequest((name, args) => runTool(name, args ?? {}));
+
+// ---------- contexto para el cerebro ----------
+
+function context(): string {
+  const d = getData();
+  const s = d.settings;
+  const now = new Date();
+  const today = dayKey();
+  const pending = d.tasks.filter((t) => !t.done);
+  const rank = { alta: 0, media: 1, baja: 2 } as const;
+  const top = [...pending]
+    .sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || rank[a.priority] - rank[b.priority])
+    .slice(0, 10)
+    .map((t) => `  - [${t.id}] ${t.title} (prioridad ${t.priority}${t.due ? `, para ${t.due}${t.due < today ? ' — VENCIDA' : ''}` : ''})`)
+    .join('\n');
+  const habits = d.habits.map((h) => `${h.emoji} ${h.name}: ${h.days.includes(today) ? 'hecho' : 'pendiente'}, racha ${streak(h.days)}`).join('; ');
+  const f = focus.get();
+  const focusToday = d.sessions.filter((x) => x.day === today).reduce((a, x) => a + x.minutes, 0);
+  return [
+    `Fecha y hora: ${now.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${now.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })} (hoy es ${today}).`,
+    `Usuario: ${s.name || 'sin nombre'}. Llámalo «${s.address || s.name || 'jefe'}».`,
+    s.city ? `Ciudad: ${s.city}.` : 'Ciudad: desconocida.',
+    d.memories.length ? `Memoria (lo que sabes del usuario):\n${d.memories.map((m) => `  - ${m.text}`).join('\n')}` : 'Memoria: vacía.',
+    `Tareas pendientes: ${pending.length}.${top ? '\n' + top : ''}`,
+    `Hábitos de hoy: ${habits || 'ninguno creado'}.`,
+    `Enfoque: ${f.running ? `${phaseLabel[f.phase]} en marcha, quedan ${fmt(f.remaining)}` : 'parado'}; ${focusToday} min de enfoque hoy.`,
+  ].join('\n');
+}
+
+// ---------- conversación ----------
+
+let currentId: string | null = null;
+let recording: Recording | null = null;
+
+export async function ask(text: string, opts: { voice: boolean } = { voice: false }): Promise<string> {
+  const q = text.trim();
+  if (!q || !window.kroo) return '';
+  stopSpeaking();
+  if (recording) {
+    // Escribir mientras escucha: gana lo escrito.
+    recording.cancel();
+    recording = null;
+  }
+  if (currentId) window.kroo.cancelChat(currentId);
+  const id = uid();
+  currentId = id;
+  const history = getData()
+    .chat.filter((m) => !m.error)
+    .slice(-20)
+    .map((m) => ({ role: m.role, content: m.text }));
+  actions.pushChat({ role: 'user', text: q });
+  set({ status: 'thinking', live: '', tool: '', error: '', heard: opts.voice ? q : st.heard });
+
+  const used = new Set<string>();
+  const off = window.kroo.onChatEvent((ev) => {
+    if (ev.id !== id) return;
+    if (ev.type === 'model') set({ model: ev.model });
+    if (ev.type === 'delta') set({ status: 'answering', live: st.live + ev.text, tool: '' });
+    if (ev.type === 'tool' && ev.phase === 'start') {
+      used.add(ev.name);
+      set({ tool: toolLabel[ev.name] ?? 'Trabajando' });
+    }
+    if (ev.type === 'tool' && ev.phase !== 'start') set({ tool: '' });
+  });
+
+  const s = getData().settings;
+  const res = await window.kroo.chat({ id, messages: [...history, { role: 'user', content: q }], context: context(), voice: opts.voice, city: s.city, model: s.model || undefined });
+  off();
+  if (currentId !== id) return res.text; // otra pregunta la sustituyó
+  currentId = null;
+
+  if (res.error) {
+    actions.pushChat({ role: 'assistant', text: res.error, error: true });
+    set({ status: 'error', error: res.error, live: '', tool: '' });
+    return '';
+  }
+  const answer = res.text.trim() || 'Hecho.';
+  actions.pushChat({ role: 'assistant', text: answer, tools: [...used] });
+  set({ live: '', tool: '' });
+  if (opts.voice || s.speakReplies) await say(answer);
+  else set({ status: 'idle' });
+  return answer;
+}
+
+export function cancel() {
+  if (currentId && window.kroo) window.kroo.cancelChat(currentId);
+  currentId = null;
+  recording?.cancel();
+  recording = null;
+  stopSpeaking();
+  set({ status: 'idle', live: '', tool: '' });
+}
+
+/** Lee un texto en voz alta con la voz elegida (ElevenLabs u OpenAI) o, si no se puede, con Windows. */
+export async function say(text: string): Promise<{ engine: string; error?: string }> {
+  const clean = forSpeech(text);
+  if (!clean) return { engine: 'none' };
+  set({ status: 'speaking' });
+  const s = getData().settings;
+  let out: { engine: string; error?: string } = { engine: 'windows' };
+  try {
+    const r = window.kroo
+      ? await window.kroo.speak(clean, { engine: s.ttsEngine, voice: s.voice, elevenVoice: s.elevenVoice, elevenModel: s.elevenModel })
+      : { audio: null, engine: 'windows' as const };
+    out = { engine: r.engine, error: 'error' in r ? r.error : undefined };
+    if (st.status !== 'speaking') return out; // cancelado mientras se generaba
+    if (r.audio) await playAudio(r.audio);
+    else await speakLocal(clean);
+  } finally {
+    if (st.status === 'speaking') set({ status: 'idle' });
+  }
+  return out;
+}
+
+/** Escucha por el micrófono, transcribe y pregunta. Devuelve la respuesta. */
+export async function listen(): Promise<string> {
+  if (!window.kroo) return '';
+  if (recording) {
+    recording.stop();
+    return '';
+  }
+  stopSpeaking();
+  try {
+    recording = await record();
+  } catch {
+    set({ status: 'error', error: 'No puedo usar el micrófono. Revisa en Windows: Configuración → Privacidad → Micrófono.' });
+    return '';
+  }
+  set({ status: 'listening', error: '', heard: '', live: '' });
+  const audio = await recording.result;
+  recording = null;
+  if (!audio) {
+    if (st.status === 'listening') set({ status: 'idle' });
+    return '';
+  }
+  set({ status: 'transcribing' });
+  const t = await window.kroo.transcribe(audio);
+  if (t.error) {
+    set({ status: 'error', error: t.error });
+    return '';
+  }
+  if (!t.text) {
+    set({ status: 'idle', heard: '' });
+    return '';
+  }
+  set({ heard: t.text });
+  return ask(t.text, { voice: true });
+}
+
+export const isRecording = () => !!recording;
+
+// ---------- «KROO» por voz ----------
+
+/** Pista para la transcripción: la frase empieza por el nombre del asistente. */
+const WAKE_HINT = 'KROO es el nombre del asistente. Ejemplos: «KROO, ¿qué tiempo hace?», «KROO, añade una tarea».';
+
+/** Se ha oído «KROO»: KROO te escucha (la grabación la hace el oído). */
+export function wakeHeard() {
+  stopSpeaking();
+  if (currentId && window.kroo) window.kroo.cancelChat(currentId);
+  currentId = null;
+  set({ status: 'listening', heard: '', live: '', error: '', tool: '' });
+}
+
+/**
+ * Lo que dijiste tras «KROO». Se transcribe y, si de verdad empezaba por «KROO», se responde con tu voz.
+ * Si no lo era (falsa alarma), KROO vuelve a esperar sin decir nada.
+ */
+export async function wakeUtterance(wav: ArrayBuffer | null): Promise<string> {
+  if (!wav || !window.kroo) {
+    if (st.status === 'listening' && !recording) set({ status: 'idle' });
+    return '';
+  }
+  set({ status: 'transcribing' });
+  const t = await window.kroo.transcribe(wav, WAKE_HINT);
+  if (st.status !== 'transcribing') return ''; // cancelado mientras tanto
+  if (t.error) {
+    set({ status: 'error', error: t.error });
+    return '';
+  }
+  const m = matchWake(t.text);
+  if (!m) {
+    set({ status: 'idle', heard: '' });
+    return '';
+  }
+  if (m.rest.replace(/[^\p{L}\p{N}]/gu, '').length < 2) {
+    // Solo «KROO»: contesta y escucha la orden.
+    const s = getData().settings;
+    const who = s.address || s.name;
+    await say(who ? `¿Sí, ${who}?` : '¿Sí?');
+    if (getAssistant().status !== 'idle') return '';
+    return listen();
+  }
+  set({ heard: m.rest });
+  return ask(m.rest, { voice: true });
+}

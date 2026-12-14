@@ -1,0 +1,672 @@
+/* ---------- Isla dinámica / notch de KROO ----------
+   La forma (ancho, alto, radio) la mueven muelles en JS (src/island/spring.ts) a través de --w, --h y --r;
+   el contenido entra con un fundido con desenfoque y el halo «Siri» gira con los colores de KROOPY. */
+
+@property --isle-a {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+html.is-island,
+html.is-island body {
+  background: transparent !important;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html.is-island body::before,
+html.is-island body::after {
+  display: none !important;
+}
+
+.isle-stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+  font-family: var(--font-ui);
+}
+.isle-stage--island {
+  padding-top: 10px;
+}
+
+.isle-wrap {
+  --lvl: 0;
+  position: relative;
+  width: var(--w, 138px);
+  height: var(--h, 36px);
+  border-radius: var(--r, 18px);
+  flex: none;
+}
+.isle-stage--notch .isle-wrap {
+  border-radius: 0 0 var(--r, 14px) var(--r, 14px);
+}
+
+.isle {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #000;
+  color: #fff;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow:
+    0 12px 34px -8px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  transition: box-shadow 0.3s;
+}
+.isle-stage--notch .isle {
+  box-shadow:
+    0 12px 30px -10px rgba(0, 0, 0, 0.5),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+.isle:hover {
+  box-shadow:
+    0 14px 38px -8px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.isle:active {
+  filter: brightness(1.15);
+}
+
+.isle__body {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+/* Cada estado trae su contenido con su tamaño final: así no se recoloca mientras la forma se estira. */
+.isle__panel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: isle-in 0.42s cubic-bezier(0.2, 0.9, 0.25, 1) 0.03s both;
+}
+.isle-wrap--reply .isle__panel {
+  top: 0;
+  transform: translate(-50%, 0);
+  animation-name: isle-in-top;
+}
+@keyframes isle-in {
+  from {
+    opacity: 0;
+    filter: blur(9px);
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes isle-in-top {
+  from {
+    opacity: 0;
+    filter: blur(9px);
+    transform: translate(-50%, -6px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+/* Halo de colores (escuchando / hablando), como el borde de Siri. */
+.isle__glow {
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--isle-a), var(--royal), var(--lime), var(--pink), #8fc8ff, var(--royal));
+  filter: blur(calc(12px + var(--lvl) * 16px));
+  opacity: 0;
+  transform: scale(calc(1 + var(--lvl) * 0.06));
+  transition: opacity 0.45s ease;
+  animation: isle-glow-spin 3.4s linear infinite;
+  pointer-events: none;
+}
+.isle-wrap--listen .isle__glow {
+  opacity: 0.9;
+  animation-duration: 2.2s;
+}
+.isle-wrap--think .isle__glow {
+  opacity: 0.45;
+  animation-duration: 1.4s;
+}
+.isle-wrap.is-speaking .isle__glow {
+  opacity: 0.75;
+}
+.isle-wrap--alert .isle__glow {
+  opacity: 0.6;
+  background: conic-gradient(from var(--isle-a), var(--lime), #f3ffb0, var(--lime), var(--neon-lime), var(--lime));
+}
+.isle-wrap--error .isle__glow {
+  opacity: 0.45;
+  background: conic-gradient(from var(--isle-a), var(--pink), #ff7a9f, var(--pink));
+}
+.isle-wrap--opening .isle__glow {
+  opacity: 0.7;
+  animation-duration: 1s;
+}
+@keyframes isle-glow-spin {
+  to {
+    --isle-a: 360deg;
+  }
+}
+
+/* Orejas cóncavas del notch: lo funden con el borde de la pantalla. */
+.isle__ears::before,
+.isle__ears::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+.isle__ears::before {
+  left: -14px;
+  background: radial-gradient(circle at 0 100%, transparent 13.5px, #000 14px);
+}
+.isle__ears::after {
+  right: -14px;
+  background: radial-gradient(circle at 100% 100%, transparent 13.5px, #000 14px);
+}
+
+/* ---------- filas ---------- */
+.isle__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 0 14px 0 10px;
+}
+.isle-stage--notch .isle__row {
+  padding: 0 18px 0 16px;
+}
+.isle__row--mid {
+  gap: 14px;
+  padding: 0 22px 0 14px;
+}
+.isle__row--big {
+  gap: 14px;
+  padding: 0 22px 0 18px;
+}
+.isle__fill {
+  flex: 1;
+}
+.isle__hint,
+.isle__time,
+.isle__kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+}
+.isle__time {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--lime);
+  font-variant-numeric: tabular-nums;
+}
+.isle__label {
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0.01em;
+}
+.isle__kicker {
+  color: var(--lime);
+}
+.isle__kicker--pink {
+  color: #ff7a9f;
+}
+.isle__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.isle__text b {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.isle__text small {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.isle__clamp {
+  white-space: normal !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 13px !important;
+}
+.isle .wordmark {
+  flex: none;
+}
+.isle .wordmark__on-light {
+  display: none !important;
+}
+.isle .wordmark__on-dark {
+  display: block !important;
+}
+
+/* ---------- respuesta ---------- */
+.isle__reply {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 13px 22px 16px;
+}
+.isle__reply-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 22px;
+}
+.isle__heard {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.isle__answer {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.42;
+  color: #fff;
+  display: -webkit-box;
+  -webkit-line-clamp: 7;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* ---------- abrir ---------- */
+.isle__open {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- núcleo en miniatura ---------- */
+.isle-orb {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #fff 0, var(--lime) 20%, var(--royal) 64%, var(--navy) 100%);
+  box-shadow: 0 0 12px rgba(47, 91, 255, 0.65);
+  animation: isle-breathe 3.8s ease-in-out infinite;
+}
+.isle-orb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 60%, rgba(255, 255, 255, 0.55) 75%, transparent 90%);
+  mix-blend-mode: screen;
+  animation: spin 4s linear infinite;
+}
+.isle__row--big .isle-orb {
+  width: 42px;
+  height: 42px;
+}
+.isle__row--mid .isle-orb {
+  width: 30px;
+  height: 30px;
+}
+.isle-orb--sm {
+  width: 16px !important;
+  height: 16px !important;
+}
+.isle-orb--xl {
+  width: 76px !important;
+  height: 76px !important;
+  box-shadow: 0 0 40px rgba(47, 91, 255, 0.7);
+}
+.isle-orb--live {
+  animation: none;
+  transform: scale(calc(1 + var(--lvl) * 0.42));
+  box-shadow:
+    0 0 calc(10px + var(--lvl) * 30px) rgba(212, 245, 60, 0.75),
+    0 0 4px rgba(47, 91, 255, 0.9);
+  transition: transform 0.08s linear;
+}
+.isle-orb--live::after,
+.isle-orb--spin::after {
+  animation-duration: 0.9s;
+}
+@keyframes isle-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(0.88);
+    filter: brightness(1.2);
+  }
+}
+
+/* Punto lima: KROO está esperando que digas su nombre. */
+.isle-ear {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 8px var(--positive-glow);
+  animation: isle-ear 2.8s ease-in-out infinite;
+  flex: none;
+}
+@keyframes isle-ear {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ---------- barras de voz ---------- */
+.isle-bars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  flex: none;
+}
+.isle-bars i {
+  display: block;
+  width: 4px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--lime), var(--royal));
+  height: calc(5px + var(--lvl) * var(--k) * 23px);
+  transition: height 0.07s linear;
+  animation: isle-bar 0.9s ease-in-out calc(var(--i) * -0.17s) infinite alternate;
+}
+.isle-bars--sm {
+  height: 16px;
+  gap: 2px;
+}
+.isle-bars--sm i {
+  width: 3px;
+  height: calc(3px + var(--lvl) * var(--k) * 13px);
+}
+@keyframes isle-bar {
+  from {
+    transform: scaleY(0.75);
+  }
+  to {
+    transform: scaleY(1.15);
+  }
+}
+
+/* ---------- anillo del enfoque ---------- */
+.isle-ring {
+  --p: 0;
+  position: relative;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--lime);
+  background: conic-gradient(var(--lime) calc(var(--p) * 360deg), rgba(255, 255, 255, 0.14) 0);
+}
+.isle-ring::before {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  border-radius: 50%;
+  background: #000;
+}
+.isle-ring svg {
+  position: relative;
+}
+
+/* ---------- insignias ---------- */
+.isle-badge {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  animation: pop 0.5s var(--ease-spring) 0.1s both;
+}
+.isle-badge--lime {
+  background: var(--lime);
+  color: var(--ink);
+  box-shadow: 0 0 18px var(--positive-glow);
+}
+.isle-badge--pink {
+  background: var(--pink);
+  color: #fff;
+  box-shadow: 0 0 18px rgba(255, 0, 85, 0.45);
+}
+
+/* Texto con brillo que recorre (pensando). */
+.isle-shimmer {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.5) 0%, #fff 40%, var(--lime) 50%, #fff 60%, rgba(255, 255, 255, 0.5) 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: isle-shimmer 1.6s linear infinite;
+}
+@keyframes isle-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .isle__panel,
+  .isle__glow,
+  .isle-orb,
+  .isle-orb::after,
+  .isle-bars i,
+  .isle-ear,
+  .isle-shimmer {
+    animation: none !important;
+  }
+}
+
+/* ---------- ventana principal: se despliega desde la isla ---------- */
+.app--reveal {
+  animation: app-unfold 0.62s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.app--collapse {
+  animation: app-fold 0.28s cubic-bezier(0.55, 0, 0.75, 0.2) both;
+  pointer-events: none;
+}
+@keyframes app-unfold {
+  from {
+    clip-path: inset(0 38% 93% 38% round 0 0 26px 26px);
+    filter: blur(6px);
+    opacity: 0.4;
+  }
+  45% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0);
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@keyframes app-fold {
+  from {
+    clip-path: inset(0 0 0 0 round 0);
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(0 40% 95% 40% round 0 0 24px 24px);
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+
+.sidebar__actions {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.sidebar__actions .btn--block {
+  flex: 1;
+  min-width: 0;
+}
+.sidebar__actions .btn--icon {
+  flex: none;
+}
+
+/* ---------- Ajustes → Isla y «KROO» ---------- */
+.shape-chip {
+  display: inline-block;
+  width: 22px;
+  height: 9px;
+  background: currentColor;
+  border-radius: 6px;
+  opacity: 0.9;
+}
+.shape-chip--notch {
+  border-radius: 0 0 6px 6px;
+  height: 8px;
+}
+.wake-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.wake-box__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wake-box__head .pill {
+  margin-left: auto;
+}
+.pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  color: var(--text-3);
+}
+.pill--ok {
+  background: var(--positive-soft);
+  color: var(--positive-text);
+}
+.wake-train {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0 2px;
+  text-align: center;
+}
+.wake-train__say {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+.wake-train__say b {
+  color: var(--lime);
+  font-weight: inherit;
+}
+.wake-dots {
+  display: flex;
+  gap: 8px;
+}
+.wake-dots span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  transition:
+    background var(--dur-2),
+    transform var(--dur-3) var(--ease-spring);
+}
+.wake-dots span.is-now {
+  border-color: var(--lime);
+  animation: pulse-ring 1.4s ease-out infinite;
+}
+.wake-dots span.is-done {
+  background: var(--lime);
+  border-color: var(--lime);
+  transform: scale(1.15);
+}
+.wake-meter {
+  --lvl: 0;
+  position: relative;
+  width: min(280px, 100%);
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.wake-meter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(var(--lvl));
+  background: linear-gradient(90deg, var(--royal), var(--lime));
+  transition: transform 0.06s linear;
+}
+.settings--flash {
+  animation: settings-flash 1.5s ease-out;
+}
+@keyframes settings-flash {
+  0%,
+  30% {
+    box-shadow: 0 0 0 2px var(--lime), 0 0 30px var(--positive-glow);
+  }
+  100% {
+    box-shadow: none;
+  }
+}
