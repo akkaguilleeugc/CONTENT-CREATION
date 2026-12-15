@@ -106,6 +106,8 @@ interface KroopyStatus {
   error: string;
   pending: number;
   site: string;
+  /** Id de tu cuenta (para no subir dos veces lo de este PC). */
+  userId?: string;
 }
 
 type KroopyPriority = 'low' | 'medium' | 'high' | 'urgent';
@@ -203,6 +205,10 @@ interface KroopySnapshot {
   minutesToday: number;
   minutesByDay: Record<string, number>;
   analytics: KroopyMetric[];
+  /** Gym de KROOPY: sesiones, peso/agua/sueño y ajustes (descanso, metas). */
+  workouts: import('./gym').Workout[];
+  bodyLogs: import('./gym').BodyLog[];
+  gym: Partial<import('./gym').GymSettings> | null;
 }
 
 /** Comprobación de «KROO» en este PC (sin internet). */

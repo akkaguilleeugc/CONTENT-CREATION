@@ -1,5 +1,5 @@
 // KROOPY dentro de KROO: inicias sesión con tu cuenta de KROOPY y KROO lee y edita tus datos (tareas, hábitos,
-// ideas, proyectos de contenido, calendario y objetivos) con la misma API y el mismo formato que usa KROOPY.
+// ideas, proyectos de contenido, calendario, objetivos y gym: entrenos, peso, agua y sueño) con la misma API y el mismo formato que usa KROOPY.
 // Los cambios viajan como en KROOPY: el último cambio gana y los borrados viajan como «lápidas».
 // La sesión y la copia local se guardan cifradas en este PC. La contraseña nunca se guarda.
 import { app, safeStorage } from 'electron';
@@ -12,7 +12,7 @@ export const KROOPY_SITE = (process.env.KROOPY_SITE || 'https://kroopy.es').repl
 const API = (process.env.KROOPY_API || `${KROOPY_SITE}/api`).replace(/\/+$/, '');
 
 /** Colecciones de KROOPY que KROO usa (el resto de tu cuenta no se toca). */
-const KEEP = ['tasks', 'habits', 'habitLogs', 'ideas', 'projects', 'events', 'goals', 'goalProgress', 'timeLogs', 'analytics'] as const;
+const KEEP = ['tasks', 'habits', 'habitLogs', 'ideas', 'projects', 'events', 'goals', 'goalProgress', 'timeLogs', 'analytics', 'workouts', 'bodyLogs'] as const;
 export type Coll = (typeof KEEP)[number];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -183,6 +183,7 @@ export function status() {
     error: lastError,
     pending: cache.outbox.length,
     site: KROOPY_SITE,
+    userId: cache.user?.id ?? '',
   };
 }
 
@@ -1066,6 +1067,86 @@ const projectView = (p: Rec) => ({
   tags: p.tags ?? [],
 });
 
+
+// ---------- gym: entrenos y cuerpo (el mismo formato que la página Gym de KROOPY) ----------
+
+const num = (v: unknown, min: number, max: number) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
+};
+function cleanWorkout(w: Rec, prev?: Rec): Rec {
+  if (!DAY.test(String(w.date))) throw new Error('El entreno necesita una fecha.');
+  const entries = (Array.isArray(w.entries) ? w.entries : []).slice(0, 40).map((e: Rec) => ({
+    exercise: clip(e.exercise, 80).trim() || 'Ejercicio',
+    ...(e.exerciseId ? { exerciseId: clip(e.exerciseId, 60) } : {}),
+    ...(e.note ? { note: clip(e.note, 300) } : {}),
+    sets: (Array.isArray(e.sets) ? e.sets : []).slice(0, 30).map((x: Rec) => ({
+      reps: Math.round(num(x.reps, 0, 500)),
+      kg: Math.round(num(x.kg, 0, 1000) * 4) / 4,
+      ...(x.secs ? { secs: Math.round(num(x.secs, 0, 36000)) } : {}),
+      ...(x.done === false ? { done: false } : {}),
+    })),
+  }));
+  const t = nowISO();
+  return {
+    ...(prev ?? {}),
+    id: String(w.id || prev?.id || randomUUID()),
+    createdAt: prev?.createdAt ?? w.createdAt ?? t,
+    updatedAt: t,
+    date: String(w.date),
+    ...(w.startedAt ? { startedAt: Math.round(Number(w.startedAt)) } : {}),
+    ...(w.endedAt ? { endedAt: Math.round(Number(w.endedAt)) } : {}),
+    entries,
+    note: clip(w.note, 1000),
+  };
+}
+/** Guarda (crea o reemplaza) una sesión de gym. */
+export function putWorkout(w: Rec): Rec {
+  const prev = w.id ? cache.data.workouts[String(w.id)] : undefined;
+  return put('workouts', cleanWorkout(w, prev));
+}
+export function removeWorkout(id: string): boolean {
+  if (!cache.data.workouts[id]) return false;
+  del('workouts', id);
+  return true;
+}
+const METRICS = ['weight', 'water', 'sleep'];
+/** Peso (kg), agua (ml) o sueño (horas) de un día: un registro por medida y día, como en KROOPY. */
+export function setBody(metric: string, value: number, date = dayStr()): Rec | true {
+  if (!METRICS.includes(metric)) throw new Error('Medida desconocida.');
+  if (!DAY.test(date)) throw new Error('Fecha no válida.');
+  const id = `${metric}-${date}`;
+  const prev = cache.data.bodyLogs[id];
+  if (!(value > 0)) {
+    if (prev) del('bodyLogs', id);
+    return true;
+  }
+  const v = metric === 'water' ? Math.round(Math.min(value, 20000)) : Math.round(Math.min(value, metric === 'sleep' ? 24 : 500) * 10) / 10;
+  const t = nowISO();
+  return put('bodyLogs', { ...(prev ?? {}), id, createdAt: prev?.createdAt ?? t, updatedAt: t, date, metric, value: v });
+}
+/** Sube los entrenos y medidas que había en este PC antes de conectar KROOPY (sin pisar nada que ya esté). */
+export function importGym(p: { workouts?: Rec[]; bodyLogs?: Rec[] }): { workouts: number; bodyLogs: number } {
+  let w = 0;
+  let b = 0;
+  for (const x of (p.workouts ?? []).slice(0, 5000)) {
+    if (!x?.id || cache.data.workouts[String(x.id)]) continue;
+    try {
+      put('workouts', cleanWorkout(x));
+      w++;
+    } catch {
+      /* uno roto no para el resto */
+    }
+  }
+  for (const x of (p.bodyLogs ?? []).slice(0, 5000)) {
+    const id = `${x?.metric}-${x?.date}`;
+    if (cache.data.bodyLogs[id] || !METRICS.includes(x?.metric) || !DAY.test(String(x?.date))) continue;
+    setBody(x.metric, Number(x.value), String(x.date));
+    b++;
+  }
+  return { workouts: w, bodyLogs: b };
+}
+
 /** Todo lo que la interfaz de KROO necesita para pintar tus datos de KROOPY. */
 export function snapshot() {
   load();
@@ -1109,6 +1190,14 @@ export function snapshot() {
       .sort((a, b) => String(b.publishedDate).localeCompare(String(a.publishedDate)))
       .slice(0, 2000)
       .map((r) => ({ id: r.id, title: String(r.title ?? ''), platformId: String(r.platformId ?? ''), format: r.format ?? '', category: r.category ?? '', publishedDate: String(r.publishedDate ?? ''), publishedTime: r.publishedTime as string | undefined, views: r.views || 0, likes: r.likes || 0, comments: r.comments || 0, shares: r.shares || 0, saves: r.saves || 0, reach: r.reach || 0, followersGained: r.followersGained || 0, source: String(r.source ?? 'manual'), projectId: r.projectId as string | undefined, url: r.url as string | undefined })),
+    /** Gym (último año y medio): las sesiones, peso/agua/sueño y los ajustes de la página Gym. */
+    workouts: all('workouts')
+      .filter((w) => !w.demo && String(w.date) >= dayStr(addDays(new Date(), -550)))
+      .map((w) => ({ id: w.id, date: String(w.date), startedAt: w.startedAt as number | undefined, endedAt: w.endedAt as number | undefined, createdAt: w.createdAt as string | undefined, updatedAt: w.updatedAt as string | undefined, note: String(w.note ?? ''), entries: (w.entries ?? []) as Rec[] })),
+    bodyLogs: all('bodyLogs')
+      .filter((l) => !l.demo && String(l.date) >= dayStr(addDays(new Date(), -550)))
+      .map((l) => ({ id: l.id, date: String(l.date), metric: l.metric as 'weight' | 'water' | 'sleep', value: Number(l.value) || 0 })),
+    gym: (cache.settings?.gym ?? null) as Rec | null,
     /** Minutos creando por día (últimas 3 semanas), para la revisión semanal. */
     minutesByDay: all('timeLogs')
       .filter((l) => l.date >= since21)

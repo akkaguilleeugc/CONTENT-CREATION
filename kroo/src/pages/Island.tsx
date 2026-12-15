@@ -1,13 +1,14 @@
 // La isla dinámica de KROO: una píldora negra arriba de la pantalla (o un notch pegado al borde) que cambia
 // de forma con muelles físicos según lo que pasa. Un clic: hablar. Doble clic: abrir la interfaz completa.
 // Clic derecho: menú. Y si entrenas tu voz, basta con decir «KROO».
-import { AlertTriangle, ArrowUpRight, BellRing, Check, CornerUpLeft, SendHorizontal, Timer, X } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, BellRing, Check, CornerUpLeft, Dumbbell, SendHorizontal, Timer, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { cancel, getAssistant, isRecording, listen, say, useAssistant, verifyWake, wakeHeard, wakeUtterance } from '../assistant';
 import { briefingText } from '../briefing';
 import { buildReview, reviewText } from '../review';
 import { Wordmark } from '../components/Brand';
 import { fmt, phaseLabel, useFocus } from '../focus';
+import { useRest } from '../rest';
 import { SPRINGS, SpringGroup, type SpringConfig } from '../island/spring';
 import { actions, getData, useData } from '../store';
 import { onLevel, pushLevel, stopSpeaking, wakeChime } from '../voice';
@@ -54,6 +55,7 @@ export default function Island() {
   const a = useAssistant();
   const data = useData();
   const f = useFocus();
+  const rs = useRest();
   const s = data.settings;
   const style = s.islandStyle === 'notch' ? 'notch' : 'island';
 
@@ -142,7 +144,7 @@ export default function Island() {
                   ? 'reply'
                   : hover
                     ? 'peek'
-                    : f.running
+                    : f.running || rs.running
                       ? 'activity'
                       : 'compact';
 
@@ -509,11 +511,22 @@ export default function Island() {
                 <Orb />
                 <Wordmark height={15} />
                 <span className="isle__fill" />
-                <span className="isle__hint">{f.running ? fmt(f.remaining) : wakeOn ? 'di «KROO»' : wakeState === 'paused' ? '«KROO» en pausa' : 'clic · hablar'}</span>
+                <span className="isle__hint">{rs.running ? `descanso ${fmt(rs.remaining)}` : f.running ? fmt(f.remaining) : wakeOn ? 'di «KROO»' : wakeState === 'paused' ? '«KROO» en pausa' : 'clic · hablar'}</span>
               </div>
             )}
 
-            {mode === 'activity' && (
+            {mode === 'activity' && rs.running && (
+              <div className="isle__row isle__row--rest">
+                <span className="isle-ring isle-ring--rest" style={{ '--p': rs.progress } as CSSProperties}>
+                  <Dumbbell size={12} />
+                </span>
+                <span className="isle__label">{rs.exercise ? `Descanso · ${rs.exercise}` : 'Descanso'}</span>
+                <span className="isle__fill" />
+                <span className="isle__time">{fmt(rs.remaining)}</span>
+              </div>
+            )}
+
+            {mode === 'activity' && !rs.running && (
               <div className="isle__row">
                 <span className="isle-ring" style={{ '--p': progress } as CSSProperties}>
                   <Timer size={12} />

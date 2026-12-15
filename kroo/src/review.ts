@@ -3,7 +3,8 @@
 import { gcalBetween } from './gcal';
 import { getKroopy, kroopyOn } from './kroopy';
 import { addDays, dayKey, getData } from './store';
-import { fmtBigKg, fmtSet, mondayOf, parseDay, records, volumeOf } from './workouts';
+import { doneSets, volumeOf } from './gym';
+import { allWorkouts, fmtBigKg, fmtSet, mondayOf, parseDay, records } from './workouts';
 
 export type Which = 'this' | 'last';
 
@@ -65,15 +66,15 @@ export function buildReview(which: Which, now = new Date()): Review {
   const d = getData();
   const snap = kroopyOn() ? getKroopy().snap : null;
 
-  // Entrenos (siempre en este PC).
-  const ws = d.workouts.filter((w) => within(w.day, start, end));
+  // Entrenos (en KROOPY si está conectado; si no, en este PC).
+  const ws = allWorkouts().filter((w) => within(w.date, start, end) && w.entries.some((e) => doneSets(e.sets).length));
   const workouts = {
-    days: ws.length,
+    days: new Set(ws.map((w) => w.date)).size,
     kg: Math.round(ws.reduce((a, w) => a + w.entries.reduce((b, e) => b + volumeOf(e.sets), 0), 0)),
-    sets: ws.reduce((a, w) => a + w.entries.reduce((b, e) => b + e.sets.length, 0), 0),
+    sets: ws.reduce((a, w) => a + w.entries.reduce((b, e) => b + doneSets(e.sets).length, 0), 0),
     records: records(start)
-      .filter((r) => r.day <= end)
-      .map((r) => ({ exercise: r.exercise, text: fmtSet(r.set) })),
+      .filter((r) => r.date <= end)
+      .map((r) => ({ exercise: r.name, text: fmtSet(r.set) })),
   };
 
   if (snap) {

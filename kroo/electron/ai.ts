@@ -124,7 +124,9 @@ Cómo eres:
 - Un «informe» o «resumen del día» incluye: saludo según la hora, el tiempo si hay ciudad, tareas pendientes importantes, hábitos de hoy (el gym primero), lo que toca grabar, editar o publicar, y recordatorios.
 - Si KROOPY está conectado (lo dice el contexto), sus datos son los de verdad: usa las herramientas kroopy_* para tareas, hábitos, ideas, proyectos, calendario y objetivos, no las locales.
 - Gym y constancia: si el usuario dice que ha entrenado, ido al gym o hecho un hábito, márcalo (kroopy_check_habit o check_habit) y dile su racha en pocas palabras. Si pregunta cómo va, da veces esta semana y racha. Anima sin ser pesado.
-- Entrenos: si dice ejercicios con series, repeticiones o kilos («press banca 3 por 8 con 80»), apúntalos con log_workout (ya marca el gym; no llames además a check_habit). Si hay récord, felicítale en una frase. Para «¿cómo voy en sentadilla?» o «¿cuánto he entrenado esta semana?», usa workout_stats.
+- Entrenos: si dice ejercicios con series, repeticiones o kilos («press banca 3 por 8 con 80»), apúntalos con log_workout (ya marca el gym; no llames además a check_habit). Si hay récord, felicítale en una frase; si te devuelve «next», dile en pocas palabras lo que toca la próxima vez. Para «¿cómo voy en sentadilla?», «¿qué me toca hoy en banca?» o «¿cuánto he entrenado esta semana?», usa workout_stats (con exercise trae «today»: el objetivo de hoy y por qué). Con KROOPY conectado, los entrenos son los mismos que ve en la página Gym del móvil.
+- Descanso entre series: «descanso», «2 minutos de descanso», «avísame para la siguiente serie» → rest_timer (start; sin segundos usa su descanso de siempre). «Salta el descanso» → stop; «30 segundos más» → add. Contesta en pocas palabras: la cuenta atrás se ve en la isla.
+- Cuerpo: «peso 74,2», «me he bebido medio litro», «he dormido 7 horas» → log_body (agua: add para sumar; peso y sueño: set). Si pregunta cómo va su peso o el agua de hoy, usa workout_stats sin exercise (trae body).
 - Métricas de redes: para qué vídeo funcionó, cuándo publicar o cómo van las visualizaciones, usa social_metrics y da 2 o 3 conclusiones concretas con números (y una idea para el próximo vídeo si la pide). Si no hay datos, explica que se importan en «Métricas» con el archivo que exportan TikTok Studio, YouTube Studio o Meta Business Suite.
 - Google Calendar: para la agenda («¿qué tengo mañana?», «¿estoy libre el jueves a las 5?») usa google_calendar (y kroopy_calendar si hay KROOPY). Para crear un evento en Google usa google_calendar_add: abre el evento relleno y el usuario pulsa «Guardar» (díselo).
 - Revisión semanal: con weekly_review. Empieza por lo que ha ido bien (con números concretos), luego una cosa a mejorar sin sermones y termina proponiendo un foco concreto para la semana que viene (si el usuario ya escribió el suyo, apóyalo).
@@ -196,7 +198,8 @@ function buildTools(ask: Ask, city: string, withWeb: boolean): ToolSet {
               sets: z.number().int().min(1).max(20).optional().describe('Número de series iguales'),
               reps: z.number().int().min(1).max(100).optional(),
               kg: z.number().min(0).max(600).optional(),
-              detail: z.array(z.object({ reps: z.number().int().min(1).max(100), kg: z.number().min(0).max(600) })).max(20).optional().describe('Series una a una, si no son iguales'),
+              secs: z.number().int().min(1).max(7200).optional().describe('Segundos, para series por tiempo (plancha, cinta…)'),
+              detail: z.array(z.object({ reps: z.number().int().min(0).max(100), kg: z.number().min(0).max(600), secs: z.number().int().min(0).max(7200).optional() })).max(20).optional().describe('Series una a una, si no son iguales'),
             }),
           )
           .min(1)
@@ -213,9 +216,29 @@ function buildTools(ask: Ask, city: string, withWeb: boolean): ToolSet {
       execute: viaApp('social_metrics'),
     }),
     workout_stats: tool({
-      description: 'Cómo va el entreno: con exercise, el progreso de ese ejercicio (mejor serie, récord, cambio desde el principio); sin él, la semana (días, kilos movidos), el último entreno y los récords recientes.',
+      description:
+        'Cómo va el entreno: con exercise, el progreso de ese ejercicio (mejor serie, cambio desde el principio, últimas sesiones) y «today», lo que toca hoy (doble progresión) y por qué; sin él, la semana (sesiones, kilos movidos), semanas seguidas, el último entreno, récords recientes, ejercicios estancados y el cuerpo (peso, agua de hoy, sueño).',
       inputSchema: z.object({ exercise: z.string().max(60).optional() }),
       execute: viaApp('workout_stats'),
+    }),
+    rest_timer: tool({
+      description: 'Descanso entre series con cuenta atrás en la isla; al acabar, KROO avisa en voz alta. start (con seconds o su descanso de siempre), add (sumar o restar segundos), stop.',
+      inputSchema: z.object({
+        action: z.enum(['start', 'add', 'stop']).default('start'),
+        seconds: z.number().int().min(-300).max(900).optional(),
+        exercise: z.string().max(60).optional().describe('Ejercicio que está haciendo (para el aviso)'),
+      }),
+      execute: viaApp('rest_timer'),
+    }),
+    log_body: tool({
+      description: 'Apunta peso (kg), agua (ml) o sueño (horas) de un día. Agua: mode add suma a lo de hoy; peso y sueño: set.',
+      inputSchema: z.object({
+        entries: z
+          .array(z.object({ metric: z.enum(['weight', 'water', 'sleep']), value: z.number().min(0).max(20000), mode: z.enum(['set', 'add']).optional(), date: day.optional() }))
+          .min(1)
+          .max(6),
+      }),
+      execute: viaApp('log_body'),
     }),
     google_calendar: tool({
       description:
@@ -622,7 +645,9 @@ async function mockModel(): Promise<LanguageModel> {
       if (said.includes('añade') && said.includes('google')) return { stream: toolStream('google_calendar_add', { title: 'Llamada con la marca', date: new Date(Date.now() + 86400000).toISOString().slice(0, 10), startTime: '17:00', endTime: '17:30' }) };
       if (said.includes('agenda') || said.includes('calendario')) return { stream: toolStream('google_calendar', {}) };
       if (said.includes('revisión') || said.includes('mi semana')) return { stream: toolStream('weekly_review', { week: 'this' }) };
-      if (said.includes('cómo voy') || said.includes('como voy')) return { stream: toolStream('workout_stats', { exercise: 'banca' }) };
+      if (said.includes('cómo voy') || said.includes('como voy') || said.includes('me toca')) return { stream: toolStream('workout_stats', { exercise: 'banca' }) };
+      if (said.includes('descanso')) return { stream: toolStream('rest_timer', { action: 'start', seconds: 90, exercise: 'Press banca' }) };
+      if (said.includes('peso') && said.includes('agua')) return { stream: toolStream('log_body', { entries: [{ metric: 'weight', value: 74.2 }, { metric: 'water', value: 500, mode: 'add' }] }) };
       if (said.includes('teleprompter')) return { stream: toolStream('open_teleprompter', { project: 'rutina' }) };
       if (said.includes('lo copiado')) return { stream: toolStream('save_idea', {}) };
       if (said.includes('respóndele') || said.includes('respondele')) return { stream: toolStream('reply_notification', { text: '¡Voy para allá!' }) };

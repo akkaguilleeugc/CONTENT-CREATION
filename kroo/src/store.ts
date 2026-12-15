@@ -1,5 +1,6 @@
 // Estado de KROO: todo se guarda en este equipo (localStorage de la app). Solo lo que hablas con KROO viaja a OpenAI.
 import { useSyncExternalStore } from 'react';
+import { findCatalog, type BodyLog, type Workout } from './gym';
 
 export type Priority = 'alta' | 'media' | 'baja';
 
@@ -35,24 +36,9 @@ export interface FocusSession {
   at: number;
 }
 
-/** Una serie: repeticiones × kilos (kg = 0 para ejercicios con tu peso, como dominadas). */
-export interface WorkoutSet {
-  reps: number;
-  kg: number;
-}
-
-export interface WorkoutEntry {
-  exercise: string;
-  sets: WorkoutSet[];
-}
-
-/** Un día de entreno (uno por día: lo que apuntes el mismo día se suma). */
-export interface Workout {
-  id: string;
-  day: string; // AAAA-MM-DD
-  at: number;
-  entries: WorkoutEntry[];
-}
+/* Entrenos y cuerpo: el mismo formato que la página Gym de KROOPY (ver gym.ts). Sin KROOPY se guardan aquí;
+   con KROOPY conectado viven en tu cuenta y se sincronizan con el móvil. */
+export type { BodyLog, Workout, WorkoutEntry, WorkoutSet } from './gym';
 
 /** Tu reflexión de una semana (clave: el lunes, AAAA-MM-DD). */
 export interface WeekNote {
@@ -117,6 +103,12 @@ export interface Settings {
   focusActivity: 'off' | 'planning' | 'scripting' | 'recording' | 'editing' | 'publishing' | 'admin' | 'learning';
   /** Proyecto de KROOPY al que se suma el tiempo ('' = ninguno). */
   focusProject: string;
+  /** Descanso entre series en segundos (0 = el de KROOPY, o 2 min). */
+  restSec: number;
+  /** Al acabar el descanso, KROO lo dice en voz alta (si no, solo un aviso). */
+  restVoice: boolean;
+  /** Empezar el descanso solo al guardar una serie en Entrenos. */
+  restAuto: boolean;
 }
 
 export interface Data {
@@ -126,6 +118,10 @@ export interface Data {
   notes: Note[];
   sessions: FocusSession[];
   workouts: Workout[];
+  /** Peso, agua y sueño (sin KROOPY conectado). */
+  bodyLogs: BodyLog[];
+  /** Cuenta de KROOPY a la que ya se subieron los entrenos de este PC. */
+  gymUploadedTo?: string;
   reviews: Record<string, WeekNote>;
   /** Métricas importadas cuando no hay KROOPY conectado (con KROOPY van a sus «Analíticas»). */
   metrics: KroopyMetric[];
@@ -162,10 +158,33 @@ export const defaultSettings: Settings = {
   wakePausedUntil: 0,
   focusActivity: 'editing',
   focusProject: '',
+  restSec: 0,
+  restVoice: true,
+  restAuto: true,
 };
 
 function fresh(): Data {
-  return { version: 1, tasks: [], habits: [], notes: [], sessions: [], workouts: [], reviews: {}, metrics: [], chat: [], memories: [], settings: { ...defaultSettings }, onboarded: false };
+  return { version: 1, tasks: [], habits: [], notes: [], sessions: [], workouts: [], bodyLogs: [], reviews: {}, metrics: [], chat: [], memories: [], settings: { ...defaultSettings }, onboarded: false };
+}
+
+/** Entrenos de KROO 1.4 o anterior ({ day, at }) al formato de KROOPY ({ date, startedAt, endedAt }). */
+function upgradeWorkout(w: Workout & { day?: string; at?: number }): Workout {
+  if (w.date) return w;
+  const at = w.at ?? Date.now();
+  const iso = new Date(at).toISOString();
+  return {
+    id: w.id,
+    createdAt: iso,
+    updatedAt: iso,
+    date: w.day ?? `${new Date(at).getFullYear()}-${String(new Date(at).getMonth() + 1).padStart(2, '0')}-${String(new Date(at).getDate()).padStart(2, '0')}`,
+    startedAt: at,
+    endedAt: at,
+    note: '',
+    entries: (w.entries ?? []).map((e) => {
+      const c = findCatalog(e.exercise);
+      return { exercise: e.exercise, ...(c ? { exerciseId: c.id } : {}), sets: (e.sets ?? []).map((x) => ({ reps: x.reps, kg: x.kg })) };
+    }),
+  };
 }
 
 function normalize(raw: unknown): Data {
@@ -178,7 +197,9 @@ function normalize(raw: unknown): Data {
     habits: Array.isArray(r.habits) ? r.habits : [],
     notes: Array.isArray(r.notes) ? r.notes : [],
     sessions: Array.isArray(r.sessions) ? r.sessions : [],
-    workouts: Array.isArray(r.workouts) ? r.workouts : [],
+    workouts: Array.isArray(r.workouts) ? r.workouts.map(upgradeWorkout) : [],
+    bodyLogs: Array.isArray(r.bodyLogs) ? r.bodyLogs : [],
+    gymUploadedTo: typeof r.gymUploadedTo === 'string' ? r.gymUploadedTo : undefined,
     reviews: r.reviews && typeof r.reviews === 'object' && !Array.isArray(r.reviews) ? r.reviews : {},
     metrics: Array.isArray(r.metrics) ? r.metrics : [],
     chat: Array.isArray(r.chat) ? r.chat.slice(-120) : [],

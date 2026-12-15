@@ -762,7 +762,6 @@ html.is-prompter body::after {
   display: flex;
   flex-direction: column;
   font-weight: 600;
-  text-transform: capitalize;
   padding-top: 5px;
 }
 .wk-hist__day small {

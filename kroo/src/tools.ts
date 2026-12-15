@@ -5,7 +5,8 @@ import { getKroopy, kroopyOn } from './kroopy';
 import { actions, dayKey, getData, streak, type Priority, type Task } from './store';
 import { metricsForAI } from './metrics';
 import { reviewForAI } from './review';
-import { entriesFromArgs, logWorkout, stats as workoutStats } from './workouts';
+import { rest } from './rest';
+import { addWater, bodyToday, entriesFromArgs, fmtL, gymInCloud, gymSettings, logWorkout, setBody, stats as workoutStats } from './workouts';
 
 const norm = (s: string) =>
   s
@@ -84,7 +85,26 @@ export async function runTool(name: string, a: Args): Promise<unknown> {
       const r = await logWorkout(entriesFromArgs(a), { day: a.day, markGym: a.markGym !== false });
       if (!r.ok) return r;
       const s = workoutStats();
-      return { ...r, thisWeek: s.ok ? s.thisWeek : undefined };
+      return { ...r, thisWeek: 'thisWeek' in s ? s.thisWeek : undefined };
+    }
+    case 'rest_timer': {
+      const act = a.action ?? 'start';
+      if (act === 'stop') rest.stop();
+      else if (act === 'add') rest.add(Number(a.seconds) || 30);
+      else rest.start(Number(a.seconds) > 0 ? Number(a.seconds) : gymSettings().restSec, String(a.exercise ?? ''));
+      const r = rest.get();
+      return { ok: true, running: !!r.endAt, seconds: r.endAt ? Math.round(rest.remaining() / 1000) : 0 };
+    }
+    case 'log_body': {
+      const saved: string[] = [];
+      for (const e of (a.entries ?? []) as { metric: 'weight' | 'water' | 'sleep'; value: number; mode?: 'set' | 'add'; date?: string }[]) {
+        const date = e.date && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.date <= today ? e.date : today;
+        const ok = e.metric === 'water' && e.mode !== 'set' ? await addWater(e.value, date) : await setBody(e.metric, e.value, date);
+        if (!ok) return { ok: false, error: 'No se pudo guardar en KROOPY.', saved };
+        const v = bodyToday(e.metric, date);
+        saved.push(e.metric === 'weight' ? `peso ${v} kg` : e.metric === 'water' ? `agua ${fmtL(v)} (meta ${fmtL(gymSettings().waterGoal)})` : `sueño ${v} h`);
+      }
+      return { ok: true, saved, where: gymInCloud() ? 'KROOPY (también en el móvil)' : 'este PC' };
     }
     case 'weekly_review':
       return reviewForAI(a.week === 'last' ? 'last' : 'this');

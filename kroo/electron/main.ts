@@ -956,6 +956,17 @@ function kroopyOp(op: string, a: Record<string, any>): { ok: boolean; error?: st
       case 'time.log':
         r = kroopy.logTime(a as { minutes: number });
         break;
+      case 'workout.put':
+        r = kroopy.putWorkout(a.workout ?? {});
+        break;
+      case 'workout.remove':
+        r = kroopy.removeWorkout(String(a.id));
+        break;
+      case 'body.set':
+        r = kroopy.setBody(String(a.metric), Number(a.value), String(a.date ?? kroopy.dayStr()));
+        break;
+      case 'gym.import':
+        return { ok: true, result: kroopy.importGym({ workouts: a.workouts, bodyLogs: a.bodyLogs }) };
       default:
         return { ok: false, error: `Operación desconocida: ${op}` };
     }

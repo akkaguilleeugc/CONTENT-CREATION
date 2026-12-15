@@ -27,6 +27,7 @@ import Workouts from './pages/Workouts';
 import Metrics from './pages/Metrics';
 import { buildReview, reviewText } from './review';
 import { actions, useData } from './store';
+import { uploadLocalGym } from './workouts';
 
 export type Page = 'kroo' | 'home' | 'review' | 'pc' | 'tasks' | 'habits' | 'workouts' | 'content' | 'metrics' | 'focus' | 'notes' | 'settings';
 
@@ -105,6 +106,11 @@ function useUnfold() {
 function MainApp() {
   const data = useData();
   const kp = useKroopy();
+  // Al conectar KROOPY, los entrenos y medidas que había en este PC se suben una vez a tu cuenta.
+  const kpOn = !!kp.status?.connected && !!kp.snap;
+  useEffect(() => {
+    if (kpOn) void uploadLocalGym();
+  }, [kpOn]);
   const focus = useFocus();
   const a = useAssistant();
   const [page, setPageRaw] = useState<Page>('kroo');

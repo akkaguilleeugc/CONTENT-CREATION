@@ -469,6 +469,17 @@ html.is-island body::after {
 .isle-ring svg {
   position: relative;
 }
+/* Descanso entre series: el aro se vacía en azul KROOPY y la etiqueta no se sale de la isla. */
+.isle-ring--rest {
+  color: #8aa4ff;
+  background: conic-gradient(#2f5bff calc(var(--p) * 360deg), rgba(255, 255, 255, 0.14) 0);
+}
+.isle__row--rest .isle__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* ---------- insignias ---------- */
 .isle-badge {
