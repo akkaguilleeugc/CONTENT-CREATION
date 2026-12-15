@@ -97,6 +97,10 @@ export interface Settings {
   wakeChime: boolean;
   /** Tras una respuesta por voz, seguir escuchando unos segundos: solo si KROO pregunta algo, siempre, o nunca. */
   followUp: 'question' | 'always' | 'off';
+  /** Durante el enfoque, avisar si tienes delante una app o web de la lista. */
+  focusGuard: boolean;
+  distractions: string;
+  distractionsExcept: string;
   /** Dónde se comprueba que de verdad dijiste «KROO»: en este PC (gratis, sin internet) o con OpenAI. */
   wakeVerify: 'local' | 'openai';
   /** «KROO» en pausa hasta esta hora (ms); 0 = sin pausa. */
@@ -157,6 +161,9 @@ export const defaultSettings: Settings = {
   wakeSensitivity: 'normal',
   wakeChime: true,
   followUp: 'question',
+  focusGuard: true,
+  distractions: 'YouTube, Instagram, TikTok, Twitter, / X, Facebook, Netflix, Twitch, Reddit, Prime Video, Disney+, Steam',
+  distractionsExcept: 'Studio, Creator, Business Suite, Analytics',
   wakeVerify: 'local',
   wakePausedUntil: 0,
   focusActivity: 'editing',

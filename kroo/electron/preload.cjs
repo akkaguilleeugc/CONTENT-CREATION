@@ -46,6 +46,16 @@ contextBridge.exposeInMainWorld('kroo', {
   openApp: (name) => ipcRenderer.invoke('kroo:open-app', name),
   reminders: () => ipcRenderer.invoke('kroo:reminders'),
   cancelReminder: (id) => ipcRenderer.invoke('kroo:reminders:cancel', id),
+  addReminder: (text, at) => ipcRenderer.invoke('kroo:reminders:add', text, at),
+  /** Enfoque: la ventana de delante (solo mientras lo pides). */
+  fg: {
+    watch: (on) => ipcRenderer.send('kroo:fg:watch', !!on),
+    onChange: (cb) => {
+      const h = (_e, fg) => cb(fg);
+      ipcRenderer.on('kroo:fg', h);
+      return () => ipcRenderer.removeListener('kroo:fg', h);
+    },
+  },
   onReminder: (cb) => on('kroo:reminder', cb),
 
   mainSettings: () => ipcRenderer.invoke('kroo:main-settings'),

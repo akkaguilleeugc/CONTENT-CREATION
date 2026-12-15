@@ -3,11 +3,12 @@
 // Clic derecho: menú. Y si entrenas tu voz, basta con decir «KROO».
 import { AlertTriangle, ArrowUpRight, BellRing, Check, Clapperboard, CornerUpLeft, Dumbbell, SendHorizontal, Square, Timer, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { cancel, getAssistant, isRecording, listen, say, useAssistant, verifyWake, wakeHeard, wakeUtterance } from '../assistant';
+import { ask, cancel, getAssistant, isRecording, listen, say, useAssistant, verifyWake, wakeHeard, wakeUtterance } from '../assistant';
 import { briefingText } from '../briefing';
 import { buildReview, reviewText } from '../review';
 import { Wordmark } from '../components/Brand';
 import { fmt, phaseLabel, useFocus } from '../focus';
+import { emptyTally, GRACE_MS, matchDistraction, REPEAT_MS, SNOOZE_MS, tallyText, type GuardTally } from '../focusGuard';
 import { useRest } from '../rest';
 import { clock, recording, useRecording } from '../recording';
 import { useMusic, useMusicVisible } from '../music';
@@ -156,8 +157,22 @@ export default function Island() {
     if (heldNotifs.current.length) {
       const held = heldNotifs.current;
       heldNotifs.current = [];
-      const apps = [...new Set(held.map((n) => n.app))];
-      pushAlert({ kind: 'nudge', kicker: rec.ended && Date.now() - rec.ended.id < 5000 ? 'Mientras grababas' : 'Mientras te concentrabas', text: `Te ${held.length === 1 ? 'llegó 1 notificación' : `llegaron ${held.length} notificaciones`} de ${listEs(apps.slice(0, 3))}${apps.length > 3 ? ' y más' : ''}.` });
+      // Cuántas de cada app, las que más primero: «WhatsApp (4), Gmail (2) y Slack».
+      const counts = new Map<string, number>();
+      for (const n of held) counts.set(n.app, (counts.get(n.app) ?? 0) + 1);
+      const top = [...counts.entries()].sort((x, y) => y[1] - x[1]);
+      const parts = top.slice(0, 3).map(([app, n]) => (n > 1 ? `${app} (${n})` : app));
+      const whileRec = !!rec.ended && Date.now() - rec.ended.id < 5000;
+      pushAlert({
+        kind: 'nudge',
+        kicker: whileRec ? 'Mientras grababas' : 'Mientras te concentrabas',
+        text: `Te ${held.length === 1 ? 'llegó 1 notificación' : `llegaron ${held.length} notificaciones`}: ${listEs(parts)}${top.length > 3 ? ' y más' : ''}.`,
+        key: 'held-notifs',
+        action:
+          held.length > 1
+            ? { label: 'Resúmemelas', run: () => void ask(`Resúmeme en dos o tres frases las ${held.length} notificaciones que me han llegado ${whileRec ? 'mientras grababa' : 'mientras me concentraba'}: lo importante primero y si algo necesita respuesta.`) }
+            : undefined,
+      });
     }
     // Los avisos guardados salen ahora (sin voz: ya pasó su momento). De los vídeos exportados, solo el último.
     const lastExport = nudges.filter((n) => n.key?.startsWith('export-')).pop();
@@ -173,6 +188,71 @@ export default function Island() {
       return keep;
     });
   }, [rec.on]);
+
+  // ---------- enfoque: «¿vuelves a lo tuyo?» ----------
+  // Solo en la fase de enfoque (no en descansos ni grabando) y si está activado en Enfoque.
+  const guardOn = f.running && f.phase === 'focus' && s.focusGuard !== false && !rec.on;
+  const fRef = useRef(f);
+  fRef.current = f;
+  const tally = useRef<GuardTally>(emptyTally());
+  const guard = useRef({ name: null as string | null, since: 0, nudged: {} as Record<string, number>, snoozeUntil: 0, timer: 0 });
+  useEffect(() => {
+    window.kroo?.fg?.watch(guardOn);
+    if (!guardOn) return;
+    const g = guard.current;
+    const close = () => {
+      window.clearTimeout(g.timer);
+      if (g.name) {
+        const ms = Date.now() - g.since;
+        if (ms >= GRACE_MS) {
+          tally.current.ms += ms;
+          tally.current.by[g.name] = (tally.current.by[g.name] ?? 0) + ms;
+        }
+      }
+      g.name = null;
+    };
+    const off = window.kroo?.fg?.onChange((fg) => {
+      const name = matchDistraction(fg);
+      if (name === g.name) return;
+      close();
+      // Has vuelto a lo tuyo: el aviso sobra.
+      if (!name) return setAlerts((q) => q.filter((x) => x.key !== 'distract'));
+      g.name = name;
+      g.since = Date.now();
+      g.timer = window.setTimeout(() => {
+        if (g.name !== name || Date.now() < g.snoozeUntil || Date.now() - (g.nudged[name] ?? 0) < REPEAT_MS) return;
+        g.nudged[name] = Date.now();
+        tally.current.count++;
+        const left = Math.max(1, Math.round(fRef.current.remaining / 60_000));
+        pushAlert({
+          kind: 'nudge',
+          kicker: `Enfoque · quedan ${left} min`,
+          text: `Estás en ${name}. ¿Vuelves a lo tuyo?`,
+          key: 'distract',
+          action: { label: '5 min', run: () => (g.snoozeUntil = Date.now() + SNOOZE_MS) },
+        });
+      }, GRACE_MS);
+    });
+    return () => {
+      off?.();
+      close();
+      window.kroo?.fg?.watch(false);
+    };
+  }, [guardOn]);
+  // Al pasar del enfoque al descanso: cómo ha ido (solo si hubo avisos). Al reiniciar, se olvida.
+  const prevPhase = useRef(f.phase);
+  useEffect(() => {
+    const was = prevPhase.current;
+    prevPhase.current = f.phase;
+    if (was === 'focus' && f.phase !== 'focus') {
+      const t = tally.current;
+      tally.current = emptyTally();
+      guard.current.nudged = {};
+      guard.current.snoozeUntil = 0;
+      if (t.count) pushAlert({ kind: 'nudge', kicker: 'Sesión de enfoque', text: `${tallyText(t)}. La próxima, a por cero.`, key: 'distract-sum' });
+    }
+    if (!f.running && f.remaining === f.total && f.phase === 'focus') tally.current = emptyTally();
+  }, [f.phase, f.running, f.remaining === f.total]);
 
   // ---------- qué mostrar ----------
   const lyricPill = music.prefs.lyricsIsland && music.lyrics.status === 'synced' && music.np?.status === 'playing';

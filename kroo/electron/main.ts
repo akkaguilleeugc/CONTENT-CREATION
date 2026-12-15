@@ -17,7 +17,8 @@ import * as notifs from './notifications';
 import * as media from './media';
 import { findLyrics, type TrackQuery } from './lyrics';
 import * as pc from './pc';
-import { cancelReminder, initReminders, listReminders } from './reminders';
+import { addReminder, cancelReminder, initReminders, listReminders } from './reminders';
+import { initForeground, setForegroundWatch } from './foreground';
 import { openApp, openWebsite, systemStatus } from './system';
 
 const APP_ID = 'com.kroo.desktop';
@@ -793,7 +794,18 @@ function registerIpc() {
   });
   ipcMain.handle('kroo:open-url', (_e, url: string) => openWebsite({ url }));
   ipcMain.handle('kroo:open-app', (_e, name: string) => openApp({ name }));
+  // Enfoque: mirar la ventana de delante solo mientras dura la sesión (lo pide la isla).
+  ipcMain.on('kroo:fg:watch', (_e, on: unknown) => setForegroundWatch(on === true));
   ipcMain.handle('kroo:reminders', () => listReminders());
+  // Avisos que pone la interfaz (p. ej. al empezar cada bloque de «Organízame el día»).
+  ipcMain.handle('kroo:reminders:add', (_e, text: unknown, at: unknown) => {
+    const t = String(text ?? '').trim().slice(0, 200);
+    const when = Number(at);
+    if (!t || !Number.isFinite(when)) return { ok: false, error: 'Falta el texto o la hora.' };
+    if (when < Date.now() - 60_000 || when > Date.now() + 60 * 86_400_000) return { ok: false, error: 'Esa hora no vale.' };
+    const r = addReminder(t, when);
+    return { ok: true, id: r.id };
+  });
   ipcMain.handle('kroo:reminders:cancel', (_e, id: string) => !!cancelReminder(id));
 
   // KROOPY: sesión, sincronización, datos y cambios.
@@ -1109,6 +1121,7 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
     notifs.setNotificationsEnabled(settings.perms.notifications);
+    initForeground((fg) => broadcast('kroo:fg', fg));
     media.initMedia({
       onChange: (np) => broadcast('kroo:music:state', np),
       onStatus: () => broadcast('kroo:music:status', media.mediaStatus()),
@@ -1147,6 +1160,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.on('before-quit', () => {
+    setForegroundWatch(false);
     quitting = true;
     kroopy.flush();
     notifs.stopNotifications();

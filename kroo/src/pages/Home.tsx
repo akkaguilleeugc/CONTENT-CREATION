@@ -12,6 +12,7 @@ import { KTaskRow, sortTasks } from './KTasks';
 import { Icon } from '../components/Icon';
 import { Mascot, type MascotState } from '../components/Mascot';
 import { NowPlayingCard } from '../components/NowPlaying';
+import { DayPlanCard } from '../components/DayPlan';
 import { TaskRow } from './Tasks';
 import { fmt, focus as timer, phaseLabel, useFocus } from '../focus';
 import { react, useMood } from '../mood';
@@ -125,6 +126,7 @@ function KroopyHome({ go, snap }: { go: (p: Page) => void; snap: KroopySnapshot 
         </button>
       </section>
 
+      <DayPlanCard />
       <NowPlayingCard />
 
       {gym ? (
@@ -331,6 +333,7 @@ function LocalHome({ go }: { go: (p: Page) => void }) {
         </button>
       </section>
 
+      <DayPlanCard />
       <NowPlayingCard />
 
       <section className="card kp-connect">

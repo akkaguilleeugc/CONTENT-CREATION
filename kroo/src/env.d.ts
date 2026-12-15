@@ -336,6 +336,11 @@ interface KrooBridge {
   openApp(name: string): Promise<{ ok: boolean; error?: string }>;
   reminders(): Promise<KrooReminder[]>;
   cancelReminder(id: string): Promise<boolean>;
+  addReminder(text: string, at: number): Promise<{ ok: boolean; id?: string; error?: string }>;
+  fg: {
+    watch(on: boolean): void;
+    onChange(cb: (fg: { app: string; title: string } | null) => void): () => void;
+  };
   onReminder(cb: (r: KrooReminder) => void): () => void;
   mainSettings(): Promise<KrooMainSettings>;
   onMainSettings(cb: (s: KrooMainSettings) => void): () => void;

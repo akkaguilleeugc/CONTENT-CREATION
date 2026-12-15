@@ -10,6 +10,7 @@ import { addWater, bodyToday, entriesFromArgs, fmtL, gymInCloud, gymSettings, lo
 import { planPublications } from './content';
 import { recording } from './recording';
 import { nowPlayingForAI } from './music';
+import { applyPlan, getDayPlan, makePlan, planForAI } from './dayplan';
 import { findExport, makeCaption, makeSubtitles, matchProject } from './studio';
 
 const norm = (s: string) =>
@@ -134,6 +135,17 @@ export async function runTool(name: string, a: Args): Promise<unknown> {
       } catch (e) {
         return { ok: false, video: f.name, error: (e as Error).message };
       }
+    }
+    case 'plan_day': {
+      if (a.apply) {
+        if (!getDayPlan().plan || getDayPlan().plan?.date !== today) makePlan();
+        const r = await applyPlan({ reminders: true, kroopy: !!a.kroopy });
+        return { ok: r.errors.length === 0 || r.reminders + r.events > 0, reminders: r.reminders, kroopyEvents: r.events, errors: r.errors.slice(0, 3) };
+      }
+      const cur = getDayPlan().plan;
+      // Un plan de hace menos de 20 minutos sirve; si no, se rehace con la hora de ahora.
+      const plan = !a.redo && cur && cur.date === today && Date.now() - cur.at < 20 * 60_000 ? cur : makePlan();
+      return planForAI(plan);
     }
     case 'now_playing':
       return nowPlayingForAI();

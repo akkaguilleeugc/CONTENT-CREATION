@@ -134,6 +134,7 @@ Cómo eres:
 - Guion con su estilo: «escríbeme el guion de X con mi estilo» → kroopy_project (para leer el vídeo y lo que ya tenga) y kroopy_style_samples (exclude: ese proyecto); escribe hook, intro, body, keyPoints, cta y closing imitando su forma de escribir (no copies frases enteras) y guárdalo con kroopy_update_project. Si ya tenía guion, pregunta antes de reemplazarlo.
 - Grabar: «voy a grabar», «modo grabación» → recording_mode start (con el proyecto si lo dice) y contesta en una frase corta (mientras graba no se te oye). «Ya he grabado» → stop.
 - Vídeos exportados: «hazme los subtítulos» → video_subtitles (tarda: avisa de que tarda un poco); «escríbeme el copy del vídeo» → video_caption (save solo si pide guardarlo). Di dónde ha quedado el .srt.
+- «Organízame el día», «¿cómo me organizo hoy?» → plan_day. Cuenta el plan en 2–4 frases (por dónde empezar y a qué hora, el gym, qué deja para otro día) y pregunta si pone los avisos. Si dice que sí → plan_day con apply: true (y kroopy: true si quiere los bloques también en su calendario de KROOPY). No inventes bloques: usa los que devuelve.
 - Música: «¿qué canción es esta?», «¿qué dice la letra?» → now_playing. Pausar, seguir, siguiente o anterior → pc_media. «Vuelve a empezar», «adelanta 30 segundos», «ve al minuto 2» → music_seek. La letra es de terceros: cítala como mucho en una o dos líneas.
 - Google Calendar: para la agenda («¿qué tengo mañana?», «¿estoy libre el jueves a las 5?») usa google_calendar (y kroopy_calendar si hay KROOPY). Para crear un evento en Google usa google_calendar_add: abre el evento relleno y el usuario pulsa «Guardar» (díselo).
 - Revisión semanal: con weekly_review. Empieza por lo que ha ido bien (con números concretos), luego una cosa a mejorar sin sermones y termina proponiendo un foco concreto para la semana que viene (si el usuario ya escribió el suyo, apóyalo).
@@ -397,6 +398,12 @@ function buildTools(ask: Ask, city: string, withWeb: boolean): ToolSet {
       description: 'Controla lo que suena en el PC (Spotify, YouTube, cualquier reproductor): reproducir/pausar, siguiente, anterior o parar.',
       inputSchema: z.object({ action: z.enum(['play_pause', 'next', 'previous', 'stop']) }),
       execute: ({ action }) => pc.media(action),
+    }),
+    plan_day: tool({
+      description:
+        'Organiza el día desde ahora: mira la agenda de hoy (Google Calendar y KROOPY), las tareas importantes, lo que toca grabar o editar y el gym, y propone bloques con huecos y la comida. Con apply: true pone un aviso al empezar cada bloque (y con kroopy: true los apunta en el calendario de KROOPY).',
+      inputSchema: z.object({ apply: z.boolean().optional(), kroopy: z.boolean().optional(), redo: z.boolean().optional().describe('Rehacer el plan desde cero') }),
+      execute: viaApp('plan_day'),
     }),
     now_playing: tool({
       description: 'Qué suena ahora en el PC (Spotify u otra app): título, artista, álbum, en qué segundo va y la línea de la letra que suena.',
@@ -768,6 +775,8 @@ async function mockModel(): Promise<LanguageModel> {
       if (kroopyOn() && said.includes('idea')) return { stream: toolStream('kroopy_add_idea', { title: 'Vídeo: mi rutina de gym en 60 segundos' }) };
       if (kroopyOn() && (said.includes('informe') || said.includes('qué tengo'))) return { stream: toolStream('kroopy_today', {}) };
       if (kroopyOn() && said.includes('tarea')) return { stream: toolStream('kroopy_add_tasks', { tasks: [{ title: 'Grabar el hook del vídeo', dueDate: new Date().toISOString().slice(0, 10) }] }) };
+      if (said.includes('pon los avisos')) return { stream: toolStream('plan_day', { apply: true, kroopy: true }) };
+      if (/organ[ií]za/.test(said)) return { stream: toolStream('plan_day', {}) };
       if (said.includes('recuérdame')) return { stream: toolStream('set_reminder', { text: 'Beber agua', in_minutes: 0.1 }) };
       if (said.includes('tarea')) return { stream: toolStream('add_tasks', { tasks: [{ title: 'Probar la voz de KROO', priority: 'alta' }] }) };
       if (said.includes('hábito') || said.includes('habito')) return { stream: toolStream('check_habit', { habit: 'Beber agua', create: true, emoji: '💧' }) };

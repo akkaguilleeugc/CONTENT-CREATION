@@ -3,6 +3,7 @@ import { Icon } from '../components/Icon';
 import { Mascot } from '../components/Mascot';
 import { ACTIVITY_ES, fmt, focus, phaseLabel, useFocus, type Phase } from '../focus';
 import { kroopyOn, useKroopy } from '../kroopy';
+import { DEFAULT_DISTRACTIONS, DEFAULT_EXCEPT } from '../focusGuard';
 import { actions, addDays, dayKey, useData, type Settings } from '../store';
 
 /** Al terminar, la sesión suma tiempo a «minutos creando» de KROOPY (y al proyecto que elijas). */
@@ -44,6 +45,36 @@ function FocusKroopy() {
         </label>
       </div>
       <p className="muted small">Cada sesión terminada (o cortada a partir de 5 min con «Saltar») se apunta sola.</p>
+    </div>
+  );
+}
+
+/** «Avisarme si me distraigo»: la lista de apps y webs que te sacan del enfoque (y las de trabajo que no cuentan). */
+function FocusGuardBox() {
+  const s = useData().settings;
+  const on = s.focusGuard !== false;
+  return (
+    <div className="focus-kp fg-box">
+      <label className="fg-box__toggle">
+        <input type="checkbox" checked={on} onChange={(e) => actions.setSettings({ focusGuard: e.target.checked })} />
+        <span>
+          <b>Avisarme si me distraigo</b>
+          <small className="muted">Si en plena sesión pasas más de 20 s en una de estas, la isla te pregunta si vuelves a lo tuyo.</small>
+        </span>
+      </label>
+      {on && (
+        <>
+          <label className="field">
+            <span>Me distraen</span>
+            <input value={s.distractions ?? DEFAULT_DISTRACTIONS} onChange={(e) => actions.setSettings({ distractions: e.target.value })} placeholder={DEFAULT_DISTRACTIONS} spellCheck={false} />
+          </label>
+          <label className="field">
+            <span>No cuentan (son trabajo)</span>
+            <input value={s.distractionsExcept ?? DEFAULT_EXCEPT} onChange={(e) => actions.setSettings({ distractionsExcept: e.target.value })} placeholder={DEFAULT_EXCEPT} spellCheck={false} />
+          </label>
+          <p className="muted small">Separadas por comas; vale el nombre de la app o una palabra del título de la ventana. KROO solo mira qué ventana tienes delante durante el enfoque, en Windows: no lo guarda ni lo envía a ningún sitio.</p>
+        </>
+      )}
     </div>
   );
 }
@@ -148,6 +179,7 @@ export default function Focus() {
           </div>
           <p className="muted small">Consejo: deja el móvil lejos y elige una sola tarea antes de empezar.</p>
           <FocusKroopy />
+          <FocusGuardBox />
         </section>
       </div>
     </div>
