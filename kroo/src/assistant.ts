@@ -97,6 +97,15 @@ export const toolLabel: Record<string, string> = {
   kroopy_add_event: 'Añadiendo al calendario',
   kroopy_goals: 'Mirando tus objetivos',
   kroopy_log_time: 'Registrando el tiempo',
+  save_idea: 'Guardando la idea',
+  reply_notification: 'Preparando la respuesta',
+  open_teleprompter: 'Abriendo el teleprompter',
+  log_workout: 'Apuntando el entreno',
+  workout_stats: 'Mirando tus entrenos',
+  weekly_review: 'Repasando tu semana',
+  google_calendar: 'Mirando tu Google Calendar',
+  google_calendar_add: 'Preparando el evento',
+  social_metrics: 'Mirando tus métricas',
 };
 
 export const toolDone: Record<string, string> = {
@@ -155,6 +164,15 @@ export const toolDone: Record<string, string> = {
   kroopy_add_event: 'Evento añadido',
   kroopy_goals: 'Objetivos',
   kroopy_log_time: 'Tiempo registrado',
+  save_idea: 'Idea guardada',
+  reply_notification: 'Respuesta copiada',
+  open_teleprompter: 'Teleprompter',
+  log_workout: 'Entreno apuntado',
+  workout_stats: 'Entrenos',
+  weekly_review: 'Tu semana',
+  google_calendar: 'Google Calendar',
+  google_calendar_add: 'Evento preparado',
+  social_metrics: 'Métricas',
 };
 
 // Cada ventana atiende las herramientas de sus propias peticiones.
@@ -326,9 +344,33 @@ const VERIFY_HINT = 'Nombres propios: KROO, KROOPY.';
  */
 export async function verifyWake(wav: ArrayBuffer): Promise<boolean> {
   if (!window.kroo || st.status !== 'idle') return false;
+  const s = getData().settings;
+  wakeLocal = false;
+  // En este PC, sin internet ni coste. Si aún no está preparado (o falla), se comprueba con OpenAI como antes.
+  if (s.wakeVerify !== 'openai') {
+    const r = await window.kroo.wakeLocal.verify(wav, s.wakeSensitivity).catch(() => null);
+    if (r?.ok) {
+      wakeLocal = r.match;
+      return r.match && st.status === 'idle';
+    }
+  }
   const t = await window.kroo.transcribe(wav, VERIFY_HINT);
   if (t.error || !t.text) return false;
   return !!matchWake(t.text);
+}
+
+/** El último «KROO» se confirmó en este PC (y no con OpenAI): la transcripción de la frase hace de segunda comprobación. */
+let wakeLocal = false;
+
+/** ¿La primera palabra se parece a «KROO» aunque la transcripción la escriba rara («Pru», «Grou»…)? */
+function nearWake(text: string) {
+  const w = text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/^[^a-z]+/, '')
+    .split(/[^a-z]+/)[0];
+  return !!w && w.length <= 5 && /^[kcgqpt]?[rl]?[ouw]+[uwh]?$/.test(w) && /[rl]|^k/.test(w);
 }
 
 /** Se ha oído «KROO»: KROO te escucha (la grabación la hace el oído). */
@@ -355,8 +397,17 @@ export async function wakeUtterance(wav: ArrayBuffer | null): Promise<string> {
     set({ status: 'error', error: t.error });
     return '';
   }
-  // Ya se confirmó que empezaba por «KROO»: si la transcripción larga lo escribe raro, se usa la frase entera.
-  const m = matchWake(t.text) ?? (t.text.trim() ? { rest: t.text.trim() } : null);
+  let m = matchWake(t.text);
+  if (wakeLocal) {
+    // Confirmado en este PC: si la frase no empieza por «KROO» (ni algo parecido), era una falsa alarma.
+    // No se contesta y el modelo local aprende de ella; si sí lo era, aprende también del acierto.
+    wakeLocal = false;
+    if (!m && nearWake(t.text)) m = { rest: t.text.trim().replace(/^[^\s,.:;!?]+[\s,.:;!¡?¿-]*/, '') };
+    if (t.text.trim()) void window.kroo.wakeLocal.learn(m ? 'pos' : 'neg');
+  } else if (!m && t.text.trim()) {
+    // Ya se confirmó con OpenAI que empezaba por «KROO»: si la transcripción larga lo escribe raro, se usa la frase entera.
+    m = { rest: t.text.trim() };
+  }
   if (!m) {
     set({ status: 'idle', heard: '' });
     return '';

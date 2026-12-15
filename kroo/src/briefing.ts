@@ -1,5 +1,6 @@
 // El resumen del día que KROO te dice (por la mañana o cuando lo pides): tareas, gym, contenido y agenda.
 // Se escribe aquí, sin IA, para que sea inmediato y gratis.
+import { gcalBetween } from './gcal';
 import { getKroopy } from './kroopy';
 import { dayKey, getData, streak } from './store';
 
@@ -15,6 +16,13 @@ const list = (xs: string[], max = 2) => {
   const tail = xs.length > max ? `, y ${xs.length - max} más` : '';
   return shown.length > 1 ? `${shown.slice(0, -1).join(', ')} y ${shown[shown.length - 1]}${tail}` : `${shown[0] ?? ''}${tail}`;
 };
+
+/** Lo de hoy en tu Google Calendar (los de todo el día primero), en el mismo formato que los eventos de KROOPY. */
+const calToday = (today: string) =>
+  gcalBetween(today, today)
+    .slice()
+    .sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''))
+    .map((e) => ({ title: e.title || 'Sin título', startTime: e.startTime }));
 
 export function briefingText(now = new Date()): string {
   const d = getData();
@@ -54,8 +62,8 @@ export function briefingText(now = new Date()): string {
       const nextPub = live.filter((p) => p.publishDate && p.publishDate > today).sort((a, b) => a.publishDate!.localeCompare(b.publishDate!))[0];
       if (nextPub) parts.push(`Tu próxima publicación es «${nextPub.title}», el ${new Date(nextPub.publishDate! + 'T12:00').toLocaleDateString('es', { weekday: 'long', day: 'numeric' })}.`);
     }
-    const ev = snap.events.filter((e) => e.date === today);
-    if (ev.length) parts.push(`En tu calendario: ${ev.slice(0, 3).map((e) => `${e.startTime ? `a las ${e.startTime}, ` : ''}${e.title}`).join('; ')}.`);
+    const ev = [...snap.events.filter((e) => e.date === today), ...calToday(today)].sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''));
+    if (ev.length) parts.push(`En tu calendario: ${ev.slice(0, 3).map((e) => `${e.startTime ? `a las ${e.startTime}, ` : ''}${e.title}`).join('; ')}${ev.length > 3 ? `, y ${ev.length - 3} más` : ''}.`);
     const inbox = snap.ideas.filter((i) => i.status === 'inbox').length;
     if (inbox >= 5) parts.push(`Y tienes ${inbox} ideas sin revisar.`);
   } else {
@@ -68,6 +76,8 @@ export function briefingText(now = new Date()): string {
     if (pending.length) parts.push(`Te quedan ${pending.length === 1 ? 'un hábito' : `${pending.length} hábitos`}: ${list(pending.map((h) => h.name), 3)}.`);
     const best = d.habits.reduce((m, h) => Math.max(m, streak(h.days)), 0);
     if (best > 2) parts.push(`Tu mejor racha va por ${best} días.`);
+    const ev = calToday(today);
+    if (ev.length) parts.push(`En tu calendario: ${ev.slice(0, 3).map((e) => `${e.startTime ? `a las ${e.startTime}, ` : ''}${e.title}`).join('; ')}${ev.length > 3 ? `, y ${ev.length - 3} más` : ''}.`);
   }
   if (parts.length === 1) parts.push('Agenda despejada. ¿Qué quieres conseguir hoy?');
   return parts.join(' ');

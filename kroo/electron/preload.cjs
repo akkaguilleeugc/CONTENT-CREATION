@@ -9,7 +9,7 @@ const on = (channel, cb) => {
 
 contextBridge.exposeInMainWorld('kroo', {
   platform: process.platform,
-  notify: (title, body) => ipcRenderer.send('kroo:notify', { title, body }),
+  notify: (title, body, page) => ipcRenderer.send('kroo:notify', { title, body, page }),
 
   key: {
     status: () => ipcRenderer.invoke('kroo:key:status'),
@@ -67,7 +67,45 @@ contextBridge.exposeInMainWorld('kroo', {
     open: (path) => ipcRenderer.invoke('kroo:kroopy:open', path),
     onChange: (cb) => on('kroo:kroopy:changed', cb),
   },
+  gcal: {
+    status: () => ipcRenderer.invoke('kroo:gcal:status'),
+    connect: (url) => ipcRenderer.invoke('kroo:gcal:connect', String(url ?? '')),
+    disconnect: () => ipcRenderer.invoke('kroo:gcal:disconnect'),
+    sync: () => ipcRenderer.invoke('kroo:gcal:sync'),
+    events: (from, to) => ipcRenderer.invoke('kroo:gcal:events', String(from), String(to)),
+    add: (ev) => ipcRenderer.invoke('kroo:gcal:add', ev),
+    onChange: (cb) => on('kroo:gcal:changed', cb),
+  },
+  update: {
+    status: () => ipcRenderer.invoke('kroo:update:status'),
+    check: () => ipcRenderer.invoke('kroo:update:check'),
+    download: () => ipcRenderer.invoke('kroo:update:download'),
+    cancel: () => ipcRenderer.invoke('kroo:update:cancel'),
+    install: () => ipcRenderer.invoke('kroo:update:install'),
+    setRepo: (repo) => ipcRenderer.invoke('kroo:update:repo', String(repo ?? '')),
+    setToken: (token) => ipcRenderer.invoke('kroo:update:token', String(token ?? '')),
+    onChange: (cb) => on('kroo:update:changed', cb),
+  },
+  wakeLocal: {
+    status: () => ipcRenderer.invoke('kroo:wakeLocal:status'),
+    train: (samples) => ipcRenderer.invoke('kroo:wakeLocal:train', samples),
+    verify: (wav, sens) => ipcRenderer.invoke('kroo:wakeLocal:verify', wav, sens),
+    learn: (kind) => ipcRenderer.invoke('kroo:wakeLocal:learn', kind),
+    clear: () => ipcRenderer.invoke('kroo:wakeLocal:clear'),
+    onChange: (cb) => on('kroo:wakeLocal:changed', cb),
+  },
   onBriefing: (cb) => on('kroo:briefing', cb),
+  onReview: (cb) => on('kroo:review', cb),
+  prompter: {
+    open: (script) => ipcRenderer.invoke('kroo:prompter:open', script),
+    get: () => ipcRenderer.invoke('kroo:prompter:get'),
+    close: () => ipcRenderer.send('kroo:prompter:close'),
+    onLoad: (cb) => on('kroo:prompter:load', cb),
+  },
+  idea: {
+    capture: (screen) => ipcRenderer.invoke('kroo:idea:capture', !!screen),
+    onNote: (cb) => on('kroo:note:add', cb),
+  },
   pc: {
     action: (name, arg) => ipcRenderer.invoke('kroo:pc:action', String(name), arg),
     activity: () => ipcRenderer.invoke('kroo:activity:list'),
@@ -79,6 +117,8 @@ contextBridge.exposeInMainWorld('kroo', {
     clear: () => ipcRenderer.invoke('kroo:notifs:clear'),
     open: (appId, name) => ipcRenderer.invoke('kroo:notifs:open', String(appId), String(name)),
     mute: (app, mute) => ipcRenderer.invoke('kroo:notifs:mute', String(app), !!mute),
+    suggest: (id) => ipcRenderer.invoke('kroo:notifs:suggest', String(id)),
+    reply: (id, text) => ipcRenderer.invoke('kroo:notifs:reply', String(id), String(text)),
     onChange: (cb) => on('kroo:notifs:changed', cb),
     onNew: (cb) => on('kroo:notifs:new', cb),
   },
@@ -94,6 +134,7 @@ contextBridge.exposeInMainWorld('kroo', {
     drag: (phase, dx, dy) => ipcRenderer.send('kroo:island:drag', { phase, dx, dy }),
     layout: (notch) => ipcRenderer.send('kroo:island:layout', !!notch),
     center: () => ipcRenderer.send('kroo:island:center'),
+    focus: (on) => ipcRenderer.send('kroo:island:focus', !!on),
     onSummon: (cb) => on('kroo:island:summon', cb),
     onSay: (cb) => on('kroo:island:say', cb),
     onBusy: (cb) => on('kroo:island:busy', cb),
@@ -102,5 +143,7 @@ contextBridge.exposeInMainWorld('kroo', {
     collapse: () => ipcRenderer.send('kroo:main:collapse'),
     onReveal: (cb) => on('kroo:main:reveal', cb),
     onCollapse: (cb) => on('kroo:main:collapse', cb),
+    go: (page) => ipcRenderer.send('kroo:main:go', String(page)),
+    onGo: (cb) => on('kroo:main:go', cb),
   },
 });

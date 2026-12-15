@@ -1,0 +1,54 @@
+# Publica una versión de KROO: al subir una etiqueta «kroo-v1.4.1» compila el instalador de Windows
+# y crea la Release con el .exe y su huella .sha256, que es lo que busca el actualizador de KROO.
+#   1) Cambia "version" en kroo/package.json (y añade la sección en kroo/NOVEDADES.md).
+#   2) git commit … && git tag kroo-v1.4.1 && git push origin kroo-v1.4.1
+name: KROO · publicar versión
+on:
+  push:
+    tags: ['kroo-v*']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: kroo
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: kroo/package-lock.json
+      - name: La etiqueta coincide con package.json
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ("kroo-v$v" -ne "${{ github.ref_name }}") { throw "La etiqueta ${{ github.ref_name }} no coincide con la versión $v de package.json" }
+          "VERSION=$v" >> $env:GITHUB_ENV
+      - run: npm ci
+      - run: npm run pack:win
+      - name: Instalador (NSIS)
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $nsis)) { choco install nsis -y --no-progress }
+          & $nsis "-DVERSION=$env:VERSION" installer\kroo.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis falló" }
+      - name: Huella SHA-256
+        run: |
+          $exe = "release\KROO-Setup-$env:VERSION.exe"
+          $h = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          "$h  KROO-Setup-$env:VERSION.exe" | Out-File -Encoding ascii -NoNewline "$exe.sha256"
+      - name: Publicar la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "KROO $env:VERSION"
+          if (Test-Path NOVEDADES.md) {
+            $all = Get-Content NOVEDADES.md -Raw
+            $m = [regex]::Match($all, "(?ms)^## $([regex]::Escape($env:VERSION))\b.*?(?=^## |\z)")
+            if ($m.Success) { $notes = $m.Value.Trim() }
+          }
+          $notes | Out-File -Encoding utf8 notes.md
+          gh release create "${{ github.ref_name }}" "release/KROO-Setup-$env:VERSION.exe" "release/KROO-Setup-$env:VERSION.exe.sha256" --title "KROO $env:VERSION" --notes-file notes.md

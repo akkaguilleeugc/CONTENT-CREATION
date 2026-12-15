@@ -35,6 +35,35 @@ export interface FocusSession {
   at: number;
 }
 
+/** Una serie: repeticiones × kilos (kg = 0 para ejercicios con tu peso, como dominadas). */
+export interface WorkoutSet {
+  reps: number;
+  kg: number;
+}
+
+export interface WorkoutEntry {
+  exercise: string;
+  sets: WorkoutSet[];
+}
+
+/** Un día de entreno (uno por día: lo que apuntes el mismo día se suma). */
+export interface Workout {
+  id: string;
+  day: string; // AAAA-MM-DD
+  at: number;
+  entries: WorkoutEntry[];
+}
+
+/** Tu reflexión de una semana (clave: el lunes, AAAA-MM-DD). */
+export interface WeekNote {
+  good: string;
+  improve: string;
+  focus: string;
+  noteId?: string;
+  taskId?: string;
+  savedAt?: number;
+}
+
 export interface ChatMsg {
   id: string;
   role: 'user' | 'assistant';
@@ -80,8 +109,14 @@ export interface Settings {
   wakeSensitivity: 'baja' | 'normal' | 'alta';
   /** Sonido al detectar «KROO». */
   wakeChime: boolean;
+  /** Dónde se comprueba que de verdad dijiste «KROO»: en este PC (gratis, sin internet) o con OpenAI. */
+  wakeVerify: 'local' | 'openai';
   /** «KROO» en pausa hasta esta hora (ms); 0 = sin pausa. */
   wakePausedUntil: number;
+  /** Al terminar una sesión de enfoque, apuntarla en KROOPY como esta actividad ('off' = no apuntar). */
+  focusActivity: 'off' | 'planning' | 'scripting' | 'recording' | 'editing' | 'publishing' | 'admin' | 'learning';
+  /** Proyecto de KROOPY al que se suma el tiempo ('' = ninguno). */
+  focusProject: string;
 }
 
 export interface Data {
@@ -90,6 +125,10 @@ export interface Data {
   habits: Habit[];
   notes: Note[];
   sessions: FocusSession[];
+  workouts: Workout[];
+  reviews: Record<string, WeekNote>;
+  /** Métricas importadas cuando no hay KROOPY conectado (con KROOPY van a sus «Analíticas»). */
+  metrics: KroopyMetric[];
   chat: ChatMsg[];
   memories: Memory[];
   settings: Settings;
@@ -119,11 +158,14 @@ export const defaultSettings: Settings = {
   wakeWord: false,
   wakeSensitivity: 'normal',
   wakeChime: true,
+  wakeVerify: 'local',
   wakePausedUntil: 0,
+  focusActivity: 'editing',
+  focusProject: '',
 };
 
 function fresh(): Data {
-  return { version: 1, tasks: [], habits: [], notes: [], sessions: [], chat: [], memories: [], settings: { ...defaultSettings }, onboarded: false };
+  return { version: 1, tasks: [], habits: [], notes: [], sessions: [], workouts: [], reviews: {}, metrics: [], chat: [], memories: [], settings: { ...defaultSettings }, onboarded: false };
 }
 
 function normalize(raw: unknown): Data {
@@ -136,6 +178,9 @@ function normalize(raw: unknown): Data {
     habits: Array.isArray(r.habits) ? r.habits : [],
     notes: Array.isArray(r.notes) ? r.notes : [],
     sessions: Array.isArray(r.sessions) ? r.sessions : [],
+    workouts: Array.isArray(r.workouts) ? r.workouts : [],
+    reviews: r.reviews && typeof r.reviews === 'object' && !Array.isArray(r.reviews) ? r.reviews : {},
+    metrics: Array.isArray(r.metrics) ? r.metrics : [],
     chat: Array.isArray(r.chat) ? r.chat.slice(-120) : [],
     memories: Array.isArray(r.memories) ? r.memories : [],
     settings: { ...defaultSettings, ...(r.settings ?? {}) },

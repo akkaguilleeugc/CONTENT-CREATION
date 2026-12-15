@@ -1,5 +1,5 @@
 // Contenido: tu pipeline de KROOPY (ideas → guion → grabar → editar → publicar) visto desde KROO.
-import { ArrowLeft, ArrowRight, CalendarDays, Clapperboard, ExternalLink, Lightbulb, Sparkles, Wand2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, CalendarPlus, Clapperboard, ExternalLink, Lightbulb, ScrollText, Sparkles, Wand2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { Page } from '../App';
 import { ask } from '../assistant';
@@ -7,6 +7,7 @@ import { CountUp } from '../components/CountUp';
 import { PageHead } from '../components/Brand';
 import { Icon } from '../components/Icon';
 import { celebrateAt } from '../celebrate';
+import { gcalBetween, useGcal } from '../gcal';
 import { dueLabel, kroopyOp, kroopyOn, nextStage, openKroopy, PRIO, STAGES, stageLabel, useKroopy } from '../kroopy';
 
 const COLUMNS: { title: string; stages: KroopyStage[] }[] = [
@@ -30,7 +31,7 @@ function addDays(base: string, n: number) {
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 }
 
-type AgendaItem = { date: string; time?: string; kind: 'grabar' | 'editar' | 'publicar' | 'evento'; title: string; projectId?: string };
+type AgendaItem = { date: string; time?: string; kind: 'grabar' | 'editar' | 'publicar' | 'evento' | 'google'; title: string; projectId?: string };
 
 export function agendaOf(snap: KroopySnapshot, from: string, days: number): AgendaItem[] {
   const to = addDays(from, days - 1);
@@ -41,11 +42,13 @@ export function agendaOf(snap: KroopySnapshot, from: string, days: number): Agen
     ...live.filter((p) => inR(p.editDate)).map((p) => ({ date: p.editDate!, kind: 'editar' as const, title: p.title, projectId: p.id })),
     ...live.filter((p) => inR(p.publishDate)).map((p) => ({ date: p.publishDate!, time: p.publishTime, kind: 'publicar' as const, title: p.title, projectId: p.id })),
     ...snap.events.filter((e) => inR(e.date)).map((e) => ({ date: e.date, time: e.startTime, kind: 'evento' as const, title: e.title })),
+    // Google Calendar: cada evento en su día (los de varios días, el primer día del rango).
+    ...gcalBetween(from, to).map((e) => ({ date: e.date < from ? from : e.date, time: e.startTime, kind: 'google' as const, title: e.title })),
   ];
   return items.sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')));
 }
 
-export const KIND_LABEL: Record<AgendaItem['kind'], string> = { grabar: 'Grabar', editar: 'Editar', publicar: 'Publicar', evento: 'Evento' };
+export const KIND_LABEL: Record<AgendaItem['kind'], string> = { grabar: 'Grabar', editar: 'Editar', publicar: 'Publicar', evento: 'Evento', google: 'Google' };
 
 function PlatformDots({ ids, platforms }: { ids: string[]; platforms: KroopySnapshot['platforms'] }) {
   if (!ids.length) return null;
@@ -60,6 +63,7 @@ function PlatformDots({ ids, platforms }: { ids: string[]; platforms: KroopySnap
 }
 
 function ProjectDrawer({ p, snap, onClose, go }: { p: KroopyProject; snap: KroopySnapshot; onClose: () => void; go: (pg: Page) => void }) {
+  const cal = useGcal();
   const next = nextStage(p.stage);
   const idx = STAGES.findIndex((s) => s.id === p.stage);
   const prev = idx > 0 ? STAGES[idx - 1].id : null;
@@ -130,6 +134,21 @@ function ProjectDrawer({ p, snap, onClose, go }: { p: KroopyProject; snap: Kroop
           <input type="time" value={p.publishTime ?? ''} disabled={!kroopyOn()} onChange={(e) => setDate('publishTime', e.target.value)} />
         </label>
       </div>
+      {cal.status?.configured && (p.recordDate || p.publishDate) && (
+        <div className="kp-cal">
+          <span className="muted small">Llevar a Google Calendar:</span>
+          {p.recordDate && (
+            <button className="btn btn--ghost btn--sm" onClick={() => void window.kroo?.gcal.add({ title: `Grabar: ${p.title}`, date: p.recordDate! })}>
+              <CalendarPlus size={14} /> Grabar
+            </button>
+          )}
+          {p.publishDate && (
+            <button className="btn btn--ghost btn--sm" onClick={() => void window.kroo?.gcal.add({ title: `Publicar: ${p.title}`, date: p.publishDate!, startTime: p.publishTime || undefined })}>
+              <CalendarPlus size={14} /> Publicar
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="kp-ai">
         <button className="btn btn--soft" onClick={() => askKroo(`Escribe 3 hooks potentes para mi vídeo «${p.title}» y guarda el mejor en el guion del proyecto en KROOPY.`)}>
@@ -143,7 +162,14 @@ function ProjectDrawer({ p, snap, onClose, go }: { p: KroopyProject; snap: Kroop
         </button>
       </div>
 
-      <h3 className="kp-h">Guion</h3>
+      <div className="kp-h-row">
+        <h3 className="kp-h">Guion</h3>
+        {hasScript && (
+          <button className="btn btn--ghost btn--sm" onClick={() => void window.kroo?.prompter.open({ title: p.title, sections: SCRIPT.filter((s) => p.script[s.key]?.trim()).map((s) => ({ label: s.label, text: p.script[s.key] ?? '' })) })}>
+            <ScrollText size={15} /> Teleprompter
+          </button>
+        )}
+      </div>
       {hasScript ? (
         <dl className="kp-script">
           {SCRIPT.filter((s) => p.script[s.key]?.trim()).map((s) => (
@@ -190,6 +216,7 @@ function ProjectDrawer({ p, snap, onClose, go }: { p: KroopyProject; snap: Kroop
 
 export default function Content({ go }: { go: (p: Page) => void }) {
   const { snap } = useKroopy();
+  useGcal();
   const [idea, setIdea] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   if (!snap) return null;

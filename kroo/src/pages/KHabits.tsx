@@ -45,7 +45,7 @@ export function HabitWeek({ h, today }: { h: KroopyHabit; today: string }) {
 }
 
 /** Tarjeta grande del gym (o del primer hábito si no hay gym). */
-export function GymCard({ h, today, go }: { h: KroopyHabit; today: string; go?: () => void }) {
+export function GymCard({ h, today, go, log }: { h: KroopyHabit; today: string; go?: () => void; log?: () => void }) {
   const s = h.stats;
   const pct = s.plannedThisWeek ? Math.min(1, s.thisWeek / s.plannedThisWeek) : 0;
   const msg = s.todayDone
@@ -85,6 +85,11 @@ export function GymCard({ h, today, go }: { h: KroopyHabit; today: string; go?: 
         <span className="chip">{s.rate}% en 30 días</span>
         <span className="chip">{s.total} en total</span>
         <span className="isle__fill" />
+        {log && h.gym && (
+          <button className="btn btn--soft" onClick={log} title="Series, kilos y progreso">
+            <Dumbbell size={15} /> Apuntar entreno
+          </button>
+        )}
         <button className={`btn ${s.todayDone ? 'btn--soft' : 'btn--lime'}`} disabled={!kroopyOn()} onClick={() => toggle(h, today, !s.todayDone, today)}>
           <Icon name="check" /> {s.todayDone ? 'Hecho hoy' : h.gym ? 'He ido al gym' : 'Marcar hoy'}
         </button>
@@ -95,7 +100,7 @@ export function GymCard({ h, today, go }: { h: KroopyHabit; today: string; go?: 
 
 const PRESET_GYM = { name: 'Gym', frequency: 'custom' as const, days: [1, 3, 5], reminderTime: '19:00' };
 
-export default function KHabits() {
+export default function KHabits({ go }: { go?: (p: 'workouts') => void }) {
   const { snap } = useKroopy();
   const [name, setName] = useState('');
   const [freq, setFreq] = useState<KroopyHabit['frequency']>('daily');
@@ -125,7 +130,7 @@ export default function KHabits() {
       />
 
       {gym.map((h) => (
-        <GymCard key={h.id} h={h} today={today} />
+        <GymCard key={h.id} h={h} today={today} log={go ? () => go('workouts') : undefined} />
       ))}
       {gym.length === 0 && (
         <section className="card gym gym--empty">

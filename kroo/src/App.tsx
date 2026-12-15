@@ -1,4 +1,4 @@
-import { CheckSquare, Clapperboard, HeartPulse, LayoutGrid, Minimize2, Monitor, NotebookPen, Settings as SettingsIcon, Sparkles, Timer } from 'lucide-react';
+import { BarChart3, CalendarCheck, CheckSquare, Clapperboard, Dumbbell, HeartPulse, LayoutGrid, Minimize2, Monitor, NotebookPen, Settings as SettingsIcon, Sparkles, Timer } from 'lucide-react';
 import { useEffect, useState, type ComponentType } from 'react';
 import { flushSync } from 'react-dom';
 import { useAssistant } from './assistant';
@@ -19,19 +19,25 @@ import Notes from './pages/Notes';
 import Pc from './pages/Pc';
 import Onboarding from './pages/Onboarding';
 import Island from './pages/Island';
+import Prompter from './pages/Prompter';
+import Review from './pages/Review';
 import Settings from './pages/Settings';
 import Tasks from './pages/Tasks';
-import { useData } from './store';
+import Workouts from './pages/Workouts';
+import Metrics from './pages/Metrics';
+import { buildReview, reviewText } from './review';
+import { actions, useData } from './store';
 
-export type Page = 'kroo' | 'home' | 'pc' | 'tasks' | 'habits' | 'content' | 'focus' | 'notes' | 'settings';
+export type Page = 'kroo' | 'home' | 'review' | 'pc' | 'tasks' | 'habits' | 'workouts' | 'content' | 'metrics' | 'focus' | 'notes' | 'settings';
 
-type Item = { id: Page; label: string; icon: ComponentType<{ size?: number }>; key: string };
+type Item = { id: Page; label: string; icon: ComponentType<{ size?: number }>; key?: string };
 const groups: { label: string; items: Item[] }[] = [
   {
     label: 'Asistente',
     items: [
       { id: 'kroo', label: 'KROO', icon: Sparkles, key: '1' },
       { id: 'home', label: 'Hoy', icon: LayoutGrid, key: '2' },
+      { id: 'review', label: 'Tu semana', icon: CalendarCheck },
       { id: 'pc', label: 'Tu PC', icon: Monitor, key: '3' },
     ],
   },
@@ -40,7 +46,9 @@ const groups: { label: string; items: Item[] }[] = [
     items: [
       { id: 'tasks', label: 'Tareas', icon: CheckSquare, key: '4' },
       { id: 'habits', label: 'Hábitos y gym', icon: HeartPulse, key: '5' },
+      { id: 'workouts', label: 'Entrenos', icon: Dumbbell, key: '0' },
       { id: 'content', label: 'Contenido', icon: Clapperboard, key: '6' },
+      { id: 'metrics', label: 'Métricas', icon: BarChart3 },
       { id: 'focus', label: 'Enfoque', icon: Timer, key: '7' },
       { id: 'notes', label: 'Notas', icon: NotebookPen, key: '8' },
     ],
@@ -71,6 +79,7 @@ function ContentLocked({ go }: { go: (p: Page) => void }) {
 
 export default function App() {
   if (typeof location !== 'undefined' && location.hash === '#island') return <Island />;
+  if (typeof location !== 'undefined' && location.hash === '#prompter') return <Prompter />;
   return <MainApp />;
 }
 
@@ -99,12 +108,18 @@ function MainApp() {
   const focus = useFocus();
   const a = useAssistant();
   const [page, setPageRaw] = useState<Page>('kroo');
+  // «Tu semana» abierta desde el aviso del domingo: empieza en la semana del aviso.
+  const [reviewWeek, setReviewWeek] = useState<'this' | 'last' | undefined>();
   // Cambiar de sección con una transición: la página sale y entra suave y la «píldora» del menú se desliza
   // hasta la sección nueva (View Transitions de Chromium).
-  const setPage = (p: Page) => {
+  const setPage = (p: Page, week?: 'this' | 'last') => {
+    const apply = () => {
+      setReviewWeek(week);
+      setPageRaw(p);
+    };
     const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-    if (!doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setPageRaw(p);
-    doc.startViewTransition(() => flushSync(() => setPageRaw(p)));
+    if (!doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return apply();
+    doc.startViewTransition(() => flushSync(apply));
   };
   const [keyReady, setKeyReady] = useState<boolean | null>(null);
   const [hotkey, setHotkey] = useState('Alt+K');
@@ -121,6 +136,32 @@ function MainApp() {
   };
   // Desde el menú de la isla: «Ajustes de la isla…».
   useEffect(() => window.kroo?.onOpenSettings((section) => go('settings', section)), []);
+  // Desde la isla o una notificación: abrir una sección («Ver» en la revisión del domingo…).
+  useEffect(
+    () =>
+      window.kroo?.main.onGo?.((p) => {
+        const [name, arg] = p.split(':');
+        setPage(name as Page, arg === 'this' || arg === 'last' ? arg : undefined);
+      }),
+    [],
+  );
+  // Revisión del domingo sin isla: solo la notificación (al pulsarla se abre «Tu semana»).
+  useEffect(
+    () =>
+      window.kroo?.onReview?.(() => {
+        window.kroo?.notify('Tu revisión semanal', reviewText(buildReview('this')), 'review:this');
+      }),
+    [],
+  );
+  // Ideas guardadas con el atajo cuando no hay KROOPY: van a Notas.
+  useEffect(
+    () =>
+      window.kroo?.idea?.onNote(({ title, body }) => {
+        const id = actions.addNote();
+        actions.editNote(id, { title, body });
+      }),
+    [],
+  );
 
   const refreshKey = () => window.kroo?.key.status().then((s) => setKeyReady(s.configured));
   useEffect(() => {
@@ -136,7 +177,7 @@ function MainApp() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
-      const item = all.find((n) => n.key === e.key);
+      const item = all.find((n) => n.key && n.key === e.key);
       if (item) {
         e.preventDefault();
         setPage(item.id);
@@ -160,7 +201,7 @@ function MainApp() {
     : data.tasks.filter((t) => !t.done).length;
   const gymDue = !!snap?.habits.some((h) => h.gym && h.stats.scheduledToday && !h.stats.todayDone);
   const NavItem = ({ n }: { n: Item }) => (
-    <button className={`nav__item ${page === n.id ? 'nav__item--active' : ''}`} onClick={() => page !== n.id && setPage(n.id)} title={`${n.label} (Ctrl+${n.key})`}>
+    <button className={`nav__item ${page === n.id ? 'nav__item--active' : ''}`} onClick={() => page !== n.id && setPage(n.id)} title={n.key ? `${n.label} (Ctrl+${n.key})` : n.label}>
       {page === n.id && <span className="nav__pill" aria-hidden />}
       <n.icon size={18} />
       <span>{n.label}</span>
@@ -223,9 +264,12 @@ function MainApp() {
       <main className="main">
         {page === 'kroo' && <Assistant go={setPage} keyReady={keyReady} hotkey={hotkey} />}
         {page === 'home' && <Home go={setPage} />}
+        {page === 'review' && <Review key={reviewWeek ?? 'auto'} go={setPage} week={reviewWeek} />}
         {page === 'pc' && <Pc go={go} />}
         {page === 'tasks' && (snap ? <KTasks /> : <Tasks />)}
-        {page === 'habits' && (snap ? <KHabits /> : <Habits />)}
+        {page === 'habits' && (snap ? <KHabits go={setPage} /> : <Habits />)}
+        {page === 'workouts' && <Workouts />}
+        {page === 'metrics' && <Metrics go={setPage} />}
         {page === 'content' && (snap ? <Content go={setPage} /> : <ContentLocked go={setPage} />)}
         {page === 'focus' && <Focus />}
         {page === 'notes' && <Notes />}

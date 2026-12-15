@@ -32,6 +32,7 @@ VIAddVersionKey /LANG=0 "LegalCopyright" "${APPNAME}"
 
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
 
 !define MUI_ICON "..\build\icon.ico"
 !define MUI_UNICON "..\build\icon.ico"
@@ -74,12 +75,23 @@ Function DirLeave
 FunctionEnd
 
 ; Si KROO está abierto, hay que cerrarlo antes de copiar los archivos.
+; En una actualización automática (/S) KROO se está cerrando solo: se espera hasta 30 s sin preguntar.
 !macro CHECK_RUNNING ID
+  StrCpy $R9 0
   retry_${ID}:
     nsExec::ExecToStack '"$SYSDIR\cmd.exe" /c "$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${EXE}" /NH | "$SYSDIR\find.exe" /I "${EXE}"'
     Pop $0
     Pop $1
     ${If} $0 == 0
+      ${If} ${Silent}
+        IntOp $R9 $R9 + 1
+        ${If} $R9 < 30
+          Sleep 1000
+          Goto retry_${ID}
+        ${EndIf}
+        SetErrorLevel 2
+        Abort
+      ${EndIf}
       MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "KROO está abierto. Ciérralo (también desde el icono junto al reloj: clic derecho → Salir) y pulsa Reintentar." IDRETRY retry_${ID}
       Abort
     ${EndIf}
@@ -115,6 +127,18 @@ Section "KROO" SecMain
   WriteRegDWORD HKCU "${UNINST_KEY}" "NoRepair" 1
   WriteRegDWORD HKCU "${UNINST_KEY}" "EstimatedSize" 368000
 SectionEnd
+
+; Actualización automática: «KROO-Setup.exe /S --relaunch» vuelve a abrir KROO al terminar.
+Function .onInstSuccess
+  ${If} ${Silent}
+    ${GetParameters} $R0
+    ClearErrors
+    ${GetOptions} $R0 "--relaunch" $R1
+    ${IfNot} ${Errors}
+      Exec '"$INSTDIR\${EXE}"'
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
 
 Section "Uninstall"
   !insertmacro CHECK_RUNNING un

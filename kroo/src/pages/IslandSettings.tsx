@@ -1,11 +1,11 @@
 // Ajustes → Isla y «KROO»: forma de la isla y la palabra de activación (entrenar tu voz, sensibilidad, prueba).
-import { Ear, Mic, RotateCcw, Square } from 'lucide-react';
+import { Cpu, Ear, Mic, RotateCcw, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { actions, useData } from '../store';
+import { actions, getData, useData } from '../store';
 import type { Sensitivity } from '../wake/engine';
 import { Enroller, loadModel, onModelChange, saveModel, WakeListener } from '../wake/listener';
 
-const SAMPLES = 3;
+const SAMPLES = 5;
 const SENS: { id: Sensitivity; label: string }[] = [
   { id: 'baja', label: 'Baja' },
   { id: 'normal', label: 'Normal' },
@@ -29,11 +29,19 @@ export function IslandSettings({ main, setSys }: { main: KrooMainSettings | null
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [heard, setHeard] = useState(0);
   const [lastScore, setLastScore] = useState<number | null>(null);
+  const [localScore, setLocalScore] = useState<{ score: number; match: boolean } | null>(null);
+  const [local, setLocal] = useState<KrooWakeLocalStatus | null>(null);
+  const localReady = useRef(false);
+  localReady.current = !!local?.ready && !local.training;
   const [meter, setLevel] = useMeter();
   const enroller = useRef<Enroller | null>(null);
   const tester = useRef<WakeListener | null>(null);
 
   useEffect(() => onModelChange(() => setModel(loadModel())), []);
+  useEffect(() => {
+    void window.kroo?.wakeLocal.status().then(setLocal);
+    return window.kroo?.wakeLocal.onChange(setLocal);
+  }, []);
   useEffect(() => {
     const check = () => void window.kroo?.key.status().then((k) => setKeyOk(k.configured));
     check();
@@ -82,7 +90,13 @@ export function IslandSettings({ main, setSys }: { main: KrooMainSettings | null
         setMode('idle');
         setLevel(0);
         actions.setSettings({ wakeWord: true });
-        setMsg({ ok: true, text: '¡Listo! Ya conozco tu voz. Prueba a decir «KROO, ¿qué hora es?».' });
+        setMsg({ ok: true, text: '¡Listo! Ya conozco tu voz. Estoy preparando la comprobación en tu PC; mientras tanto ya puedes decir «KROO, ¿qué hora es?».' });
+        // La comprobación local se entrena con el audio de las mismas muestras (en memoria; no se guarda).
+        const audios = e.audios.map((a) => a.slice().buffer as ArrayBuffer);
+        void window.kroo?.wakeLocal.train(audios).then((r) => {
+          if (r.ok) setMsg({ ok: true, text: '¡Listo! Ya conozco tu voz y compruebo «KROO» aquí, en tu PC. Prueba a decir «KROO, ¿qué hora es?».' });
+          else setMsg({ ok: false, text: `${r.error ?? 'No pude preparar la comprobación local.'} Mientras, lo compruebo con OpenAI.` });
+        });
       },
     });
     enroller.current = e;
@@ -101,12 +115,23 @@ export function IslandSettings({ main, setSys }: { main: KrooMainSettings | null
     setMsg(null);
     setHeard(0);
     setLastScore(null);
+    setLocalScore(null);
     const t = new WakeListener(
-      { model, sensitivity: settings.wakeSensitivity, capture: false },
+      { model, sensitivity: settings.wakeSensitivity, verify: true },
       {
         onLevel: setLevel,
         onScore: (r) => setLastScore(Math.max(0, Math.min(100, Math.round((1 - (r.distance - r.threshold * 0.5) / r.threshold) * 100)))),
-        onWake: () => setHeard((h) => h + 1),
+        // En la prueba no se graba la orden: si está la comprobación local, se enseña su resultado.
+        onCandidate: (wav) => {
+          t.abortCapture();
+          const st = getData().settings;
+          if (st.wakeVerify === 'openai' || !localReady.current) return setHeard((h) => h + 1);
+          void window.kroo?.wakeLocal.verify(wav, st.wakeSensitivity).then((r) => {
+            if (!r.ok) return setHeard((h) => h + 1);
+            setLocalScore({ score: Math.round(r.score * 100), match: r.match });
+            if (r.match) setHeard((h) => h + 1);
+          });
+        },
         onError: (m) => {
           setMsg({ ok: false, text: m });
           stopAll();
@@ -121,6 +146,22 @@ export function IslandSettings({ main, setSys }: { main: KrooMainSettings | null
   useEffect(() => tester.current?.setOptions({ sensitivity: settings.wakeSensitivity }), [settings.wakeSensitivity]);
 
   const islandOn = main?.island ?? true;
+  const where = settings.wakeVerify;
+  const pct = Math.round((local?.progress ?? 0) * 100);
+  const learned =
+    local && (local.learnedPos || local.learnedNeg)
+      ? ` Ya ha aprendido de ${local.learnedPos} ${local.learnedPos === 1 ? 'acierto' : 'aciertos'} y ${local.learnedNeg} ${local.learnedNeg === 1 ? 'falsa alarma' : 'falsas alarmas'}.`
+      : '';
+  const localLine =
+    where === 'openai'
+      ? 'Algo más preciso con mucho ruido, pero cada comprobación envía ese trozo de audio a OpenAI y cuesta un poco.'
+      : local?.training
+        ? 'Preparándolo con tus muestras…'
+        : local?.ready
+          ? `Gratis y sin internet: un modelo pequeño entrenado aquí con tus ${local.samples} muestras. Si alguna vez salta sin llamarlo, aprende de ello.${learned}`
+          : model
+            ? `Para usarla, vuelve a entrenar tu voz (ahora son ${SAMPLES} muestras). Mientras, lo compruebo con OpenAI.`
+            : 'Se prepara sola al entrenar tu voz.';
 
   return (
     <>
@@ -178,7 +219,9 @@ export function IslandSettings({ main, setSys }: { main: KrooMainSettings | null
             <p className="wake-train__say">{heard ? `¡Te he oído! (${heard})` : 'Di «KROO» para probar…'}</p>
             <span className="wake-meter" ref={meter} aria-hidden />
             <p className="muted small">
-              {lastScore === null ? 'Habla y verás aquí cuánto se parece a tu «KROO».' : `Parecido con tu «KROO»: ${lastScore}%`} En la prueba no te respondo, solo compruebo que te reconozco.
+              {lastScore === null ? 'Habla y verás aquí cuánto se parece a tu «KROO».' : `Parecido con tu «KROO»: ${lastScore}%.`}
+              {localScore && ` Comprobado en tu PC: ${localScore.score}% ${localScore.match ? '✓' : '(no lo cuento)'}.`} En la prueba no te respondo, solo compruebo
+              que te reconozco.
             </p>
             <button className="btn btn--ghost" onClick={stopAll}>
               <Square size={14} /> Terminar la prueba
@@ -187,8 +230,8 @@ export function IslandSettings({ main, setSys }: { main: KrooMainSettings | null
         ) : (
           <>
             <p className="muted small">
-              Graba 3 veces cómo dices «KROO». Te reconozco aquí, en tu PC, sin enviar nada; solo cuando te oigo decir «KROO» envío esa frase a OpenAI para entenderla y
-              te contesto con la voz que hayas elegido arriba.
+              Graba {SAMPLES} veces cómo dices «KROO». Te reconozco aquí, en tu PC, sin enviar nada; solo cuando te oigo decir «KROO» envío esa frase a OpenAI para
+              entenderla y te contesto con la voz que hayas elegido arriba.
             </p>
             <div className="row-btns">
               <button className="btn btn--lime" onClick={() => void startEnroll()}>
@@ -205,6 +248,7 @@ export function IslandSettings({ main, setSys }: { main: KrooMainSettings | null
                   onClick={() => {
                     if (!confirm('¿Borrar tu «KROO» grabado? Tendrás que volver a entrenar.')) return;
                     saveModel(null);
+                    void window.kroo?.wakeLocal.clear();
                     actions.setSettings({ wakeWord: false });
                   }}
                 >
@@ -240,6 +284,26 @@ export function IslandSettings({ main, setSys }: { main: KrooMainSettings | null
             Antes de reaccionar, KROO comprueba en silencio que de verdad has dicho «KROO»: si no, no suena ni se abre nada. Si aun así no te oye, súbela; si
             confirma demasiado a menudo, bájala o vuelve a entrenar en el sitio donde lo usas (y con el ruido de siempre).
           </span>
+        </div>
+        <div className="field">
+          <span>Dónde se comprueba</span>
+          <div className="seg">
+            <button className={where !== 'openai' ? 'is-active' : ''} onClick={() => actions.setSettings({ wakeVerify: 'local' })}>
+              <Cpu size={14} /> En tu PC
+            </button>
+            <button className={where === 'openai' ? 'is-active' : ''} onClick={() => actions.setSettings({ wakeVerify: 'openai' })}>
+              Con OpenAI
+            </button>
+          </div>
+          <span className="muted small">{localLine}</span>
+          {where !== 'openai' && local?.training && (
+            <div className="wl-prog" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+              <div className="up-bar__track">
+                <i style={{ width: `${pct}%` }} />
+              </div>
+              <span>{pct} %</span>
+            </div>
+          )}
         </div>
         <label className="toggle">
           <input type="checkbox" checked={settings.wakeChime} onChange={(e) => actions.setSettings({ wakeChime: e.target.checked })} />

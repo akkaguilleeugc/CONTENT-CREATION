@@ -310,10 +310,12 @@ export interface EnrollEvents {
 /** Graba tus muestras de «KROO». */
 export class Enroller {
   samples: MelSegment[] = [];
+  /** El audio de cada muestra (16 kHz), para preparar también la comprobación local. Solo en memoria. */
+  audios: Float32Array[] = [];
   private close: (() => void) | null = null;
   private seg = new Segmenter({
     onLevel: (l) => this.ev.onLevel?.(l),
-    onEnd: (m) => this.end(m),
+    onEnd: (m, a) => this.end(m, a),
   });
 
   constructor(private ev: EnrollEvents) {
@@ -329,11 +331,12 @@ export class Enroller {
     this.close = null;
   }
 
-  private end(m: MelSegment) {
+  private end(m: MelSegment, audio: Float32Array) {
     const n = m.mel.length;
     if (n < 22) return this.ev.onHint?.('Muy corto. Di «KROO» con claridad.');
     if (n > 160) return this.ev.onHint?.('Demasiado largo: di solo «KROO», sin nada más.');
     this.samples.push(m);
+    this.audios.push(audio);
     this.ev.onSample?.(this.samples.length);
   }
 

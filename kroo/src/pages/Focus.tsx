@@ -1,8 +1,52 @@
 import { PageHead } from '../components/Brand';
 import { Icon } from '../components/Icon';
 import { Mascot } from '../components/Mascot';
-import { fmt, focus, phaseLabel, useFocus, type Phase } from '../focus';
-import { addDays, dayKey, useData } from '../store';
+import { ACTIVITY_ES, fmt, focus, phaseLabel, useFocus, type Phase } from '../focus';
+import { kroopyOn, useKroopy } from '../kroopy';
+import { actions, addDays, dayKey, useData, type Settings } from '../store';
+
+/** Al terminar, la sesión suma tiempo a «minutos creando» de KROOPY (y al proyecto que elijas). */
+function FocusKroopy() {
+  const { snap } = useKroopy();
+  const s = useData().settings;
+  if (!snap || !kroopyOn()) return null;
+  const projects = snap.projects.filter((p) => p.stage !== 'published');
+  return (
+    <div className="focus-kp">
+      <div className="focus-kp__head">
+        <span className="kicker">Contar en KROOPY</span>
+        <span className="muted small">
+          Hoy llevas <b>{snap.minutesToday}</b> min creando
+        </span>
+      </div>
+      <div className="focus-kp__row">
+        <label className="field field--inline">
+          <span>Como</span>
+          <select value={s.focusActivity} onChange={(e) => actions.setSettings({ focusActivity: e.target.value as Settings['focusActivity'] })}>
+            {Object.entries(ACTIVITY_ES).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v[0].toUpperCase() + v.slice(1)}
+              </option>
+            ))}
+            <option value="off">No contar</option>
+          </select>
+        </label>
+        <label className="field field--inline">
+          <span>Proyecto</span>
+          <select value={projects.some((p) => p.id === s.focusProject) ? s.focusProject : ''} disabled={s.focusActivity === 'off'} onChange={(e) => actions.setSettings({ focusProject: e.target.value })}>
+            <option value="">Ninguno</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title.length > 60 ? p.title.slice(0, 58) + '…' : p.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="muted small">Cada sesión terminada (o cortada a partir de 5 min con «Saltar») se apunta sola.</p>
+    </div>
+  );
+}
 
 export default function Focus() {
   const f = useFocus();
@@ -103,6 +147,7 @@ export default function Focus() {
             ))}
           </div>
           <p className="muted small">Consejo: deja el móvil lejos y elige una sola tarea antes de empezar.</p>
+          <FocusKroopy />
         </section>
       </div>
     </div>

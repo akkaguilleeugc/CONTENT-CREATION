@@ -3,7 +3,7 @@ import { app, safeStorage } from 'electron';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export type SecretName = 'openai' | 'elevenlabs' | 'kroopy';
+export type SecretName = 'openai' | 'elevenlabs' | 'kroopy' | 'gcal' | 'github';
 
 const file = (n: SecretName) => join(app.getPath('userData'), `${n}.key`);
 const cache = new Map<SecretName, string>();

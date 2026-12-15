@@ -18,7 +18,22 @@ export interface PcNotification {
   body: string;
   /** Web de origen si viene del navegador («web.whatsapp.com»). */
   via?: string;
+  /** Enlace que abre la conversación exacta (si la app lo pone en la notificación y es de confianza). */
+  link?: string;
   at: number;
+}
+
+/** Esquemas que KROO abre desde una notificación (abren la app en el chat, nunca ejecutan nada). */
+const SAFE_SCHEMES = /^(https?|whatsapp|tg|msteams|slack|discord|spotify|mailto|ms-outlook|outlookmail|zoommtg|notion|instagram|fb-messenger|sgnl|skype):/i;
+export function safeLink(raw: string): string {
+  const v = raw.trim();
+  if (!v || v.length > 1000 || /[\s"'<>`]/.test(v) || !SAFE_SCHEMES.test(v)) return '';
+  try {
+    const u = new URL(v);
+    return /^https?:$/.test(u.protocol) && !u.hostname ? '' : v;
+  } catch {
+    return '';
+  }
 }
 
 export interface NotifStatus {
@@ -165,16 +180,20 @@ const decode = (s: string) =>
     });
 
 /** Saca título, texto y origen del XML de una notificación de Windows. */
-export function parseToast(xml: string): { title: string; body: string; via: string } {
+export function parseToast(xml: string): { title: string; body: string; via: string; link: string } {
   const texts: string[] = [];
   let via = '';
+  // <toast launch="whatsapp://…" activationType="protocol">: abre la conversación exacta.
+  const head = xml.match(/<toast\b([^>]*)>/i)?.[1] ?? '';
+  const attr = (name: string) => decode(head.match(new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`, 'i'))?.[1] ?? head.match(new RegExp(`\\b${name}\\s*=\\s*'([^']*)'`, 'i'))?.[1] ?? '');
+  const link = /^protocol$/i.test(attr('activationType')) ? safeLink(attr('launch')) : '';
   for (const m of xml.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/gi)) {
     const v = decode(m[2]).replace(/\s+/g, ' ').trim();
     if (!v) continue;
     if (/placement\s*=\s*["']attribution["']/i.test(m[1])) via = v.replace(/^(via|vía|desde)\s+/i, '');
     else texts.push(v);
   }
-  return { title: texts[0] ?? '', body: texts.slice(1).join(' · '), via };
+  return { title: texts[0] ?? '', body: texts.slice(1).join(' · '), via, link };
 }
 
 const KNOWN: [RegExp, string][] = [
@@ -251,7 +270,7 @@ function handleLine(line: string) {
   const t = parseToast(xml);
   if (!t.title && !t.body) return;
   if (list.some((n) => n.id === id)) return;
-  const n: PcNotification = { id, app: appName(aumid, t.via), appId: aumid, title: t.title.slice(0, 200), body: t.body.slice(0, 600), via: t.via || undefined, at: fromFiletime(Number(at)) };
+  const n: PcNotification = { id, app: appName(aumid, t.via), appId: aumid, title: t.title.slice(0, 200), body: t.body.slice(0, 600), via: t.via || undefined, link: t.link || undefined, at: fromFiletime(Number(at)) };
   list = [n, ...list].sort((a, b) => b.at - a.at).slice(0, MAX);
   if (tag === 'N') pending.push(n);
 }

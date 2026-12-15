@@ -1,10 +1,11 @@
 // La isla dinámica de KROO: una píldora negra arriba de la pantalla (o un notch pegado al borde) que cambia
 // de forma con muelles físicos según lo que pasa. Un clic: hablar. Doble clic: abrir la interfaz completa.
 // Clic derecho: menú. Y si entrenas tu voz, basta con decir «KROO».
-import { AlertTriangle, BellRing, Timer } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, BellRing, Check, CornerUpLeft, SendHorizontal, Timer, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { cancel, getAssistant, isRecording, listen, say, useAssistant, verifyWake, wakeHeard, wakeUtterance } from '../assistant';
 import { briefingText } from '../briefing';
+import { buildReview, reviewText } from '../review';
 import { Wordmark } from '../components/Brand';
 import { fmt, phaseLabel, useFocus } from '../focus';
 import { SPRINGS, SpringGroup, type SpringConfig } from '../island/spring';
@@ -13,7 +14,7 @@ import { onLevel, pushLevel, stopSpeaking, wakeChime } from '../voice';
 import { loadModel, onModelChange, WakeListener } from '../wake/listener';
 import type { WakeModel } from '../wake/engine';
 
-export type IslandMode = 'compact' | 'peek' | 'activity' | 'listen' | 'think' | 'reply' | 'alert' | 'error' | 'opening';
+export type IslandMode = 'compact' | 'peek' | 'activity' | 'listen' | 'think' | 'reply' | 'alert' | 'respond' | 'error' | 'opening';
 
 type Box = { w: number; h: number; r: number };
 const SIZES: Record<'island' | 'notch', Record<IslandMode, Box>> = {
@@ -25,6 +26,7 @@ const SIZES: Record<'island' | 'notch', Record<IslandMode, Box>> = {
     think: { w: 352, h: 60, r: 30 },
     reply: { w: 452, h: 120, r: 34 },
     alert: { w: 412, h: 84, r: 34 },
+    respond: { w: 452, h: 176, r: 30 },
     error: { w: 412, h: 84, r: 30 },
     opening: { w: 600, h: 300, r: 42 },
   },
@@ -36,6 +38,7 @@ const SIZES: Record<'island' | 'notch', Record<IslandMode, Box>> = {
     think: { w: 360, h: 62, r: 26 },
     reply: { w: 460, h: 124, r: 30 },
     alert: { w: 420, h: 88, r: 30 },
+    respond: { w: 460, h: 180, r: 28 },
     error: { w: 420, h: 88, r: 28 },
     opening: { w: 600, h: 300, r: 38 },
   },
@@ -65,6 +68,11 @@ export default function Island() {
   const [busy, setBusy] = useState(false);
   const [keyOk, setKeyOk] = useState(false);
   const [replyH, setReplyH] = useState(0);
+  // Responder a una notificación: sugerencias, borrador y resultado.
+  const [respond, setRespond] = useState<{ nid: string; app: string; text: string } | null>(null);
+  const [sugs, setSugs] = useState<string[] | null>(null);
+  const [draft, setDraft] = useState('');
+  const [respondMsg, setRespondMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const isle = useRef<HTMLDivElement>(null);
   const replyBody = useRef<HTMLDivElement>(null);
@@ -78,7 +86,13 @@ export default function Island() {
   const head = alerts[0] ?? null;
   const idleNow = a.status === 'idle' || a.status === 'error';
   const alert = head && (alertTalking || (idleNow && !hold && !opening)) ? head : null;
-  const pushAlert = (x: Omit<IsleAlert, 'id'>) => setAlerts((q) => (q.length >= 12 ? q : [...q, { ...x, id: ++alertSeq }]));
+  // Un aviso con la misma `key` sustituye al anterior (p. ej. «Guardando tu idea…» → «Idea guardada»).
+  const pushAlert = (x: Omit<IsleAlert, 'id'>) =>
+    setAlerts((q) => {
+      const i = x.key ? q.findIndex((a) => a.key === x.key) : -1;
+      if (i >= 0) return q.map((a, j) => (j === i ? { ...x, id: ++alertSeq } : a));
+      return q.length >= 12 ? q : [...q, { ...x, id: ++alertSeq }];
+    });
   const dropAlert = (id: number) => setAlerts((q) => q.filter((x) => x.id !== id));
   const spokenAlert = useRef(0);
   useEffect(() => {
@@ -90,7 +104,7 @@ export default function Island() {
   // Se va sola (antes si no tiene voz); con el ratón encima espera.
   useEffect(() => {
     if (!alert || hover || alertTalking) return;
-    const t = window.setTimeout(() => dropAlert(alert.id), alert.speak ? 2600 : alert.kind === 'notif' ? 6500 : 9000);
+    const t = window.setTimeout(() => dropAlert(alert.id), alert.action ? (alert.speak ? 6000 : 14000) : alert.speak ? 2600 : alert.kind === 'notif' ? 6500 : 9000);
     return () => window.clearTimeout(t);
   }, [alert?.id, hover, alertTalking]);
 
@@ -110,7 +124,9 @@ export default function Island() {
   const lastAnswer = [...data.chat].reverse().find((m) => m.role === 'assistant');
   const mode: IslandMode = opening
     ? 'opening'
-    : alert
+    : respond
+      ? 'respond'
+      : alert
       ? 'alert'
       : localError
         ? 'error'
@@ -177,6 +193,7 @@ export default function Island() {
   useLayoutEffect(() => {
     const target = { ...SIZES[style][mode] };
     if (mode === 'reply' && replyH) target.h = Math.max(96, Math.min(250, replyH));
+    if (mode === 'respond' && replyH) target.h = Math.max(150, Math.min(300, replyH));
     const now = springs.current?.current;
     let cfg: SpringConfig = SPRINGS.shape;
     if (now) {
@@ -275,8 +292,44 @@ export default function Island() {
   }, [wakeOn, model]);
   useEffect(() => listener.current?.setOptions({ sensitivity: s.wakeSensitivity }), [s.wakeSensitivity]);
   useEffect(() => {
-    if (listener.current) listener.current.paused = busy || a.status !== 'idle' || !!alert;
-  }, [busy, a.status, alert, wakeOn]);
+    if (listener.current) listener.current.paused = busy || a.status !== 'idle' || !!alert || !!respond;
+  }, [busy, a.status, alert, respond, wakeOn]);
+
+  // ---------- responder ----------
+  const closeRespond = () => {
+    setRespond(null);
+    setRespondMsg(null);
+    window.kroo?.island.focus(false);
+  };
+  const startRespond = (x: IsleAlert) => {
+    if (!x.nid) return;
+    stopSpeaking();
+    dropAlert(x.id);
+    setRespond({ nid: x.nid, app: x.app ?? 'Mensaje', text: x.text });
+    setSugs(null);
+    setDraft('');
+    setRespondMsg(null);
+    window.kroo?.island.focus(true);
+    void window.kroo?.notifs.suggest(x.nid).then((r) => setSugs(r.ok ? r.replies : []));
+  };
+  const sendRespond = async (text: string) => {
+    if (!respond || !text.trim()) return;
+    const r = await window.kroo?.notifs.reply(respond.nid, text);
+    setRespondMsg(r?.ok ? { ok: true, text: r.note ?? 'Copiada.' } : { ok: false, text: r?.error ?? 'No se pudo.' });
+    window.kroo?.island.focus(false);
+  };
+  // Se cierra sola: 3 s después de copiarla, o al minuto sin tocarla.
+  useEffect(() => {
+    if (!respond) return;
+    const t = window.setTimeout(closeRespond, respondMsg ? 3800 : 60_000);
+    return () => window.clearTimeout(t);
+  }, [respond, respondMsg, draft]);
+  useEffect(() => {
+    if (!respond) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRespond();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [respond]);
 
   // ---------- acciones ----------
   const toggleTalk = () => {
@@ -313,7 +366,7 @@ export default function Island() {
       window.kroo?.island.onSummon(() => toggleRef.current()),
       window.kroo?.island.onSay((m) => {
         setHold(false);
-        pushAlert({ kind: 'nudge', text: m.text, kicker: m.kicker || 'Recordatorio', speak: m.speak });
+        pushAlert({ kind: 'nudge', text: m.text, kicker: m.kicker || 'Recordatorio', speak: m.speak, key: m.key });
       }),
       window.kroo?.notifs.onNew((list) => {
         if (focusOn.current) {
@@ -326,7 +379,13 @@ export default function Island() {
           pushAlert({ kind: 'notif', app: apps.length === 1 ? apps[0] : 'Notificaciones', appId: apps.length === 1 ? list[0].appId : undefined, kicker: apps.length === 1 ? apps[0] : 'Notificaciones', text: `${list.length} nuevas${apps.length > 1 ? ` de ${listEs(apps.slice(0, 3))}` : ''}: ${list[0].title}${list[0].body ? ` · ${list[0].body}` : ''}` });
           return;
         }
-        for (const n of list) pushAlert({ kind: 'notif', app: n.app, appId: n.appId, kicker: n.app, text: n.body ? `${n.title}: ${n.body}` : n.title });
+        for (const n of list) pushAlert({ kind: 'notif', app: n.app, appId: n.appId, nid: n.id, kicker: n.app, text: n.body ? `${n.title}: ${n.body}` : n.title });
+      }),
+      // Revisión del domingo: la semana en dos frases y un botón para verla entera.
+      window.kroo?.onReview(({ speak }) => {
+        const text = reviewText(buildReview('this'));
+        window.kroo?.notify('Tu revisión semanal', text, 'review:this');
+        pushAlert({ kind: 'nudge', kicker: 'Revisión semanal', text, speak, key: 'review', action: { label: 'Ver', page: 'review:this' } });
       }),
       // Resumen del día: aparece como respuesta de KROO (y la dice si eliges «con voz»).
       window.kroo?.onBriefing(({ speak }) => {
@@ -360,6 +419,8 @@ export default function Island() {
   useEffect(() => window.kroo?.island.layout(style === 'notch'), [style]);
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+    // Botones y campos de la isla (responder, sugerencias…) no arrastran: tienen que recibir su clic.
+    if ((e.target as HTMLElement).closest('button, input, textarea, select, a') || respond) return;
     dragging.current = { x: e.screenX, y: e.screenY, on: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -416,6 +477,7 @@ export default function Island() {
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           onClick={(e) => {
+            if (respond || (e.target as HTMLElement).closest('.isle-act')) return;
             if (suppressClick.current) {
               suppressClick.current = false;
               return;
@@ -425,7 +487,7 @@ export default function Island() {
             clickTimer.current = window.setTimeout(() => toggleRef.current(), 230);
           }}
           onDoubleClick={() => {
-            if (!lifted) openFull();
+            if (!lifted && !respond) openFull();
           }}
           onContextMenu={(e) => {
             e.preventDefault();
@@ -514,7 +576,76 @@ export default function Island() {
                   </small>
                   <b className="isle__clamp">{alert.text}</b>
                 </div>
+                {alert.action && !alertTalking ? (
+                  <button
+                    className="isle-act"
+                    onClick={() => {
+                      window.kroo?.main.go(alert.action!.page);
+                      dropAlert(alert.id);
+                    }}
+                    title={alert.action.label}
+                  >
+                    <ArrowUpRight size={14} />
+                    <span>{alert.action.label}</span>
+                  </button>
+                ) : null}
+                {alert.kind === 'notif' && alert.nid && !alertTalking ? (
+                  <button className="isle-act" onClick={() => startRespond(alert)} title="Responder">
+                    <CornerUpLeft size={14} />
+                    <span>Responder</span>
+                  </button>
+                ) : null}
                 {alertTalking ? <Bars /> : alerts.length > 1 && <span className="isle-count">+{alerts.length - 1}</span>}
+              </div>
+            )}
+
+            {mode === 'respond' && respond && (
+              <div className="isle-respond" ref={replyBody}>
+                <div className="isle-respond__head">
+                  <span className="isle-badge isle-app isle-app--sm" style={{ '--hue': hueOf(respond.app) } as CSSProperties} aria-hidden>
+                    {respond.app.trim().charAt(0).toUpperCase()}
+                  </span>
+                  <div className="isle__text">
+                    <small className="isle__kicker">Responder · {respond.app}</small>
+                    <b className="isle__clamp">{respond.text}</b>
+                  </div>
+                  <button className="isle-x" onClick={closeRespond} aria-label="Cerrar">
+                    <X size={14} />
+                  </button>
+                </div>
+                {respondMsg ? (
+                  <p className={`isle-respond__done ${respondMsg.ok ? '' : 'is-error'}`}>
+                    {respondMsg.ok ? <Check size={15} /> : <AlertTriangle size={15} />}
+                    <span>{respondMsg.text}</span>
+                  </p>
+                ) : (
+                  <>
+                    <div className="isle-sugs">
+                      {sugs === null ? (
+                        <span className="isle-shimmer isle-sugs__wait">Pensando respuestas…</span>
+                      ) : (
+                        sugs.map((x) => (
+                          <button key={x} className="isle-sug" onClick={() => void sendRespond(x)} title={x}>
+                            {x}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                    <form
+                      className="isle-input"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void sendRespond(draft);
+                      }}
+                    >
+                      <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="O escribe tu respuesta…" maxLength={2000} aria-label="Tu respuesta" />
+                      <button type="submit" disabled={!draft.trim()} aria-label="Copiar y abrir la app" title="Copiar y abrir">
+                        <SendHorizontal size={15} />
+                      </button>
+                    </form>
+                    <small className="isle-respond__hint">Se copia y se abre {respond.app}: pega con Ctrl+V y pulsa Enter.</small>
+                  </>
+                )}
               </div>
             )}
 
@@ -544,7 +675,19 @@ export default function Island() {
   );
 }
 
-type IsleAlert = { id: number; kind: 'nudge' | 'notif'; text: string; kicker: string; app?: string; appId?: string; speak?: boolean };
+type IsleAlert = {
+  id: number;
+  kind: 'nudge' | 'notif';
+  text: string;
+  kicker: string;
+  app?: string;
+  appId?: string;
+  nid?: string;
+  speak?: boolean;
+  key?: string;
+  /** Botón que abre una sección de la ventana principal (p. ej. «Ver» la revisión semanal). */
+  action?: { label: string; page: string };
+};
 let alertSeq = 0;
 const listEs = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
 /** Un color estable por app (para su inicial en la isla). */

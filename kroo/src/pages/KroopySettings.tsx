@@ -188,6 +188,21 @@ export function BriefingSettings({ main, setSys }: { main: KrooMainSettings | nu
           ))}
         </div>
       </div>
+      <div className="field">
+        <span>Revisión semanal (domingo): cómo ha ido la semana y tu foco para la siguiente</span>
+        <div className="seg">
+          {opts.map((o) => (
+            <button key={o.id} className={main?.review === o.id ? 'is-active' : ''} onClick={() => setSys({ review: o.id })} disabled={!main}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <label className="field field--inline">
+        <span>El domingo a las</span>
+        <input type="time" value={main?.reviewTime ?? '19:00'} onChange={(e) => e.target.value && setSys({ reviewTime: e.target.value })} disabled={!main || main.review === 'off'} />
+        <span className="muted">o cuando quieras en «Tu semana»</span>
+      </label>
       {!status?.connected && <p className="muted small">Los avisos usan tus datos de KROOPY: conecta tu cuenta arriba.</p>}
       <p className="muted small">El aviso del gym sale a la «hora de aviso» del hábito en KROOPY (pídeselo a KROO: «avísame del gym a las 19:00»).</p>
     </>

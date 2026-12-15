@@ -1,7 +1,11 @@
 // Herramientas que KROO ejecuta sobre tus datos (las pide el cerebro desde el proceso principal).
 import { celebrateAt } from './celebrate';
 import { focus, fmt, phaseLabel } from './focus';
+import { getKroopy, kroopyOn } from './kroopy';
 import { actions, dayKey, getData, streak, type Priority, type Task } from './store';
+import { metricsForAI } from './metrics';
+import { reviewForAI } from './review';
+import { entriesFromArgs, logWorkout, stats as workoutStats } from './workouts';
 
 const norm = (s: string) =>
   s
@@ -76,6 +80,18 @@ export async function runTool(name: string, a: Args): Promise<unknown> {
       const fresh = getData().habits.find((x) => x.id === h!.id)!;
       return { ok: true, habit: fresh.name, doneToday: want, streak: streak(fresh.days) };
     }
+    case 'log_workout': {
+      const r = await logWorkout(entriesFromArgs(a), { day: a.day, markGym: a.markGym !== false });
+      if (!r.ok) return r;
+      const s = workoutStats();
+      return { ...r, thisWeek: s.ok ? s.thisWeek : undefined };
+    }
+    case 'weekly_review':
+      return reviewForAI(a.week === 'last' ? 'last' : 'this');
+    case 'workout_stats':
+      return workoutStats(a.exercise ? String(a.exercise) : undefined);
+    case 'social_metrics':
+      return metricsForAI({ days: typeof a.days === 'number' ? a.days : undefined, platform: a.platform ? String(a.platform) : undefined });
     case 'add_note': {
       const id = actions.addNote();
       actions.editNote(id, { title: String(a.title ?? '').slice(0, 120), body: String(a.body ?? '') });
@@ -91,6 +107,12 @@ export async function runTool(name: string, a: Args): Promise<unknown> {
       return { count: notes.length, notes };
     }
     case 'focus': {
+      if (a.activity) actions.setSettings({ focusActivity: a.activity });
+      if (a.project !== undefined) {
+        const q = norm(String(a.project));
+        const p = q ? getKroopy().snap?.projects.find((x) => x.stage !== 'published' && norm(x.title).includes(q)) : undefined;
+        actions.setSettings({ focusProject: p?.id ?? '' });
+      }
       if (a.minutes && (a.action === 'start' || a.action === 'reset')) {
         actions.setSettings({ focusMin: a.minutes });
         focus.setPhase('focus');
@@ -99,7 +121,9 @@ export async function runTool(name: string, a: Args): Promise<unknown> {
       if (a.action === 'pause') focus.pause();
       if (a.action === 'reset') focus.reset();
       const s = focus.get();
-      return { ok: true, phase: phaseLabel[s.phase], running: s.running, remaining: fmt(s.remaining) };
+      const st = getData().settings;
+      const proj = st.focusProject ? getKroopy().snap?.projects.find((p) => p.id === st.focusProject)?.title : undefined;
+      return { ok: true, phase: phaseLabel[s.phase], running: s.running, remaining: fmt(s.remaining), countsInKroopy: kroopyOn() && st.focusActivity !== 'off' ? { activity: st.focusActivity, project: proj ?? null } : false };
     }
     case 'remember': {
       actions.remember(String(a.fact ?? ''));

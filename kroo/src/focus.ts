@@ -2,6 +2,32 @@
 // local; solo la ventana principal cierra las sesiones, para no contarlas dos veces.
 import { useSyncExternalStore } from 'react';
 import { actions, getData } from './store';
+import { getKroopy, kroopyOn } from './kroopy';
+
+export const ACTIVITY_ES: Record<string, string> = {
+  planning: 'planificación',
+  scripting: 'guion',
+  recording: 'grabación',
+  editing: 'edición',
+  publishing: 'publicación',
+  admin: 'gestión',
+  learning: 'aprender',
+};
+
+/** Suma los minutos a «minutos creando» de KROOPY. Devuelve el texto para el aviso (o '' si no se apuntó). */
+async function logToKroopy(minutes: number): Promise<string> {
+  const s = getData().settings;
+  if (minutes < 1 || s.focusActivity === 'off' || !kroopyOn() || !window.kroo?.kroopy) return '';
+  const project = s.focusProject ? getKroopy().snap?.projects.find((p) => p.id === s.focusProject) : undefined;
+  const r = await window.kroo.kroopy.op('time.log', {
+    minutes,
+    activity: s.focusActivity,
+    projectId: project?.id,
+    note: 'Sesión de enfoque en KROO',
+  });
+  if (!r.ok) return '';
+  return `Apuntados ${minutes} min de ${ACTIVITY_ES[s.focusActivity] ?? s.focusActivity} en KROOPY${project ? ` («${project.title}»)` : ''}.`;
+}
 
 export type Phase = 'focus' | 'break' | 'long';
 
@@ -114,10 +140,12 @@ export function notify(title: string, body: string) {
 function complete() {
   chime();
   if (st.phase === 'focus') {
-    actions.logSession(Math.round(st.total / 60_000));
+    const minutes = Math.round(st.total / 60_000);
+    actions.logSession(minutes);
     const cycle = st.cycle + 1;
     const next: Phase = cycle % 4 === 0 ? 'long' : 'break';
-    notify('¡Sesión de enfoque terminada! 🎉', next === 'long' ? 'Llevas 4 seguidas: toca un descanso largo.' : 'Buen trabajo. Toca un descanso corto.');
+    const body = next === 'long' ? 'Llevas 4 seguidas: toca un descanso largo.' : 'Buen trabajo. Toca un descanso corto.';
+    void logToKroopy(minutes).then((k) => notify('¡Sesión de enfoque terminada! 🎉', k ? `${body} ${k}` : body));
     set(initial(next, cycle));
   } else {
     notify('Se acabó el descanso', 'Cuando quieras, empezamos otra sesión de enfoque.');
@@ -138,7 +166,15 @@ export const focus = {
   reset() {
     set(initial(st.phase, st.cycle));
   },
+  /** Pasa a la siguiente fase. Si cortas una sesión de enfoque con 5 min o más, ese tiempo también cuenta. */
   skip() {
+    if (st.phase === 'focus' && !isIsland()) {
+      const done = Math.floor((st.total - (st.running && st.endAt ? Math.max(0, st.endAt - Date.now()) : st.remaining)) / 60_000);
+      if (done >= 5) {
+        actions.logSession(done);
+        void logToKroopy(done).then((k) => k && notify('Sesión cortada', k));
+      }
+    }
     set(initial(st.phase === 'focus' ? 'break' : 'focus', st.cycle));
   },
   setPhase(p: Phase) {

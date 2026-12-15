@@ -886,6 +886,101 @@ export function logTime(p: { minutes: number; activity?: (typeof ACTIVITIES)[num
   });
 }
 
+// ---------- métricas de redes (importadas de un archivo) ----------
+
+export interface MetricInput {
+  title: string;
+  platformId: string;
+  publishedDate: string;
+  publishedTime?: string;
+  format?: string;
+  views?: number;
+  likes?: number;
+  comments?: number;
+  shares?: number;
+  saves?: number;
+  reach?: number;
+  followersGained?: number;
+  externalId?: string;
+  url?: string;
+}
+const FORMATS = ['vertical', 'horizontal', 'carousel', 'photo', 'story', 'live'];
+const NETWORK: Record<string, string> = { tiktok: 'tiktok', ig_reels: 'instagram', ig_stories: 'instagram', yt_shorts: 'youtube', yt_long: 'youtube' };
+const count = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.min(Math.round(n), 1e12) : 0);
+const hash = (s: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+};
+
+/** Id de la publicación: el mismo que usa KROOPY al importar de una cuenta conectada (`red-idDelPost`), para no duplicarla. */
+export function metricId(m: Pick<MetricInput, 'platformId' | 'externalId' | 'title' | 'publishedDate'>): string {
+  const net = NETWORK[m.platformId] ?? m.platformId;
+  const ext = String(m.externalId ?? '').replace(/[^A-Za-z0-9_-]/g, '');
+  if (ext) return `${net}-${ext}`.slice(0, 120);
+  return `import-${net}-${hash(`${norm(m.title)}|${m.publishedDate}`)}`.replace(/[^A-Za-z0-9_-]/g, '');
+}
+
+/** Guarda (o actualiza) publicaciones con sus números en las analíticas de KROOPY. Respeta la categoría y el proyecto que ya tuvieran. */
+export function importAnalytics(rows: MetricInput[]): { created: number; updated: number; linked: number; skipped: number } {
+  if (!Array.isArray(rows)) throw new Error('No hay publicaciones que importar.');
+  if (rows.length > 5000) throw new Error('Son demasiadas filas (máximo 5000 por archivo).');
+  const known = new Set(platforms().map((p) => p.id));
+  const projects = all('projects');
+  const out = { created: 0, updated: 0, linked: 0, skipped: 0 };
+  const now = nowISO();
+  for (const m of rows) {
+    const title = clip(m?.title, 300).replace(/\s+/g, ' ').trim();
+    if (!m || !DAY.test(String(m.publishedDate)) || !known.has(String(m.platformId)) || (!title && !m.externalId)) {
+      out.skipped++;
+      continue;
+    }
+    const url = /^https?:\/\/\S+$/i.test(String(m.url ?? '')) ? clip(m.url, 500) : undefined;
+    const externalId = String(m.externalId ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 100) || undefined;
+    const id = metricId({ ...m, title, externalId });
+    const prev = cache.data.analytics[id];
+    let projectId: string | undefined = prev?.projectId;
+    if (!projectId && title.length >= 6) {
+      const n = norm(title);
+      const hit = projects.find((p) => {
+        const t = norm(p.title);
+        return t.length >= 6 && (t === n || (t.length >= 12 && n.includes(t)) || (n.length >= 12 && t.includes(n)));
+      });
+      if (hit) {
+        projectId = hit.id;
+        out.linked++;
+      }
+    }
+    const project = projectId ? cache.data.projects[projectId] : undefined;
+    put('analytics', {
+      ...(prev ?? {}),
+      id,
+      createdAt: prev?.createdAt ?? now,
+      updatedAt: now,
+      title: title || prev?.title || 'Sin título',
+      platformId: m.platformId,
+      category: prev?.category ?? project?.category ?? '',
+      format: FORMATS.includes(String(m.format)) ? m.format : (prev?.format ?? project?.format ?? 'vertical'),
+      publishedDate: m.publishedDate,
+      ...(m.publishedTime && TIME.test(m.publishedTime) ? { publishedTime: m.publishedTime } : {}),
+      views: count(m.views),
+      likes: count(m.likes),
+      comments: count(m.comments),
+      shares: count(m.shares),
+      saves: count(m.saves),
+      reach: count(m.reach),
+      followersGained: count(m.followersGained),
+      source: prev?.source ?? 'manual',
+      ...(projectId ? { projectId } : {}),
+      ...(externalId ? { externalId } : {}),
+      ...(url ? { url } : {}),
+    });
+    if (prev) out.updated++;
+    else out.created++;
+  }
+  return out;
+}
+
 const producedAt = (p: Rec) =>
   ['review', 'scheduled', 'published']
     .map((s) => p.stageDates?.[s])
@@ -976,6 +1071,8 @@ export function snapshot() {
   load();
   const today = dayStr();
   const since = dayStr(addDays(new Date(), -120));
+  const since21 = dayStr(addDays(new Date(), -21));
+  const logs = all('habitLogs').filter((l) => l.date >= since21);
   return {
     status: status(),
     today,
@@ -986,7 +1083,7 @@ export function snapshot() {
       .map((t) => ({ id: t.id, title: t.title, description: t.description ?? '', status: t.status, priority: t.priority, category: t.category, dueDate: t.dueDate, dueTime: t.dueTime, myDay: t.myDay, recurrence: t.recurrence, projectId: t.projectId, completedAt: t.completedAt, order: t.order ?? 0, subtasks: (t.subtasks ?? []).length, subtasksDone: (t.subtasks ?? []).filter((s: Rec) => s.done).length })),
     habits: all('habits')
       .filter((h) => !h.archived)
-      .map((h) => ({ id: h.id, name: h.name, description: h.description ?? '', frequency: h.frequency, days: h.days ?? [], target: h.target ?? 1, color: h.color, reminderTime: h.reminderTime, gym: isGym(h), stats: habitStats(h) })),
+      .map((h) => ({ id: h.id, name: h.name, description: h.description ?? '', frequency: h.frequency, days: h.days ?? [], target: h.target ?? 1, color: h.color, reminderTime: h.reminderTime, gym: isGym(h), stats: habitStats(h), recent: [...new Set(logs.filter((l) => l.habitId === h.id).map((l) => String(l.date)))].sort() })),
     ideas: all('ideas')
       .filter((i) => i.status !== 'archived')
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
@@ -1006,6 +1103,16 @@ export function snapshot() {
     minutesToday: all('timeLogs')
       .filter((l) => l.date === today)
       .reduce((a, l) => a + (l.minutes || 0), 0),
+    /** Publicaciones con sus números (último año), para «Métricas». */
+    analytics: all('analytics')
+      .filter((r) => String(r.publishedDate ?? '') >= dayStr(addDays(new Date(), -400)))
+      .sort((a, b) => String(b.publishedDate).localeCompare(String(a.publishedDate)))
+      .slice(0, 2000)
+      .map((r) => ({ id: r.id, title: String(r.title ?? ''), platformId: String(r.platformId ?? ''), format: r.format ?? '', category: r.category ?? '', publishedDate: String(r.publishedDate ?? ''), publishedTime: r.publishedTime as string | undefined, views: r.views || 0, likes: r.likes || 0, comments: r.comments || 0, shares: r.shares || 0, saves: r.saves || 0, reach: r.reach || 0, followersGained: r.followersGained || 0, source: String(r.source ?? 'manual'), projectId: r.projectId as string | undefined, url: r.url as string | undefined })),
+    /** Minutos creando por día (últimas 3 semanas), para la revisión semanal. */
+    minutesByDay: all('timeLogs')
+      .filter((l) => l.date >= since21)
+      .reduce<Record<string, number>>((acc, l) => ((acc[l.date] = (acc[l.date] ?? 0) + (l.minutes || 0)), acc), {}),
   };
 }
 

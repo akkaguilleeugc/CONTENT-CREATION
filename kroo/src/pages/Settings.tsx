@@ -1,4 +1,4 @@
-import { Brain, Database, Info, Keyboard, KeyRound, Palette, Timer, Trash2, User, Volume2, BellRing, Sparkles, Link2, Sunrise, ShieldCheck } from 'lucide-react';
+import { Brain, CalendarDays, Database, Download, Info, Keyboard, KeyRound, Palette, Timer, Trash2, User, Volume2, BellRing, Sparkles, Link2, Sunrise, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PageHead } from '../components/Brand';
 import { Icon } from '../components/Icon';
@@ -6,10 +6,13 @@ import { focus } from '../focus';
 import { actions, dayKey, getData, replaceAll, resetAll, useData } from '../store';
 import { IslandSettings } from './IslandSettings';
 import { BriefingSettings, KroopySettings } from './KroopySettings';
+import { CalendarSettings } from './CalendarSettings';
+import { UpdateSettings } from './UpdateSettings';
 import { PermSettings } from './PermSettings';
 import { VoiceSettings } from './VoiceSettings';
 
 const HOTKEYS = ['Alt+K', 'Ctrl+Alt+K', 'Ctrl+Shift+Space', 'Alt+Space', 'Ctrl+Alt+J', 'F9'];
+const IDEA_HOTKEYS = ['Alt+I', 'Ctrl+Alt+I', 'Alt+N', 'F8'];
 
 function NumberField({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
   const [text, setText] = useState(String(value));
@@ -70,6 +73,7 @@ export default function Settings({ onKeyChange, onHotkey, focusSection }: { onKe
   // Sistema
   const [main, setMain] = useState<KrooMainSettings | null>(null);
   const [hotkeyErr, setHotkeyErr] = useState('');
+  const [ideaErr, setIdeaErr] = useState('');
   const [reminders, setReminders] = useState<KrooReminder[]>([]);
 
   useEffect(() => {
@@ -119,6 +123,7 @@ export default function Settings({ onKeyChange, onHotkey, focusSection }: { onKe
     const r = await window.kroo.setMainSettings(patch);
     setMain(r.settings);
     setHotkeyErr(r.hotkey.ok ? '' : r.hotkey.error || 'Ese atajo no está disponible.');
+    if (patch.ideaHotkey !== undefined) setIdeaErr(r.ideaHotkey && !r.ideaHotkey.ok ? r.ideaHotkey.error || 'Ese atajo no está disponible.' : '');
     onHotkey(r.settings.hotkey);
   };
 
@@ -161,6 +166,10 @@ export default function Settings({ onKeyChange, onHotkey, focusSection }: { onKe
 
         <Section icon={<Sunrise size={16} />} title="Resumen del día y avisos" id="ajustes-briefing">
           <BriefingSettings main={main} setSys={(p) => void setSys(p)} />
+        </Section>
+
+        <Section icon={<CalendarDays size={16} />} title="Calendario" id="ajustes-calendario">
+          <CalendarSettings main={main} setSys={(p) => void setSys(p)} />
         </Section>
 
         <Section icon={<User size={16} />} title="Tú">
@@ -263,6 +272,25 @@ export default function Settings({ onKeyChange, onHotkey, focusSection }: { onKe
             </select>
           </div>
           {hotkeyErr && <p className="note note--error">{hotkeyErr}</p>}
+          <div className="field">
+            <span>Atajo para guardar lo copiado como idea</span>
+            <select value={main?.ideaHotkey ?? 'Alt+I'} onChange={(e) => void setSys({ ideaHotkey: e.target.value })} disabled={!main}>
+              {[...new Set([...(main?.ideaHotkey ? [main.ideaHotkey] : []), ...IDEA_HOTKEYS])].map((h) => (
+                <option key={h} value={h}>
+                  {h}
+                </option>
+              ))}
+              <option value="">Sin atajo</option>
+            </select>
+          </div>
+          <p className="muted small">
+            Copia un texto, un enlace o una imagen y pulsa el atajo: se guarda como idea en KROOPY (o en Notas). Con Mayús ({(main?.ideaHotkey || 'Alt+I').replace(/\+([^+]+)$/, '+Shift+$1')}) guarda una captura de la pantalla.
+          </p>
+          {ideaErr && <p className="note note--error">{ideaErr}</p>}
+          <label className="toggle">
+            <input type="checkbox" checked={main?.ideaAI ?? true} disabled={!main} onChange={(e) => void setSys({ ideaAI: e.target.checked })} />
+            <span>Que la IA le ponga título (envía lo copiado a OpenAI solo al pulsar el atajo)</span>
+          </label>
           <label className="toggle">
             <input type="checkbox" checked={!!main?.autostart} disabled={!main} onChange={(e) => void setSys({ autostart: e.target.checked })} />
             <span>Arrancar con Windows (en segundo plano)</span>
@@ -271,6 +299,10 @@ export default function Settings({ onKeyChange, onHotkey, focusSection }: { onKe
             <input type="checkbox" checked={!!main?.keepInTray} disabled={!main} onChange={(e) => void setSys({ keepInTray: e.target.checked })} />
             <span>Al cerrar la ventana, seguir en la bandeja del sistema</span>
           </label>
+        </Section>
+
+        <Section icon={<Download size={16} />} title="Actualizaciones" id="ajustes-actualizaciones">
+          <UpdateSettings main={main} setSys={(p) => void setSys(p)} />
         </Section>
 
         <Section icon={<Database size={16} />} title="Mi memoria">

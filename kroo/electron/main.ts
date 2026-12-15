@@ -2,9 +2,14 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, session, shell, Tray } from 'electron';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cancelChat, runChat, speak, testKey, transcribeAudio, type ChatRequest } from './ai';
+import { appHooks, cancelChat, runChat, speak, testKey, transcribeAudio, type ChatRequest } from './ai';
+import * as capture from './capture';
+import * as gcal from './gcal';
+import * as updater from './updater';
+import * as wakelocal from './wakelocal';
+import * as replies from './replies';
 import { elevenModels, elevenSpeak, elevenTest, elevenVoices } from './eleven';
-import { keyStatus, secretStatus, setKey, setSecret } from './key';
+import { getKey, keyStatus, secretStatus, setKey, setSecret } from './key';
 import * as kroopy from './kroopy';
 import * as notifs from './notifications';
 import * as pc from './pc';
@@ -39,8 +44,26 @@ interface MainSettings {
   notifsIsland: boolean;
   /** Apps cuyas notificaciones no salen en la isla. */
   notifsMuted: string[];
+  /** Atajo para guardar lo copiado como idea (con Mayús: una captura de pantalla). Vacío = sin atajo. */
+  ideaHotkey: string;
+  /** Usar la IA para titular las ideas guardadas con el atajo. */
+  ideaAI: boolean;
+  /** Revisión semanal del domingo: con voz, solo en la isla, o nada. */
+  review: 'voz' | 'texto' | 'off';
+  /** A partir de qué hora del domingo (HH:mm). */
+  reviewTime: string;
+  /** Último domingo en que se avisó. */
+  lastReview: string;
+  /** Avisar de los eventos de Google Calendar estos minutos antes (0 = no avisar). */
+  gcalRemind: number;
+  /** Repositorio de GitHub donde se publican las versiones de KROO («usuario/nombre»). */
+  updateRepo: string;
+  /** Buscar versiones nuevas al arrancar y cada 6 horas. */
+  updateAuto: boolean;
+  /** Última versión de la que ya se avisó (para no repetir). */
+  updateNotified: string;
 }
-const defaults: MainSettings = { hotkey: 'Alt+K', autostart: false, keepInTray: true, island: true, briefing: 'voz', briefingTime: '08:30', nudges: 'voz', lastBriefing: '', islandPos: null, perms: { ...pc.DEFAULT_PERMS }, notifsIsland: true, notifsMuted: [] };
+const defaults: MainSettings = { hotkey: 'Alt+K', autostart: false, keepInTray: true, island: true, briefing: 'voz', briefingTime: '08:30', nudges: 'voz', lastBriefing: '', islandPos: null, perms: { ...pc.DEFAULT_PERMS }, notifsIsland: true, notifsMuted: [], ideaHotkey: 'Alt+I', ideaAI: true, review: 'texto', reviewTime: '19:00', lastReview: '', gcalRemind: 10, updateRepo: 'akkaguilleeugc/CONTENT-CREATION', updateAuto: true, updateNotified: '' };
 const settingsFile = () => join(app.getPath('userData'), 'main-settings.json');
 let settings: MainSettings = { ...defaults };
 
@@ -48,6 +71,8 @@ let win: BrowserWindow | null = null;
 let island: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let quitting = false;
+let prompter: BrowserWindow | null = null;
+let prompterScript: { title: string; sections: { label: string; text: string }[] } | null = null;
 
 function loadSettings() {
   try {
@@ -263,6 +288,49 @@ function createIsland() {
   });
 }
 
+/** Teleprompter: ventana siempre encima, arriba en el centro (debajo de la cámara y de la isla). */
+function openPrompter(raw: unknown): { ok: boolean; error?: string } {
+  const r = (raw ?? {}) as { title?: unknown; sections?: unknown };
+  const sections = (Array.isArray(r.sections) ? r.sections : [])
+    .map((s) => ({ label: String((s as { label?: unknown })?.label ?? '').slice(0, 60), text: String((s as { text?: unknown })?.text ?? '').slice(0, 20_000) }))
+    .filter((s) => s.text.trim())
+    .slice(0, 30);
+  if (!sections.length) return { ok: false, error: 'Ese guion está vacío.' };
+  prompterScript = { title: String(r.title ?? 'Guion').slice(0, 200), sections };
+  if (prompter && !prompter.isDestroyed()) {
+    prompter.webContents.send('kroo:prompter:load', prompterScript);
+    prompter.show();
+    prompter.focus();
+    return { ok: true };
+  }
+  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  const w = Math.min(860, area.width - 80);
+  const h = Math.min(360, Math.round(area.height * 0.42));
+  prompter = new BrowserWindow({
+    x: area.x + Math.round((area.width - w) / 2),
+    y: area.y + 64,
+    width: w,
+    height: h,
+    minWidth: 460,
+    minHeight: 200,
+    frame: false,
+    backgroundColor: '#07080a',
+    alwaysOnTop: true,
+    title: 'Teleprompter · KROO',
+    icon: ICON,
+    show: false,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
+  });
+  prompter.setAlwaysOnTop(true, 'floating');
+  prompter.loadFile(INDEX, { hash: 'prompter' });
+  prompter.once('ready-to-show', () => prompter?.show());
+  guard(prompter);
+  prompter.on('closed', () => {
+    prompter = null;
+  });
+  return { ok: true };
+}
+
 function destroyIsland() {
   island?.destroy();
   island = null;
@@ -284,9 +352,9 @@ function summon() {
 }
 
 /** Muestra un aviso en la isla (y lo dice en voz alta si `speak`). Sin isla, solo queda la notificación. */
-function islandSay(text: string, opts: { kicker?: string; speak?: boolean } = {}) {
+function islandSay(text: string, opts: { kicker?: string; speak?: boolean; key?: string } = {}) {
   if (!island) return;
-  const payload = { text, kicker: opts.kicker ?? 'Recordatorio', speak: opts.speak !== false };
+  const payload = { text, kicker: opts.kicker ?? 'Recordatorio', speak: opts.speak !== false, key: opts.key };
   const go = () => island?.webContents.send('kroo:island:say', payload);
   if (island.webContents.isLoading()) island.webContents.once('did-finish-load', go);
   else go();
@@ -320,7 +388,41 @@ function tick() {
       target?.webContents.send('kroo:briefing', { speak: settings.briefing === 'voz' });
     }
   }
+  // Google Calendar: se actualiza cada 15 min y avisa antes de cada evento con hora.
+  if (gcal.status().configured) {
+    const st = gcal.status();
+    if (!st.syncing && (!st.lastSync || Date.now() - st.lastSync > 15 * 60_000)) void gcal.sync();
+    if (settings.nudges !== 'off' && settings.gcalRemind > 0) {
+      for (const e of gcal.startingWithin(settings.gcalRemind)) {
+        if (gcalReminded.has(e.id)) continue;
+        gcalReminded.add(e.id);
+        const mins = Math.max(1, Math.round((e.at - Date.now()) / 60_000));
+        const text = `${e.title} a las ${e.startTime}${e.location ? `, en ${e.location}` : ''}.`;
+        notify(`En ${mins} min · Calendario`, text);
+        if (process.env.KROO_MOCK_LOG) console.log(`[gcal] aviso: ${e.title}`);
+        nudgeQueue.push({ title: `📅 En ${mins} min`, text: `En ${mins} minutos: ${text}` });
+      }
+      if (!nudgeTimer) pumpNudges();
+    }
+  }
+  // Revisión semanal: el domingo, una vez, la primera vez que KROO está encendido desde la hora elegida (hasta 5 h después).
+  if (settings.review !== 'off') {
+    const now = new Date();
+    const sunday = now.getDay() === 0 || (process.env.KROO_MOCK === '1' && process.env.KROO_MOCK_SUNDAY === '1');
+    const today = kroopy.dayStr();
+    const [h, m] = (settings.reviewTime || '19:00').split(':').map(Number);
+    const late = new Date();
+    late.setHours(h + 5, m, 0, 0);
+    if (sunday && settings.lastReview !== today && hhmm(now) >= settings.reviewTime && now < late && !lastBusy) {
+      settings.lastReview = today;
+      saveSettings();
+      if (process.env.KROO_MOCK_LOG) console.log('[review] aviso del domingo');
+      (island ?? win)?.webContents.send('kroo:review', { speak: settings.review === 'voz' });
+    }
+  }
 }
+
+const gcalReminded = new Set<string>();
 
 // Los avisos que coinciden se enseñan en la isla de uno en uno, para que no se pisen.
 const nudgeQueue: { title: string; text: string }[] = [];
@@ -364,6 +466,7 @@ function islandMenu() {
   const menu = Menu.buildFromTemplate([
     { label: 'Abrir KROO', click: revealMain },
     { label: `Hablar con KROO (${settings.hotkey})`, click: summon },
+    { label: `Guardar lo copiado como idea${settings.ideaHotkey ? ` (${settings.ideaHotkey})` : ''}`, click: () => void saveIdea(false) },
     { type: 'separator' },
     ...wakeMenu(),
     { label: 'Ajustes de la isla y de «KROO»…', click: () => openSettings('island') },
@@ -395,6 +498,16 @@ function islandMenu() {
 function openSettings(section: string) {
   revealMain();
   const send = () => win?.webContents.send('kroo:open-settings', section);
+  if (win?.webContents.isLoading()) win.webContents.once('did-finish-load', send);
+  else send();
+}
+
+const PAGES = ['kroo', 'home', 'review', 'pc', 'tasks', 'habits', 'workouts', 'content', 'metrics', 'focus', 'notes', 'settings'];
+/** Abre la ventana principal en una sección (desde la isla o una notificación). */
+function openPage(page: string) {
+  if (!PAGES.includes(page.split(':')[0]) || page.length > 40) return;
+  revealMain();
+  const send = () => win?.webContents.send('kroo:main:go', page);
   if (win?.webContents.isLoading()) win.webContents.once('did-finish-load', send);
   else send();
 }
@@ -445,6 +558,7 @@ function createTray() {
     Menu.buildFromTemplate([
       { label: 'Abrir KROO', click: revealMain },
       { label: `Hablar con KROO (${settings.hotkey})`, click: summon },
+      { label: `Guardar lo copiado como idea${settings.ideaHotkey ? ` (${settings.ideaHotkey})` : ''}`, click: () => void saveIdea(false) },
       { label: settings.island ? 'Ocultar la isla' : 'Mostrar la isla', click: () => setIsland(!settings.island) },
       ...wakeMenu(),
       { type: 'separator' },
@@ -460,14 +574,41 @@ function createTray() {
   tray.on('click', revealMain);
 }
 
-function applyHotkey(): { ok: boolean; error?: string } {
-  globalShortcut.unregisterAll();
-  if (!settings.hotkey) return { ok: true };
+const withShift = (h: string) => (/\bShift\b/i.test(h) ? '' : h.replace(/\+([^+]+)$/, '+Shift+$1'));
+
+function tryRegister(accel: string, fn: () => void): { ok: boolean; error?: string } {
+  if (!accel) return { ok: true };
   try {
-    const ok = globalShortcut.register(settings.hotkey, summon);
-    return ok ? { ok: true } : { ok: false, error: `Otra app ya usa ${settings.hotkey}. Elige otro atajo.` };
+    return globalShortcut.register(accel, fn) ? { ok: true } : { ok: false, error: `Otra app ya usa ${accel}. Elige otro atajo.` };
   } catch {
     return { ok: false, error: 'Ese atajo no es válido.' };
+  }
+}
+
+let ideaHotkeyResult: { ok: boolean; error?: string } = { ok: true };
+function applyHotkey(): { ok: boolean; error?: string } {
+  globalShortcut.unregisterAll();
+  const main = tryRegister(settings.hotkey, summon);
+  ideaHotkeyResult = settings.ideaHotkey === settings.hotkey ? { ok: false, error: 'Ese atajo ya es el de hablar con KROO.' } : tryRegister(settings.ideaHotkey, () => void saveIdea(false));
+  if (ideaHotkeyResult.ok && settings.ideaHotkey) tryRegister(withShift(settings.ideaHotkey), () => void saveIdea(true));
+  return main;
+}
+
+/** Atajo de ideas: guarda lo copiado (o la pantalla) en KROOPY y lo enseña en la isla. */
+let savingIdea = false;
+async function saveIdea(screenToo: boolean, by: 'tú' | 'kroo' = 'tú') {
+  if (savingIdea) return { ok: false, error: 'Ya estoy guardando una idea.' };
+  savingIdea = true;
+  try {
+    if (settings.ideaAI && getKey()) islandSay('Guardando tu idea…', { kicker: 'Idea', speak: false, key: 'idea' });
+    const r = await capture.captureIdea({ screen: screenToo, by });
+    if (r.ok) islandSay(`«${r.title}»`, { kicker: r.where === 'kroopy' ? 'Idea guardada en KROOPY' : 'Idea guardada en Notas', speak: false, key: 'idea' });
+    else islandSay(r.error ?? 'No se pudo guardar.', { kicker: 'Idea', speak: false, key: 'idea' });
+    if (!island) notify(r.ok ? '💡 Idea guardada' : 'No se guardó la idea', r.ok ? String(r.title) : String(r.error));
+    if (process.env.KROO_MOCK_LOG) console.log(`[idea] ${r.ok ? r.where + ' · ' + r.title : 'error · ' + r.error}`);
+    return r;
+  } finally {
+    savingIdea = false;
   }
 }
 
@@ -510,6 +651,24 @@ function registerIpc() {
   ipcMain.handle('kroo:chat', (e, req: ChatRequest) => runChat(req, e.sender, (name, args) => askRenderer(e.sender, name, args)));
   ipcMain.on('kroo:chat:cancel', (_e, id: string) => cancelChat(id));
   ipcMain.handle('kroo:transcribe', (_e, data: ArrayBuffer, hint?: string) => transcribeAudio(new Uint8Array(data), typeof hint === 'string' ? hint.slice(0, 300) : undefined));
+  // «KROO» comprobado en este PC (sin internet): entrenar con tus muestras, comprobar y aprender de los fallos.
+  ipcMain.handle('kroo:wakeLocal:status', () => wakelocal.status());
+  ipcMain.handle('kroo:wakeLocal:train', (_e, samples: ArrayBuffer[]) => (Array.isArray(samples) ? wakelocal.trainFrom(samples) : { ok: false, error: 'Sin muestras.' }));
+  ipcMain.handle('kroo:wakeLocal:verify', async (_e, wav: ArrayBuffer, sens?: string) => {
+    try {
+      const r = await wakelocal.verify(wav, sens === 'baja' || sens === 'alta' ? sens : 'normal');
+      if (process.env.KROO_MOCK_LOG && r.ok) console.log(`[wake-local] puntuación ${r.score} (umbral ${r.threshold}) → ${r.match ? 'sí' : 'no'}`);
+      return r;
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  });
+  ipcMain.handle('kroo:wakeLocal:learn', (_e, kind: string) => {
+    const ok = kind === 'pos' || kind === 'neg' ? wakelocal.learn(kind) : false;
+    if (process.env.KROO_MOCK_LOG) console.log(`[wake-local] aprende ${kind}: ${ok ? 'sí' : 'no'}`);
+    return ok;
+  });
+  ipcMain.handle('kroo:wakeLocal:clear', () => wakelocal.clear());
   // Voz de KROO: ElevenLabs (si la eliges) → OpenAI → voces de Windows (en la interfaz).
   const toAB = (a: Uint8Array) => a.buffer.slice(a.byteOffset, a.byteOffset + a.byteLength);
   ipcMain.handle('kroo:speak', async (_e, text: string, opts: { engine?: string; voice?: string; elevenVoice?: string; elevenModel?: string } | string) => {
@@ -578,6 +737,24 @@ function registerIpc() {
   });
   ipcMain.handle('kroo:activity:list', () => pc.listActivity());
   ipcMain.handle('kroo:activity:clear', () => pc.clearActivity());
+  ipcMain.handle('kroo:notifs:suggest', (_e, id: string) => replies.suggestReplies(String(id)));
+  ipcMain.handle('kroo:notifs:reply', (_e, id: string, text: string) => replies.replyTo(replies.findNotification(String(id)), String(text ?? '')));
+  // La isla no coge el foco (para no quitártelo); mientras escribes una respuesta, sí.
+  ipcMain.on('kroo:island:focus', (e, on: boolean) => {
+    if (!island || e.sender !== island.webContents) return;
+    if (on) {
+      island.setFocusable(true);
+      island.setIgnoreMouseEvents(false);
+      island.focus();
+    } else {
+      island.blur();
+      if (process.platform === 'win32') island.setFocusable(false);
+    }
+  });
+  ipcMain.handle('kroo:prompter:open', (_e, script: unknown) => openPrompter(script));
+  ipcMain.handle('kroo:prompter:get', () => prompterScript);
+  ipcMain.on('kroo:prompter:close', () => prompter?.close());
+  ipcMain.handle('kroo:idea:capture', (_e, screenToo: boolean) => saveIdea(!!screenToo));
   ipcMain.handle('kroo:notifs:list', () => ({ status: notifs.notificationsStatus(), list: notifs.listNotifications(), muted: settings.notifsMuted }));
   ipcMain.handle('kroo:notifs:clear', () => notifs.clearNotifications());
   ipcMain.handle('kroo:notifs:open', (_e, appId: string, name: string) => pc.openFromNotification(String(appId), String(name), 'tú'));
@@ -620,6 +797,7 @@ function registerIpc() {
   ipcMain.handle('kroo:main-settings', () => ({ ...settings, platform: process.platform }));
   ipcMain.handle('kroo:main-settings:set', (_e, patch: Partial<MainSettings>) => {
     const prevHotkey = settings.hotkey;
+    const prevIdea = settings.ideaHotkey;
     const prevPerms = settings.perms;
     settings = { ...settings, ...patch };
     if (patch.perms) {
@@ -638,14 +816,69 @@ function registerIpc() {
       }
       rebuildTray();
     }
+    let ideaHotkey: { ok: boolean; error?: string } = { ok: true };
+    if (patch.ideaHotkey !== undefined && patch.ideaHotkey !== prevIdea) {
+      applyHotkey();
+      ideaHotkey = ideaHotkeyResult;
+      if (!ideaHotkey.ok) {
+        settings.ideaHotkey = prevIdea;
+        applyHotkey();
+      }
+      rebuildTray();
+    }
     if (patch.autostart !== undefined) applyAutostart();
     saveSettings();
     if (patch.island !== undefined) setIsland(Boolean(patch.island));
     broadcast('kroo:main-settings', settings);
-    return { settings, hotkey };
+    return { settings, hotkey, ideaHotkey };
   });
 
-  ipcMain.on('kroo:notify', (_e, payload: { title?: string; body?: string }) => notify(String(payload?.title ?? 'KROO'), String(payload?.body ?? '')));
+  ipcMain.on('kroo:notify', (_e, payload: { title?: string; body?: string; page?: string }) =>
+    notify(String(payload?.title ?? 'KROO'), String(payload?.body ?? ''), typeof payload?.page === 'string' ? payload.page : undefined),
+  );
+  ipcMain.on('kroo:main:go', (_e, page: string) => openPage(String(page)));
+
+  // Google Calendar (dirección iCal secreta, cifrada; solo lectura).
+  // Actualizaciones (GitHub Releases, con huella SHA-256)
+  ipcMain.handle('kroo:update:status', () => updater.status());
+  ipcMain.handle('kroo:update:check', () => updater.check());
+  ipcMain.handle('kroo:update:download', () => updater.download());
+  ipcMain.handle('kroo:update:cancel', () => updater.cancel());
+  ipcMain.handle('kroo:update:install', () =>
+    updater.install(() => {
+      quitting = true;
+      app.quit();
+    }),
+  );
+  ipcMain.handle('kroo:update:repo', (_e, repo: string) => {
+    try {
+      settings.updateRepo = updater.setRepo(String(repo ?? ''));
+      saveSettings();
+      return { ok: true, status: updater.status() };
+    } catch (e) {
+      return { ok: false, error: (e as Error).message, status: updater.status() };
+    }
+  });
+  ipcMain.handle('kroo:update:token', (_e, token: string) => {
+    try {
+      updater.setToken(String(token ?? ''));
+      return { ok: true, status: updater.status() };
+    } catch (e) {
+      return { ok: false, error: (e as Error).message, status: updater.status() };
+    }
+  });
+
+  ipcMain.handle('kroo:gcal:status', () => gcal.status());
+  ipcMain.handle('kroo:gcal:connect', (_e, url: string) => gcal.connect(String(url ?? '')));
+  ipcMain.handle('kroo:gcal:disconnect', () => gcal.disconnect());
+  ipcMain.handle('kroo:gcal:sync', () => gcal.sync());
+  ipcMain.handle('kroo:gcal:events', (_e, from: string, to: string) => gcal.between(String(from), String(to)));
+  ipcMain.handle('kroo:gcal:add', async (_e, p: { title: string; date: string; startTime?: string; endTime?: string; details?: string; location?: string }) => {
+    const url = gcal.templateUrl(p ?? ({} as never));
+    if (!url) return { ok: false, error: 'Falta el título o la fecha del evento.' };
+    await shell.openExternal(url);
+    return { ok: true };
+  });
   ipcMain.on('kroo:summon', summon);
   ipcMain.on('kroo:status', (e, status: string) => {
     if (island && e.sender === island.webContents) return;
@@ -674,11 +907,13 @@ function registerIpc() {
 }
 
 /** Cambios en KROOPY pedidos desde la interfaz (los mismos que puede hacer el cerebro). */
-function kroopyOp(op: string, a: Record<string, any>): { ok: boolean; error?: string; id?: string } {
+function kroopyOp(op: string, a: Record<string, any>): { ok: boolean; error?: string; id?: string; result?: unknown } {
   if (!kroopy.connected()) return { ok: false, error: 'No has iniciado sesión en KROOPY.' };
   try {
     let r: { id: string } | null | boolean = null;
     switch (op) {
+      case 'analytics.import':
+        return { ok: true, result: kroopy.importAnalytics(a.rows) };
       case 'task.add':
         r = kroopy.addTask(a as kroopy.TaskInput);
         break;
@@ -731,10 +966,10 @@ function kroopyOp(op: string, a: Record<string, any>): { ok: boolean; error?: st
   }
 }
 
-function notify(title: string, body: string) {
+function notify(title: string, body: string, page?: string) {
   if (Notification.isSupported()) {
     const n = new Notification({ title, body, icon: ICON });
-    n.on('click', revealMain);
+    n.on('click', () => (page ? openPage(page) : revealMain()));
     n.show();
   }
   if (win && !win.isFocused()) win.flashFrame(true);
@@ -763,7 +998,24 @@ if (!app.requestSingleInstanceLock()) {
       broadcast('kroo:reminder', r);
       islandSay(`Te recuerdo: ${r.text}`);
     });
+    wakelocal.init((st) => broadcast('kroo:wakeLocal:changed', st));
     kroopy.initKroopy(() => broadcast('kroo:kroopy:changed'));
+    gcal.setOnChange(() => broadcast('kroo:gcal:changed'));
+    if (gcal.status().configured) void gcal.sync();
+    updater.init(settings.updateRepo, (s) => {
+      broadcast('kroo:update:changed', s);
+      if (s.state === 'available' && s.latest && settings.updateNotified !== s.latest) {
+        settings.updateNotified = s.latest;
+        saveSettings();
+        notify(`KROO ${s.latest} está disponible`, 'Instálala desde Ajustes → Actualizaciones. Tus datos se quedan como están.', 'settings');
+        if (process.env.KROO_MOCK_LOG) console.log(`[update] aviso: ${s.latest}`);
+      }
+    });
+    // Sin servidor de pruebas, en modo de prueba no se consulta GitHub.
+    if (settings.updateAuto && (process.env.KROO_MOCK !== '1' || process.env.KROO_UPDATE_API)) {
+      setTimeout(() => void updater.check(), process.env.KROO_MOCK === '1' ? 2500 : 25_000);
+      setInterval(() => settings.updateAuto && void updater.check(), 6 * 3600_000);
+    }
     pc.initPc({
       perms: () => settings.perms,
       window: () => win,
@@ -779,6 +1031,29 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
     notifs.setNotificationsEnabled(settings.perms.notifications);
+    capture.initCapture({
+      addNote: (title, body) => (win && !win.isDestroyed() ? win : island)?.webContents.send('kroo:note:add', { title, body }),
+      useAI: () => settings.ideaAI,
+    });
+    appHooks.saveIdea = (screenToo) => saveIdea(screenToo, 'kroo');
+    appHooks.prompter = async (o) => {
+      if (o.project) {
+        const p = kroopy.findProject(o.project);
+        if (!p) return { ok: false, error: `No encuentro el proyecto «${o.project}» en KROOPY.` };
+        const s = (p.script ?? {}) as Record<string, string>;
+        const LABELS: [string, string][] = [['hook', 'Hook'], ['intro', 'Intro'], ['body', 'Cuerpo'], ['keyPoints', 'Puntos clave'], ['cta', 'Llamada a la acción'], ['closing', 'Cierre']];
+        const sections = LABELS.filter(([k]) => s[k]?.trim()).map(([k, label]) => ({ label, text: s[k] }));
+        if (!sections.length) return { ok: false, error: `«${p.title}» aún no tiene guion. Puedo escribírtelo si quieres.` };
+        return { ...openPrompter({ title: p.title, sections }), title: p.title };
+      }
+      if (o.text?.trim()) return openPrompter({ title: o.title || 'Guion', sections: [{ label: '', text: o.text }] });
+      return { ok: false, error: 'Dime qué guion quieres en el teleprompter.' };
+    };
+    appHooks.reply = (o) => {
+      const n = replies.findLatest(o.app, o.from);
+      if (!n && (o.app || o.from)) return Promise.resolve({ ok: false, error: `No veo ninguna notificación reciente${o.from ? ` de ${o.from}` : ''}${o.app ? ` en ${o.app}` : ''}.` });
+      return replies.replyTo(n, o.text, 'kroo');
+    };
     setInterval(tick, Number(process.env.KROO_TICK_MS) || 30_000);
     setTimeout(tick, 8_000);
   });

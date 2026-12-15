@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { CountUp } from '../components/CountUp';
 import type { Page } from '../App';
-import { CalendarDays, Link2, Sparkles, Target } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Link2, Sparkles, Target } from 'lucide-react';
 import { ask, say } from '../assistant';
 import { briefingText } from '../briefing';
 import { kroopyOp, kroopyOn, dueLabel, useKroopy } from '../kroopy';
 import { agendaOf, KIND_LABEL } from './Content';
+import { useGcal } from '../gcal';
 import { GymCard } from './KHabits';
 import { KTaskRow, sortTasks } from './KTasks';
 import { Icon } from '../components/Icon';
@@ -32,6 +33,7 @@ export default function Home({ go }: { go: (p: Page) => void }) {
 /** Panel «Hoy» con tus datos de KROOPY: tareas, gym, contenido de la semana, agenda y objetivos. */
 function KroopyHome({ go, snap }: { go: (p: Page) => void; snap: KroopySnapshot }) {
   const data = useData();
+  useGcal();
   const f = useFocus();
   const mood = useMood();
   const [title, setTitle] = useState('');
@@ -88,6 +90,11 @@ function KroopyHome({ go, snap }: { go: (p: Page) => void; snap: KroopySnapshot 
             >
               Planifícame el día
             </button>
+            {[0, 1, 2].includes(now.getDay()) && (
+              <button className="btn btn--soft hero__cta" onClick={() => go('review')} title="Cómo ha ido la semana y tu foco para la siguiente">
+                <CalendarCheck size={16} /> {now.getDay() === 0 ? 'Revisión semanal' : 'Revisar la semana pasada'}
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -118,7 +125,7 @@ function KroopyHome({ go, snap }: { go: (p: Page) => void; snap: KroopySnapshot 
       </section>
 
       {gym ? (
-        <GymCard h={gym} today={today} go={() => go('habits')} />
+        <GymCard h={gym} today={today} go={() => go('habits')} log={() => go('workouts')} />
       ) : (
         <section className="card gym gym--empty">
           <Icon name="flame" size={20} />
@@ -238,6 +245,7 @@ function KroopyHome({ go, snap }: { go: (p: Page) => void; snap: KroopySnapshot 
 
 function LocalHome({ go }: { go: (p: Page) => void }) {
   const data = useData();
+  useGcal();
   const f = useFocus();
   const mood = useMood();
   const [title, setTitle] = useState('');

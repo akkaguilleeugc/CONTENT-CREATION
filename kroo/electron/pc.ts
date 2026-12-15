@@ -75,6 +75,9 @@ function loadActivity() {
   }
 }
 let saveTimer: NodeJS.Timeout | null = null;
+export function logActivity(action: string, detail: string, r: Result, by: Who) {
+  return log(action, detail, r, by);
+}
 function log(action: string, detail: string, r: Result, by: Who) {
   activity = [{ at: Date.now(), action, detail: detail.slice(0, 160), ok: r.ok, by }, ...activity].slice(0, 200);
   if (saveTimer) clearTimeout(saveTimer);
@@ -235,9 +238,8 @@ const stamp = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}.${p(d.getSeconds())}`;
 };
 
-export async function screenshot(by: Who = 'kroo'): Promise<Result> {
-  const no = denied('control');
-  if (no) return no;
+/** Imagen PNG de la pantalla donde está el ratón (sin la isla). */
+export async function grabScreen(): Promise<Buffer> {
   const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   const size = { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) };
   opts.hideIsland(true);
@@ -246,17 +248,26 @@ export async function screenshot(by: Who = 'kroo'): Promise<Result> {
     const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size });
     const src = sources.find((s) => s.display_id === String(d.id)) ?? sources[0];
     if (!src || src.thumbnail.isEmpty()) throw new Error('sin imagen');
+    return src.thumbnail.toPNG();
+  } finally {
+    opts.hideIsland(false);
+  }
+}
+export const fileStamp = () => stamp();
+
+export async function screenshot(by: Who = 'kroo'): Promise<Result> {
+  const no = denied('control');
+  if (no) return no;
+  try {
+    const png = await grabScreen();
     const dir = join(app.getPath('pictures'), 'KROO');
     mkdirSync(dir, { recursive: true });
     const file = join(dir, `Captura ${stamp()}.png`);
-    const png = src.thumbnail.toPNG();
     writeFileSync(file, png);
     await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(png)], { type: 'image/png' }) })]).catch(() => {});
     return log('Captura', basename(file), { ok: true, file, note: 'Guardada en Imágenes\\KROO y copiada al portapapeles.' }, by);
   } catch (e) {
     return log('Captura', 'Captura de pantalla', { ok: false, error: `No pude hacer la captura: ${String((e as Error).message).slice(0, 100)}` }, by);
-  } finally {
-    opts.hideIsland(false);
   }
 }
 

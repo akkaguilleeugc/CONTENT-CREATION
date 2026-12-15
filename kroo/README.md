@@ -28,10 +28,19 @@ Tu asistente personal de escritorio para Windows, al estilo J.A.R.V.I.S., con la
 - **Tu PC:** música, volumen, brillo, bloquear, captura de pantalla, suspender/apagar, ajustes de Windows,
   cerrar apps y buscar/abrir/leer tus archivos, con la voz o desde la página **Tu PC**. Todo con **permisos**,
   confirmación en pantalla para lo delicado y un registro de lo que ha hecho.
+- **Entrenos:** series, repeticiones y kilos, con gráficas de progreso, récords y volumen por semana.
+- **Tu semana:** la revisión del domingo (qué cumpliste, rachas y qué toca la semana siguiente).
+- **Google Calendar:** tus eventos en Hoy, en el resumen, en Tu semana y con aviso en la isla.
+- **Ideas al vuelo:** **Alt+I** guarda como idea lo que tengas copiado; **Alt+Mayús+I**, una captura de pantalla.
+- **Teleprompter** para leer tus guiones mientras grabas (sigue tu voz si quieres).
+- **Métricas de tus redes:** importa lo que exportan TikTok, Instagram y YouTube y mira qué funciona mejor.
+- **Responder desde la isla** a WhatsApp, Instagram y otros mensajes con respuestas sugeridas.
+- **Se actualiza sola** desde las Releases de tu repositorio de GitHub.
 - **Arranca con Windows** en segundo plano (opcional) y vive en la bandeja del sistema.
 
 ## Instalar
-Ejecuta `KROO-Setup-1.3.0.exe` (si ya tienes KROO, instálalo encima: tus datos se conservan). Como no está firmado digitalmente, Windows puede mostrar
+Ejecuta `KROO-Setup-1.4.0.exe` (si ya tienes KROO, instálalo encima: tus datos se conservan). Desde la 1.4.0,
+las siguientes versiones se instalan solas desde **Ajustes → Actualizaciones**. Como no está firmado digitalmente, Windows puede mostrar
 «Windows protegió tu PC»: pulsa **Más información → Ejecutar de todas formas**.
 
 Al abrirlo por primera vez puedes **entrar con tu cuenta de KROOPY** (o empezar sin cuenta); luego te pide tu nombre, cómo quieres que te llame, tu ciudad y tu **clave de OpenAI**
@@ -95,15 +104,77 @@ eventos con recordatorio, y 30 minutos antes de cada publicación.
 La clave se guarda cifrada (`%APPDATA%\KROO\elevenlabs.key`) y solo se envía a `api.elevenlabs.io`.
 Si ElevenLabs falla (sin créditos o sin internet), KROO habla con la voz de OpenAI y, si no, con la de Windows.
 
+### Entrenos, Tu semana e ideas
+- **Entrenos:** «Nuevo entreno» → ejercicio, series, repeticiones y kilos (o con la voz: «apunta press banca 3×8 a
+  60 kilos»). Cada ejercicio tiene su gráfica (mejor serie y peso estimado a 1 repetición) y sus récords. Al apuntar
+  un entreno se marca el gym (en KROOPY si está conectado). Se guardan en este PC.
+- **Tu semana:** tareas hechas, días de gym, entrenos, publicaciones, minutos creando y objetivos, comparados con la
+  semana anterior, y lo que viene. **Ajustes → Resumen del día y avisos** elige la hora del domingo (por defecto 19:00)
+  y si te la cuenta con voz, solo en la isla o no.
+- **Ideas al vuelo:** copia un texto, un enlace o una imagen y pulsa **Alt+I** (configurable): se guarda como idea en
+  KROOPY (o en Notas sin KROOPY). **Alt+Mayús+I** guarda una captura de pantalla. Con la clave de OpenAI, KROO le pone
+  un título claro.
+- **Enfoque:** las sesiones terminadas se apuntan en KROOPY como «minutos creando», con su actividad.
+- **Teleprompter:** en un proyecto de **Contenido** → **Teleprompter**. Espacio: empezar/parar · ↑/↓: velocidad ·
+  +/−: tamaño · M: espejo · V: seguir mi voz (el micro se analiza en tu PC, no se graba) · R: al principio · Esc: cerrar.
+
+### Google Calendar
+1. En Google Calendar (en el ordenador) → ⚙ **Configuración** → en «Configuración de mis calendarios», tu calendario →
+   **Integrar el calendario**.
+2. Copia la **Dirección secreta en formato iCal** y pégala en **Ajustes → Calendario**.
+
+KROO la guarda cifrada (`%APPDATA%\KROO\gcal.key`) y descarga tus eventos cada 15 minutos (solo lectura). Te avisa en
+la isla unos minutos antes (configurable). Para añadir eventos, KROO abre Google Calendar con el evento ya rellenado y
+tú lo guardas. Esa dirección da acceso a tu calendario: no la compartas; si se filtra, en Google puedes restablecerla.
+
+### Métricas de tus redes
+Página **Métricas** → arrastra el archivo que exporta cada red:
+- **TikTok:** TikTok Studio en el ordenador → Analíticas → Contenido → descargar o exportar los datos.
+- **YouTube:** YouTube Studio → Analytics → Modo avanzado → «Exportar vista actual» → CSV (o el .zip tal cual).
+- **Instagram:** Meta Business Suite → Estadísticas → Contenido → Exportar datos (CSV).
+
+KROO reconoce las columnas (en español o inglés, CSV, Excel o .zip), te enseña una vista previa y, al importar, enlaza
+cada vídeo con su proyecto de KROOPY si el título coincide. Importar dos veces el mismo archivo no duplica nada.
+Verás el total del periodo, la evolución por semanas, lo más visto, qué día y franja te funcionan mejor y cada
+plataforma por separado. «Coméntamelas, KROO» le pide un análisis.
+
+### Responder desde la isla
+Cuando llega un mensaje (WhatsApp, Instagram, Messenger, Telegram…), la isla muestra **Responder**: KROO propone tres
+respuestas (o escribes la tuya), la copia y abre la app en esa conversación si la notificación trae el enlace.
+Windows no deja que otra app envíe mensajes por ti, así que el último paso es tuyo: **Ctrl+V** y **Enter**.
+
+### Actualizaciones
+**Ajustes → Actualizaciones** busca una versión nueva al abrir KROO y cada 6 horas (se puede apagar) y avisa con una
+notificación. **Descargar** baja el instalador, comprueba su huella SHA-256 (si no coincide, lo borra) y
+**Reiniciar y actualizar** lo instala en silencio y vuelve a abrir KROO. Tus datos no se tocan.
+- Las versiones salen de las **Releases** de `akkaguilleeugc/CONTENT-CREATION` (se puede cambiar en «De dónde salen
+  las versiones»). Si el repositorio es **privado**, pega un token de GitHub de solo lectura
+  (GitHub → Settings → Developer settings → Fine-grained tokens → solo ese repositorio, «Contents: Read-only»).
+  Se guarda cifrado (`%APPDATA%\KROO\github.key`) y solo se envía a `api.github.com`.
+- **Publicar una versión:** sube `version` en `kroo/package.json`, añade su sección en `kroo/NOVEDADES.md`, haz commit y
+  sube una etiqueta `kroo-v<versión>` (por ejemplo `git tag kroo-v1.4.1 && git push origin kroo-v1.4.1`).
+  El flujo `.github/workflows/kroo-release.yml` compila el instalador en Windows y crea la Release con el `.exe` y su
+  `.sha256`, que es lo que busca KROO.
+
 ### Isla y «KROO»
 - **Ajustes → Isla y «KROO»:** mostrar u ocultar la isla y elegir su forma: **Isla flotante** (píldora separada
   del borde) o **Notch** (pegada al borde superior, como el de un portátil).
-- **Entrenar mi voz:** di «KROO» 3 veces con tu voz normal. Luego **Probar** te dice si te reconoce.
+- **Entrenar mi voz:** di «KROO» 5 veces con tu voz normal. Luego **Probar** te dice si te reconoce.
   Si no te oye, sube la **sensibilidad**; si se activa sin llamarlo, bájala o vuelve a entrenar donde lo uses.
-- Funciona así: tu PC compara lo que oye con tu «KROO» grabado (huellas MFCC + DTW, sin internet). Cuando cree
-  oírlo, **comprueba en silencio** ese segundo de audio con OpenAI: solo si de verdad dijiste «KROO» suena el aviso
-  y se abre la isla. Si no, no pasa nada visible. Si se equivoca varias veces seguidas, se vuelve más exigente
-  durante unos minutos. Si dices solo «KROO», te contesta «¿Sí?» y te escucha. Necesita la clave de OpenAI.
+- Funciona así, en dos pasos y sin internet:
+  1. Tu PC compara lo que oye con tu «KROO» grabado (huellas MFCC + DTW).
+  2. Cuando cree oírlo, **lo comprueba en silencio** con un modelo pequeño que se entrena en tu PC con tus 5
+     muestras. Usa los rasgos de voz `speech_embedding` (Apache 2.0) y un clasificador diminuto.
+
+  Solo si los dos están de acuerdo suena el aviso y se abre la isla. No cuesta nada y no sale nada de tu PC hasta
+  que dices la orden.
+- Si aun así salta sin llamarlo, al transcribir la orden ve que no empezaba por «KROO»: no contesta y **aprende de
+  esa falsa alarma**. También aprende de los aciertos.
+- **Dónde se comprueba:** «En tu PC» (por defecto) o «Con OpenAI», que es como en la 1.3: algo más preciso con mucho
+  ruido, pero envía ese segundo de audio y cuesta un poco.
+- Si entrenaste con la 1.3 (3 muestras), vuelve a entrenar para activar la comprobación en tu PC. Mientras tanto,
+  se usa OpenAI.
+- Si dices solo «KROO», te contesta «¿Sí?» y te escucha. Para entender la orden necesita la clave de OpenAI.
 - **Moverla:** arrástrala. Se queda donde la sueltes (en la pantalla que sea); cerca del centro se centra sola y
   cerca del borde superior se pega arriba. **Clic derecho → Volver a centrar la isla** (o en Ajustes).
 - **Pausar:** clic derecho en la isla (o el icono de la bandeja) → **Pausar «KROO» 1 hora** o **Desactivar «KROO»**.
@@ -112,16 +183,27 @@ Si ElevenLabs falla (sin créditos o sin internet), KROO habla con la voz de Ope
 ## Privacidad
 Sin cuenta de KROOPY, tareas, hábitos, notas, memoria, recordatorios y conversación se guardan solo en este PC
 (`%APPDATA%\KROO`). Con la cuenta conectada, tareas, hábitos, ideas, proyectos, eventos y objetivos se guardan en
-tu cuenta de KROOPY (como en la web) y KROO se comunica solo con kroopy.es.
+tu cuenta de KROOPY (como en la web) y KROO se comunica solo con kroopy.es. Los entrenos se guardan en este PC.
 Lo que le dices a KROO (y el contexto necesario: tus tareas pendientes, hábitos y memoria) se envía a OpenAI
 para poder responderte. La palabra «KROO» se detecta en el PC: el micrófono no se envía a ningún sitio salvo la
-frase que sigue a un «KROO» detectado. Tu «KROO» grabado se guarda solo en este PC. El tiempo se consulta en Open-Meteo con el nombre de tu ciudad.
+frase que sigue a un «KROO» detectado. Tu «KROO» grabado y su modelo (`%APPDATA%\KROO\wake-local.json`) se guardan
+solo en este PC: son números, no audio. El tiempo se consulta en Open-Meteo con el nombre de tu ciudad.
 Las notificaciones y los archivos se leen en tu PC; solo se envían a OpenAI cuando le preguntas a KROO por ellos
 (por ejemplo, «¿qué me ha llegado?» o «léeme este archivo»).
+- **Ideas al vuelo:** con la clave de OpenAI, el texto o la imagen que guardas con Alt+I se envía a OpenAI para
+  ponerle título. Sin clave se guarda tal cual.
+- **Responder:** para proponer respuestas se envía a OpenAI el mensaje recibido (remitente y texto). KROO nunca
+  envía el mensaje por ti.
+- **Google Calendar:** la dirección secreta se guarda cifrada y solo se usa para descargar tu calendario de Google.
+  Los títulos de tus eventos solo se envían a OpenAI cuando le preguntas a KROO por tu agenda.
+- **Métricas:** los archivos se leen en tu PC; las cifras se guardan en KROOPY (o en tu PC sin KROOPY) y solo se
+  envían a OpenAI si pulsas «Coméntamelas» o preguntas por ellas.
+- **Actualizaciones:** KROO consulta `api.github.com` (sin datos tuyos) y descarga el instalador de GitHub.
 
 ## Atajos
-**Alt+K** (desde cualquier sitio): hablar con KROO · **Ctrl+1 … Ctrl+9**: KROO, Hoy, Tu PC, Tareas, Hábitos,
-Contenido, Enfoque, Notas y Ajustes.
+**Alt+K** (desde cualquier sitio): hablar con KROO · **Alt+I**: guardar lo copiado como idea · **Alt+Mayús+I**:
+guardar una captura como idea · **Ctrl+1 … Ctrl+9**: KROO, Hoy, Tu PC, Tareas, Hábitos, Contenido, Enfoque, Notas y
+Ajustes · **Ctrl+0**: Entrenos.
 
 ## Desarrollo
 Requisitos: Node.js 22+.
@@ -163,5 +245,15 @@ KROOPY_API=http://localhost:8787/api npx electron .   # usar otro servidor de KR
 | `src/pages/` | KROO, Hoy, Tu PC, Tareas, Hábitos y gym, Contenido, Enfoque, Notas, Ajustes, bienvenida e isla (`Island.tsx`) |
 | `src/island/spring.ts` | Muelles físicos que animan la forma de la isla |
 | `src/wake/` | Palabra «KROO»: detección local (`engine.ts`) y micrófono/entrenamiento (`listener.ts`) |
+| `electron/kws.ts`, `kws-worker.ts`, `wakelocal.ts` | Comprobación de «KROO» en tu PC: modelo de rasgos de voz en TypeScript, clasificador, hilo aparte y aprendizaje |
+| `electron/assets/` | Pesos del modelo de rasgos y ejemplos de entrenamiento (origen y licencias en `LEEME.md`) |
+| `electron/updater.ts` | Actualizaciones desde las Releases de GitHub (descarga con huella SHA-256) |
+| `electron/gcal.ts`, `src/gcal.ts` | Google Calendar (iCal secreto) |
+| `electron/capture.ts` | Ideas al vuelo (portapapeles y capturas) |
+| `electron/replies.ts` | Respuestas sugeridas a notificaciones |
+| `src/workouts.ts`, `src/review.ts`, `src/metrics*.ts` | Entrenos, Tu semana y métricas de redes (importación y análisis) |
+| `src/pages/` (1.4) | `Workouts.tsx`, `Review.tsx`, `Metrics.tsx`, `Prompter.tsx`, `CalendarSettings.tsx`, `UpdateSettings.tsx` |
+| `NOVEDADES.md` | Novedades de cada versión (las notas de las Releases salen de aquí) |
+| `.github/workflows/kroo-release.yml` | Flujo que publica una versión (va en la raíz del repositorio) |
 | `src/styles/` | Tokens y estilos con la identidad KROOPY (`motion.css`: transiciones entre páginas y animaciones) |
 | `installer/kroo.nsi` | Script del instalador (NSIS) |

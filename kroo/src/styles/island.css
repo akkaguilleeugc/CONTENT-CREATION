@@ -716,3 +716,181 @@ html.is-island body::after {
   background: var(--lime);
   animation: pop 0.45s var(--ease-spring) both;
 }
+
+/* ---------- responder a una notificación ---------- */
+.isle-act {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 15px;
+  border: 1px solid rgba(212, 245, 60, 0.35);
+  background: rgba(212, 245, 60, 0.12);
+  color: var(--lime);
+  font: 650 12px/1 var(--font-ui);
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease-out),
+    transform 0.25s var(--ease-spring);
+  animation: pop 0.45s var(--ease-spring) 0.15s both;
+}
+.isle-act:hover {
+  background: rgba(212, 245, 60, 0.22);
+  transform: translateY(-1px);
+}
+.isle-act:active {
+  transform: scale(0.96);
+}
+.isle-respond {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 18px 14px;
+}
+.isle-respond__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.isle-app--sm {
+  width: 34px;
+  height: 34px;
+  font-size: 15px;
+}
+.isle-x {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+}
+.isle-x:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.isle-sugs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+}
+.isle-sugs__wait {
+  font-size: 12.5px;
+  align-self: center;
+}
+.isle-sug {
+  max-width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font: 500 12.5px/1 var(--font-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  animation: rise-in 0.35s var(--ease-out) both;
+  transition:
+    background 0.18s var(--ease-out),
+    border-color 0.18s var(--ease-out);
+}
+.isle-sug:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.isle-sug:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.isle-sug:hover {
+  background: rgba(47, 91, 255, 0.35);
+  border-color: rgba(47, 91, 255, 0.7);
+}
+.isle-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 4px 0 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: border-color 0.2s var(--ease-out);
+}
+.isle-input:focus-within {
+  border-color: rgba(212, 245, 60, 0.55);
+}
+.isle-input input:not([type='checkbox']) {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+  color: #fff;
+  font: 500 13px/1 var(--font-ui);
+}
+.isle-input input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+.isle-input button,
+.isle-input button:focus-visible {
+  outline: none;
+}
+.isle-input button {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: var(--lime);
+  color: #0a0b0d;
+  cursor: pointer;
+  transition:
+    opacity 0.2s,
+    transform 0.25s var(--ease-spring);
+}
+.isle-input button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.isle-input button:not(:disabled):hover {
+  transform: scale(1.08);
+}
+.isle-respond__hint {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+  overflow-wrap: anywhere;
+}
+.isle-respond__done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lime);
+  animation: rise-in 0.35s var(--ease-out) both;
+}
+.isle-respond__done.is-error {
+  color: var(--pink);
+}
+.isle-respond__done span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

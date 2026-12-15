@@ -1,3 +1,4 @@
+import { ScrollText } from 'lucide-react';
 import { useState } from 'react';
 import { PageHead } from '../components/Brand';
 import { Icon } from '../components/Icon';
@@ -64,6 +65,15 @@ export default function Notes() {
                   onClick={() => actions.editNote(note.id, { pinned: !note.pinned })}
                 >
                   <Icon name="pin" size={16} />
+                </button>
+                <button
+                  className="btn btn--icon btn--ghost"
+                  aria-label="Leer en el teleprompter"
+                  title="Leer en el teleprompter"
+                  disabled={!note.body.trim()}
+                  onClick={() => void window.kroo?.prompter.open({ title: note.title || 'Nota', sections: [{ label: '', text: note.body }] })}
+                >
+                  <ScrollText size={16} />
                 </button>
                 <button
                   className="btn btn--icon btn--ghost"

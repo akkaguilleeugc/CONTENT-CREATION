@@ -122,7 +122,7 @@ function Controls({ perms }: { perms: KrooPerms | null }) {
       </div>
       <div className="pc-group">
         <span className="pc-group__label">
-          Volumen {vol !== null && <b className="pc-group__value">{vol} %</b>}
+          <span>Volumen</span> {vol !== null && <b className="pc-group__value">{vol} %</b>}
         </span>
         <div className="pc-row">
           <Ctl icon={<Volume1 size={17} />} label="−10" disabled={!can} onClick={() => act('volume', { action: 'down', level: 10 }, 'Volumen bajado')} />
@@ -132,7 +132,7 @@ function Controls({ perms }: { perms: KrooPerms | null }) {
       </div>
       <div className="pc-group">
         <span className="pc-group__label">
-          Brillo <b className="pc-group__value">{bright} %</b>
+          <span>Brillo</span> <b className="pc-group__value">{bright} %</b>
         </span>
         <div className="pc-row pc-row--range">
           <Sun size={16} className="muted" />
