@@ -555,7 +555,8 @@ export default function Island() {
 
   // ---------- contenido ----------
   const progress = f.total ? 1 - f.remaining / f.total : 0;
-  const answer = a.status === 'answering' ? a.live : (lastAnswer?.text ?? '');
+  // Mientras llega la respuesta (y KROO ya empieza a decirla), se ve el texto en directo.
+  const answer = a.live || (lastAnswer?.text ?? '');
 
   return (
     <div className={`isle-stage isle-stage--${style}`}>
@@ -667,8 +668,8 @@ export default function Island() {
               <div className="isle__row isle__row--big">
                 <Orb live />
                 <div className="isle__text">
-                  <b>{a.heard || `Te escucho${s.address ? `, ${s.address}` : ''}…`}</b>
-                  <small>{listener.current?.capturing ? 'Habla con normalidad' : 'Clic para enviar'}</small>
+                  <b>{a.heard || (a.followUp ? '¿Algo más? Te escucho…' : `Te escucho${s.address ? `, ${s.address}` : ''}…`)}</b>
+                  <small>{a.followUp ? 'Contesta sin decir «KROO», o no digas nada' : listener.current?.capturing ? 'Habla con normalidad' : 'Clic para enviar'}</small>
                 </div>
                 <Bars />
               </div>

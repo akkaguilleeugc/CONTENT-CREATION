@@ -204,6 +204,25 @@ export function VoiceSettings() {
         <input type="checkbox" checked={settings.speakReplies} onChange={(e) => actions.setSettings({ speakReplies: e.target.checked })} />
         <span>Leer en voz alta también lo que te respondo por escrito</span>
       </label>
+      <div className="field">
+        <span>Seguir la conversación</span>
+        <div className="seg">
+          {(
+            [
+              ['question', 'Si KROO pregunta algo'],
+              ['always', 'Siempre'],
+              ['off', 'Nunca'],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} className={(settings.followUp ?? 'question') === id ? 'is-active' : ''} onClick={() => actions.setSettings({ followUp: id })}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <span className="muted small">
+          Tras contestarte por voz, KROO sigue escuchando unos segundos para que respondas sin volver a decir «KROO». Si no dices nada, se calla y suelta el micrófono.
+        </span>
+      </div>
       {msg && <p className={`note ${msg.ok ? '' : 'note--error'}`}>{msg.text}</p>}
       <p className="muted small">Si ElevenLabs falla (sin créditos o sin internet), hablo con la voz de OpenAI y, si tampoco puedo, con la de Windows.</p>
     </>

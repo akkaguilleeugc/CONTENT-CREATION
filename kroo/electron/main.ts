@@ -691,6 +691,8 @@ function registerIpc() {
   const toAB = (a: Uint8Array) => a.buffer.slice(a.byteOffset, a.byteOffset + a.byteLength);
   ipcMain.handle('kroo:speak', async (_e, text: string, opts: { engine?: string; voice?: string; elevenVoice?: string; elevenModel?: string } | string) => {
     const o = typeof opts === 'string' ? { engine: 'openai', voice: opts } : opts ?? {};
+    if (process.env.KROO_MOCK_LOG) console.log(`[mock] speak: ${String(text).slice(0, 80)}`);
+    if (process.env.KROO_MOCK === '1' && process.env.KROO_MOCK_TTS) return { audio: toAB(readFileSync(process.env.KROO_MOCK_TTS)), engine: 'openai' };
     if (o.engine === 'windows') return { audio: null, engine: 'windows' };
     let issue: string | undefined;
     if (o.engine === 'elevenlabs') {

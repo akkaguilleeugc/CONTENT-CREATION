@@ -627,10 +627,13 @@ export async function runChat(req: ChatRequest, sender: WebContents, ask: Ask): 
 
 // ---------- voz ----------
 
+let mockHeardN = 0;
 /** `hint`: texto de contexto para la transcripción (p. ej. que la frase empieza por «KROO»). */
 export async function transcribeAudio(audio: Uint8Array, hint?: string): Promise<{ text: string; error?: string }> {
   if (mock()) {
-    const heard = hint ? process.env.KROO_MOCK_WAKE_HEARD ?? 'KROO, ¿qué hora es?' : process.env.KROO_MOCK_HEARD ?? 'Añade una tarea: probar la voz de KROO';
+    // KROO_MOCK_HEARD admite varias frases separadas por «|»: una por cada vez que se transcribe (la última se repite).
+    const seq = (process.env.KROO_MOCK_HEARD ?? 'Añade una tarea: probar la voz de KROO').split('|');
+    const heard = hint ? process.env.KROO_MOCK_WAKE_HEARD ?? 'KROO, ¿qué hora es?' : seq[Math.min(mockHeardN++, seq.length - 1)];
     if (process.env.KROO_MOCK_LOG) console.log(`[mock] transcribe ${hint ? (hint.startsWith('Nombres propios') ? 'verify' : 'wake') : 'command'}: ${heard}`);
     return { text: heard };
   }
@@ -755,6 +758,7 @@ async function mockModel(): Promise<LanguageModel> {
       if (said.includes('lo copiado')) return { stream: toolStream('save_idea', {}) };
       if (said.includes('respóndele') || said.includes('respondele')) return { stream: toolStream('reply_notification', { text: '¡Voy para allá!' }) };
       if (said.includes('notificacion')) return { stream: toolStream('read_notifications', { limit: 10 }) };
+      if (said.includes('cuéntame algo')) return { stream: textStream('Claro: tienes tres tareas para hoy y el gym a las siete. La más urgente es grabar la voz en off. ¿Te pongo un recordatorio a las seis?') };
       if (said.includes('qué canción') || said.includes('que cancion') || said.includes('la letra')) return { stream: toolStream('now_playing', {}) };
       if (said.includes('adelanta')) return { stream: toolStream('music_seek', { seconds: 30, relative: true }) };
       if (said.includes('siguiente canción')) return { stream: toolStream('pc_media', { action: 'next' }) };

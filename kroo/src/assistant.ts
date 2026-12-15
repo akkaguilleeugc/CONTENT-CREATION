@@ -5,7 +5,7 @@ import { kroopyOn } from './kroopy';
 import { recording as recMode } from './recording';
 import { actions, dayKey, getData, streak, uid } from './store';
 import { runTool } from './tools';
-import { forSpeech, playAudio, record, speakLocal, stopSpeaking, type Recording } from './voice';
+import { forSpeech, playAudio, record, speakLocal, speechEpoch, stopSpeaking, type Recording } from './voice';
 import { matchWake } from './wake/engine';
 
 export type Status = 'idle' | 'listening' | 'transcribing' | 'thinking' | 'answering' | 'speaking' | 'error';
@@ -20,9 +20,11 @@ export interface AssistantState {
   tool: string;
   error: string;
   model: string;
+  /** Escucha de seguimiento: KROO acaba de responder y espera unos segundos por si sigues hablando. */
+  followUp: boolean;
 }
 
-let st: AssistantState = { status: 'idle', live: '', heard: '', tool: '', error: '', model: '' };
+let st: AssistantState = { status: 'idle', live: '', heard: '', tool: '', error: '', model: '', followUp: false };
 const subs = new Set<() => void>();
 function set(p: Partial<AssistantState>) {
   const prev = st.status;
@@ -252,10 +254,26 @@ export async function ask(text: string, opts: { voice: boolean } = { voice: fals
   set({ status: 'thinking', live: '', tool: '', error: '', heard: opts.voice ? q : st.heard });
 
   const used = new Set<string>();
+  // Con voz, KROO empieza a hablar en cuanto tiene la primera frase (no espera a la respuesta entera).
+  const speak = opts.voice || getData().settings.speakReplies ? new Speaker() : null;
+  let pending = '';
   const off = window.kroo.onChatEvent((ev) => {
     if (ev.id !== id) return;
     if (ev.type === 'model') set({ model: ev.model });
-    if (ev.type === 'delta') set({ status: 'answering', live: st.live + ev.text, tool: '' });
+    if (ev.type === 'delta') {
+      set({ status: st.status === 'speaking' ? 'speaking' : 'answering', live: st.live + ev.text, tool: '' });
+      if (speak) {
+        pending += ev.text;
+        const [ready, rest] = splitSentences(pending);
+        pending = rest;
+        for (const x of ready) speak.push(x);
+      }
+    }
+    // Lo dicho antes de usar una herramienta («Voy a mirarlo…») no se repite después.
+    if (ev.type === 'tool' && ev.phase === 'start' && speak && pending.trim()) {
+      speak.push(pending);
+      pending = '';
+    }
     if (ev.type === 'tool' && ev.phase === 'start') {
       used.add(ev.name);
       set({ tool: toolLabel[ev.name] ?? 'Trabajando' });
@@ -266,10 +284,14 @@ export async function ask(text: string, opts: { voice: boolean } = { voice: fals
   const s = getData().settings;
   const res = await window.kroo.chat({ id, messages: [...history, { role: 'user', content: q }], context: context(), voice: opts.voice, city: s.city, model: s.model || undefined });
   off();
-  if (currentId !== id) return res.text; // otra pregunta la sustituyó
+  if (currentId !== id) {
+    speak?.cancel();
+    return res.text; // otra pregunta la sustituyó
+  }
   currentId = null;
 
   if (res.error) {
+    speak?.cancel();
     actions.pushChat({ role: 'assistant', text: res.error, error: true });
     set({ status: 'error', error: res.error, live: '', tool: '' });
     return '';
@@ -277,12 +299,122 @@ export async function ask(text: string, opts: { voice: boolean } = { voice: fals
   const answer = res.text.trim() || 'Hecho.';
   actions.pushChat({ role: 'assistant', text: answer, tools: [...used] });
   set({ live: '', tool: '' });
-  if (opts.voice || s.speakReplies) await say(answer);
-  else set({ status: 'idle' });
+  if (speak) {
+    // Lo que falte por decir (o la respuesta entera si no llegó por trozos).
+    if (pending.trim()) speak.push(pending);
+    if (!speak.count) speak.push(answer);
+    await speak.done();
+    if (st.status === 'speaking' || st.status === 'answering') set({ status: 'idle' });
+    if (opts.voice && st.status === 'idle' && speak.finished) void followUp(answer);
+  } else set({ status: 'idle' });
   return answer;
 }
 
+// ---------- voz frase a frase ----------
+
+/**
+ * Corta el texto en frases completas (para empezar a hablar antes). Devuelve [frases listas, resto].
+ * No corta en números («3.5»), abreviaturas cortas («p. ej.») ni frases de menos de 25 caracteres (se juntan).
+ */
+export function splitSentences(text: string): [string[], string] {
+  const out: string[] = [];
+  let start = 0;
+  const re = /([.!?…]+["»”')\]]*)(\s+)|(\n+)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const end = m.index + (m[1]?.length ?? 0);
+    const piece = text.slice(start, m[3] ? m.index : end);
+    const prev = text[m.index - 1] ?? '';
+    const next = text[m.index + m[0].length] ?? '';
+    // «3.5», «p. ej.», «Sr.»: no es fin de frase.
+    if (m[1] === '.' && (/\d/.test(prev) && /\d/.test(next))) continue;
+    if (m[1] === '.' && /(^|\s)(p|ej|sr|sra|dr|dra|etc|aprox|vs|núm|pág)$/i.test(text.slice(Math.max(start, m.index - 6), m.index))) continue;
+    if (piece.trim().length < 25 && !m[3]) continue;
+    if (piece.trim()) out.push(piece.trim());
+    start = m.index + m[0].length;
+  }
+  return [out, text.slice(start)];
+}
+
+/**
+ * Cola de voz: pide el audio de cada frase mientras suena la anterior y las dice en orden.
+ * Solo va una frase por delante: si le cortas, no se ha gastado voz (créditos) en lo que ya no dirá.
+ */
+class Speaker {
+  private epoch = speechEpoch();
+  private fetching: Promise<unknown> = Promise.resolve();
+  private playing: Promise<void> = Promise.resolve();
+  private lastStart: Promise<void> = Promise.resolve();
+  private stopped = false;
+  count = 0;
+  finished = false;
+  private get alive() {
+    return !this.stopped && this.epoch === speechEpoch();
+  }
+  push(text: string) {
+    const clean = forSpeech(text);
+    // Grabando, KROO no habla (se colaría en el vídeo): la respuesta se ve, pero no se oye.
+    if (!clean || recMode.isOn() || !window.kroo) return;
+    this.count++;
+    const s = getData().settings;
+    const prevStart = this.lastStart;
+    let started = () => {};
+    this.lastStart = new Promise<void>((r) => (started = r));
+    const audio = (this.fetching = this.fetching.then(async () => {
+      await prevStart; // la anterior ya suena (o se saltó)
+      return this.alive
+        ? window.kroo!.speak(clean, { engine: s.ttsEngine, voice: s.voice, elevenVoice: s.elevenVoice, elevenModel: s.elevenModel }).catch(() => ({ audio: null, engine: 'windows' as const }))
+        : null;
+    })) as Promise<{ audio: ArrayBuffer | null } | null>;
+    this.playing = this.playing.then(async () => {
+      const r = await audio;
+      started();
+      if (!r || !this.alive) return;
+      if (st.status !== 'speaking') set({ status: 'speaking' });
+      if (r.audio) await playAudio(r.audio);
+      else await speakLocal(clean);
+    });
+  }
+  async done() {
+    await this.playing;
+    this.finished = this.alive && this.count > 0;
+  }
+  cancel() {
+    this.stopped = true;
+  }
+}
+
+// ---------- escucha de seguimiento ----------
+
+/** Frases que Whisper «oye» en el silencio o el ruido: no cuentan como una pregunta. */
+const PHANTOM = /^(gracias( por ver)?|subt[ií]tulos.*|¡?suscr[ií]bete.*|amara\.org.*|m[uú]sica|\.+|…)[.!¡]*$/i;
+
+/** Tras responder por voz, KROO sigue escuchando unos segundos (si preguntó algo, o siempre, según Ajustes). */
+async function followUp(answer: string) {
+  const mode = getData().settings.followUp ?? 'question';
+  if (mode === 'off' || (mode === 'question' && !/\?\s*$/.test(answer.trim())) || recMode.isOn() || recording) return;
+  await new Promise((r) => setTimeout(r, 260)); // que se apague el eco del altavoz
+  if (getAssistant().status !== 'idle' || recording) return;
+  try {
+    recording = await record({ waitMs: mode === 'question' ? 6000 : 4500, minVoiceMs: 260 });
+  } catch {
+    return;
+  }
+  set({ status: 'listening', error: '', heard: '', live: '', followUp: true });
+  const audio = await recording.result;
+  recording = null;
+  if (getAssistant().status !== 'listening') return;
+  if (!audio) return set({ status: 'idle', followUp: false });
+  set({ status: 'transcribing', followUp: false });
+  const t = await window.kroo!.transcribe(audio);
+  if (getAssistant().status !== 'transcribing') return;
+  if (t.error || !t.text || PHANTOM.test(t.text.trim())) return set({ status: 'idle', heard: '' });
+  set({ heard: t.text });
+  void ask(t.text, { voice: true });
+}
+
 export function cancel() {
+  st.followUp = false;
   if (currentId && window.kroo) window.kroo.cancelChat(currentId);
   currentId = null;
   recording?.cancel();
@@ -327,7 +459,7 @@ export async function listen(): Promise<string> {
     set({ status: 'error', error: 'No puedo usar el micrófono. Revisa en Windows: Configuración → Privacidad → Micrófono.' });
     return '';
   }
-  set({ status: 'listening', error: '', heard: '', live: '' });
+  set({ status: 'listening', error: '', heard: '', live: '', followUp: false });
   const audio = await recording.result;
   recording = null;
   if (!audio) {
@@ -398,7 +530,7 @@ export function wakeHeard() {
   stopSpeaking();
   if (currentId && window.kroo) window.kroo.cancelChat(currentId);
   currentId = null;
-  set({ status: 'listening', heard: '', live: '', error: '', tool: '' });
+  set({ status: 'listening', heard: '', live: '', error: '', tool: '', followUp: false });
 }
 
 /**

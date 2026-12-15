@@ -29,9 +29,14 @@ export interface Recording {
 
 /**
  * Graba hasta que dejas de hablar (1,4 s de silencio tras haber hablado), o 30 s como máximo.
- * Si en 8 s no se oye nada, termina sin audio.
+ * Si en 8 s no se oye nada (o en `waitMs`), termina sin audio. `minVoiceMs`: cuánta voz hace falta para contar
+ * (en la escucha de seguimiento, para que el eco del altavoz o un golpe no cuenten como una frase).
  */
-export async function record(): Promise<Recording> {
+export async function record(opts: { waitMs?: number; minVoiceMs?: number } = {}): Promise<Recording> {
+  const waitMs = opts.waitMs ?? 8000;
+  const minVoice = opts.minVoiceMs ?? 0;
+  let voiced = 0;
+  let lastTick = performance.now();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   const type = mimeType();
   const rec = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 48_000 } : undefined);
@@ -63,7 +68,7 @@ export async function record(): Promise<Recording> {
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   rec.onstop = async () => {
     cleanup();
-    if (cancelled || !spoke || chunks.length === 0) return resolve(null);
+    if (cancelled || !spoke || chunks.length === 0 || voiced < minVoice) return resolve(null);
     const blob = new Blob(chunks, { type: rec.mimeType || type || 'audio/webm' });
     resolve(await blob.arrayBuffer());
   };
@@ -78,11 +83,13 @@ export async function record(): Promise<Recording> {
     const threshold = Math.max(0.012, noise * 2.2);
     setLevel(Math.min(1, rms * 9));
     if (rms > threshold) {
-      spoke = true;
+      voiced += now - lastTick;
+      if (voiced >= minVoice) spoke = true;
       lastVoice = now;
     }
+    lastTick = now;
     const silentFor = now - lastVoice;
-    if ((spoke && silentFor > 1400) || now - started > 30_000 || (!spoke && now - started > 8000)) {
+    if ((spoke && silentFor > 1400) || now - started > 30_000 || (!spoke && now - started > waitMs)) {
       clearInterval(timer);
       if (rec.state !== 'inactive') rec.stop();
     }
@@ -95,6 +102,7 @@ export async function record(): Promise<Recording> {
   return {
     stop: () => {
       spoke = spoke || performance.now() - started > 600;
+      voiced = Math.max(voiced, minVoice);
       if (rec.state !== 'inactive') rec.stop();
     },
     cancel: () => {
@@ -135,16 +143,23 @@ export function wakeChime() {
 
 let current: { stop: () => void } | null = null;
 
-export function stopSpeaking() {
+/** Cada vez que alguien manda callar a KROO cambia: así una respuesta que se dice frase a frase no sigue con la siguiente. */
+let epoch = 0;
+export const speechEpoch = () => epoch;
+function halt() {
   current?.stop();
   current = null;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   setLevel(0);
 }
+export function stopSpeaking() {
+  epoch++;
+  halt();
+}
 
 /** Reproduce un mp3 (de OpenAI) animando el nivel; se resuelve al terminar. */
 export function playAudio(data: ArrayBuffer): Promise<void> {
-  stopSpeaking();
+  halt();
   return new Promise((resolve) => {
     const url = URL.createObjectURL(new Blob([data], { type: 'audio/mpeg' }));
     const audio = new Audio(url);
@@ -189,7 +204,7 @@ export function playAudio(data: ArrayBuffer): Promise<void> {
 
 /** Respaldo sin internet: las voces instaladas en Windows. */
 export function speakLocal(text: string): Promise<void> {
-  stopSpeaking();
+  halt();
   return new Promise((resolve) => {
     if (!('speechSynthesis' in window)) return resolve();
     const u = new SpeechSynthesisUtterance(text);

@@ -95,6 +95,8 @@ export interface Settings {
   wakeSensitivity: 'baja' | 'normal' | 'alta';
   /** Sonido al detectar «KROO». */
   wakeChime: boolean;
+  /** Tras una respuesta por voz, seguir escuchando unos segundos: solo si KROO pregunta algo, siempre, o nunca. */
+  followUp: 'question' | 'always' | 'off';
   /** Dónde se comprueba que de verdad dijiste «KROO»: en este PC (gratis, sin internet) o con OpenAI. */
   wakeVerify: 'local' | 'openai';
   /** «KROO» en pausa hasta esta hora (ms); 0 = sin pausa. */
@@ -154,6 +156,7 @@ export const defaultSettings: Settings = {
   wakeWord: false,
   wakeSensitivity: 'normal',
   wakeChime: true,
+  followUp: 'question',
   wakeVerify: 'local',
   wakePausedUntil: 0,
   focusActivity: 'editing',
