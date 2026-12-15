@@ -37,7 +37,10 @@ export function PermSettings() {
   return (
     <>
       <p className="muted small perm-intro">
-        <ShieldCheck size={14} /> KROO nunca ejecuta comandos libres: solo las acciones de esta lista, y todo queda apuntado en <b>Tu PC → Lo que KROO ha hecho</b>.
+        <ShieldCheck size={14} />
+        <span>
+          KROO nunca ejecuta comandos libres: solo las acciones de esta lista, y todo queda apuntado en <b>Tu PC → Lo que KROO ha hecho</b>.
+        </span>
       </p>
       <ul className="list perm-list">
         {PERMS.map((p) => (
