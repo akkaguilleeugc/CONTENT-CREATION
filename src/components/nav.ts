@@ -1,6 +1,7 @@
 import {
   BarChart3,
   CalendarDays,
+  Dumbbell,
   Clapperboard,
   FolderOpen,
   LayoutDashboard,
@@ -30,6 +31,7 @@ export const NAV: NavItem[] = [
   { to: '/calendar', label: $t("Calendar"), icon: CalendarDays, group: 'workspace', key: 'c' },
   { to: '/tasks', label: $t("Tasks"), icon: ListChecks, group: 'workspace', key: 't' },
   { to: '/trackers', label: $t("Trackers"), icon: Target, group: 'growth', key: 'r' },
+  { to: '/gym', label: $t('Gym'), icon: Dumbbell, group: 'growth', key: 'm' },
   { to: '/analytics', label: $t("Analytics"), icon: BarChart3, group: 'growth', key: 'a' },
   { to: '/brand', label: $t("Brand Kit"), icon: Palette, group: 'brand', key: 'b' },
   { to: '/assets', label: $t("Asset Library"), icon: FolderOpen, group: 'brand', key: 'l' },

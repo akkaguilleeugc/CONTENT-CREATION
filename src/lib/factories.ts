@@ -224,6 +224,8 @@ export function freshDB(): DB {
     timeLogs: [],
     events: [],
     analytics: [],
+    workouts: [],
+    bodyLogs: [],
     assets: [],
     folders: [],
     palettes: [],
@@ -246,6 +248,8 @@ export function migrate(raw: Partial<DB>): DB {
   if (!db.settings.platforms?.length) db.settings.platforms = fresh.settings.platforms;
   db.brand = { ...emptyBrand(), ...(raw.brand ?? {}) };
   db.brandFonts = raw.brandFonts ?? [];
+  db.workouts = raw.workouts ?? [];
+  db.bodyLogs = raw.bodyLogs ?? [];
 
   if ((raw.version ?? 1) < 2) {
     // v1 → v2: the Brand Kit is the user's own brand — drop the app-identity seed, keep everything the user added.

@@ -1,3 +1,4 @@
+import { RestBar } from '@/features/restTimer';
 import {
   Bell,
   Cloud,
@@ -318,6 +319,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <main className="app__main" id="main">
         {children}
       </main>
+      <RestBar />
       <BottomNav />
       <MoreSheet />
       <CustomCursor />

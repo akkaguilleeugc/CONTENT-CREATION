@@ -46,7 +46,7 @@ interface SyncState {
 
 export const useSync = create<SyncState>(() => ({ status: 'loading', user: null, lastSyncAt: null, pending: 0, live: false, error: null, recovery: false, kind: null, recoveryKey: null }));
 
-const ARRAYS = ['ideas', 'projects', 'tasks', 'habits', 'habitLogs', 'goals', 'goalProgress', 'timeLogs', 'events', 'analytics', 'assets', 'folders', 'palettes', 'colors', 'combos', 'references', 'brandFonts'] as const;
+const ARRAYS = ['ideas', 'projects', 'tasks', 'habits', 'habitLogs', 'goals', 'goalProgress', 'timeLogs', 'events', 'analytics', 'workouts', 'bodyLogs', 'assets', 'folders', 'palettes', 'colors', 'combos', 'references', 'brandFonts'] as const;
 type ArrayKey = (typeof ARRAYS)[number];
 const SINGLES = ['brand', 'settings'] as const;
 type Rec = { id: string; demo?: boolean; system?: boolean; blobKey?: string };

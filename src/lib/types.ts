@@ -263,6 +263,52 @@ export interface AnalyticsRecord extends Entity {
   url?: string;
 }
 
+/* ── Gym (shared with KROO on the computer) ───────────────── */
+export interface WorkoutSet {
+  reps: number;
+  /** 0 = body weight. */
+  kg: number;
+  /** Seconds, for timed sets (plank, hang…). */
+  secs?: number;
+  /** false = planned in a live session, not done yet. Missing = done. */
+  done?: boolean;
+}
+export interface WorkoutEntry {
+  /** Name as shown (catalog name in the language used, or the person's own). */
+  exercise: string;
+  /** Catalog id (src/lib/gym.ts) when the exercise is a known one. */
+  exerciseId?: string;
+  sets: WorkoutSet[];
+  note?: string;
+}
+/** One gym session. Several on the same day are fine (morning + evening). */
+export interface Workout extends Entity {
+  date: DateStr;
+  /** Live session: when it started and (once finished) ended, in ms. */
+  startedAt?: number;
+  endedAt?: number;
+  entries: WorkoutEntry[];
+  note: string;
+}
+export type BodyMetric = 'weight' | 'water' | 'sleep';
+/** One value per day and metric (id `metric-date`): kg, ml of water or hours of sleep. */
+export interface BodyLog extends Entity {
+  date: DateStr;
+  metric: BodyMetric;
+  value: number;
+}
+export interface GymSettings {
+  /** Rest between sets, seconds. */
+  restSec: number;
+  /** Water per day, ml. */
+  waterGoal: number;
+  /** Sleep per night, hours. */
+  sleepGoal: number;
+  weightGoal?: number;
+  /** Habit ticked when a workout is logged (found by name when missing). */
+  habitId?: string;
+}
+
 /* ── Brand & assets ────────────────────────────────────────── */
 export interface Palette {
   id: ID;
@@ -396,6 +442,8 @@ export interface Settings {
   usageStats?: boolean;
   /** When KROOPY last asked «are you enjoying it?» (after a video goes live). */
   reviewAskedAt?: Timestamp;
+  /** Gym: rest timer, water and sleep goals. */
+  gym?: GymSettings;
 }
 
 export type CreatorGoal = 'grow' | 'monetize' | 'consistency' | 'brand';
@@ -422,6 +470,8 @@ export interface DB {
   timeLogs: TimeLog[];
   events: CalendarEvent[];
   analytics: AnalyticsRecord[];
+  workouts: Workout[];
+  bodyLogs: BodyLog[];
   assets: Asset[];
   folders: AssetFolder[];
   palettes: Palette[];

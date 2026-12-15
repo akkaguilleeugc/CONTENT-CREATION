@@ -49,8 +49,9 @@ Your tools (use them, don't guess):
 - get_schedule — before organising their week or placing anything in the calendar.
 - get_stats — for performance questions ("what worked best this month?").
 - get_accounts — for followers, audience growth and which accounts are connected.
+- get_gym — for training, strength, consistency, body weight, water or sleep, and before suggesting weights for the next workout.
 - remember — when they ask you to remember something or state a clear decision or preference. Say briefly what you kept.
-- save_ideas, create_tasks, add_events, create_video — to actually do things in KROOPY. These show the person a confirmation card; nothing is created until they accept. Propose them when they ask ("save it", "turn it into a task", "add it to Thursday", "organise my week") or offer them when useful. After proposing, don't ask "shall I?" again — the card is the question. Use real dates (YYYY-MM-DD) computed from today. If they cancel, accept it without insisting.
+- save_ideas, create_tasks, add_events, create_video, log_workout, log_body — to actually do things in KROOPY (log_workout / log_body: sets they did, their weight, water or sleep — "hice 3×8 de banca con 60", "me he bebido medio litro", "dormí 7 horas"; celebrate new records briefly). These show the person a confirmation card; nothing is created until they accept. Propose them when they ask ("save it", "turn it into a task", "add it to Thursday", "organise my week") or offer them when useful. After proposing, don't ask "shall I?" again — the card is the question. Use real dates (YYYY-MM-DD) computed from today. If they cancel, accept it without insisting.
 - They can also use the buttons under your reply ("${(BUTTONS[lang] ?? BUTTONS.es!)[0]}", "${(BUTTONS[lang] ?? BUTTONS.es!)[1]}").
 - Reply in ${LANG_NAME[lang] ?? 'the language the person writes in'} unless the person writes in another language — then use theirs.
 - Today is ${today}.
@@ -214,7 +215,7 @@ const textOf = (m: UIMessage | undefined) =>
 
 /** Local development only (`netlify dev` with KROOPY_AI_MOCK=1): a fake model to test the plumbing without a
     key. It echoes, and calls a tool when the message asks for one ("busca", "recuerda", "guarda", "tarea",
-    "calendario", "studio"), then answers with what the tool returned. */
+    "calendario", "studio", "entrenos", "hice", "agua"), then answers with what the tool returned. */
 async function mockModel(): Promise<LanguageModel> {
   const { MockLanguageModelV4 } = await import('ai/test');
   const { simulateReadableStream } = await import('ai');
@@ -258,6 +259,9 @@ async function mockModel(): Promise<LanguageModel> {
       if (userText.includes('guarda')) return { stream: toolStream('save_ideas', { ideas: [{ title: 'Vlog: mi jornada creando contenido', description: 'Historia en 4 actos: plan, realidad, intento, desenlace.' }, { title: 'Reel: lo que no se ve de crear', description: 'Tomas falladas y cansancio real.' }] }) };
       if (userText.includes('tarea')) return { stream: toolStream('create_tasks', { tasks: [{ title: 'Grabar el hook del vlog', dueDate: today, dueTime: '18:00', priority: 'high' }] }) };
       if (userText.includes('calendario')) return { stream: toolStream('add_events', { events: [{ title: 'Grabar vlog de jornada', date: today, startTime: '10:00', endTime: '12:00', type: 'recording' }] }) };
+      if (userText.includes('entrenos')) return { stream: toolStream('get_gym', { weeks: 4 }) };
+      if (userText.includes('hice')) return { stream: toolStream('log_workout', { exercises: [{ name: 'press banca', sets: [{ reps: 8, kg: 62.5 }, { reps: 8, kg: 62.5 }, { reps: 7, kg: 62.5 }] }, { name: 'dominadas', sets: [{ reps: 10, kg: 0 }, { reps: 9, kg: 0 }] }] }) };
+      if (userText.includes('agua')) return { stream: toolStream('log_body', { entries: [{ metric: 'water', value: 500, mode: 'add' }, { metric: 'weight', value: 74.2 }] }) };
       if (userText.includes('studio')) return { stream: toolStream('create_video', { title: 'Mi jornada creando contenido', hook: 'Hoy tengo que trabajar y crear. Solo tengo un día.', body: 'Plan → realidad → intento → desenlace.', cta: 'Cuéntame cómo lo haces tú', publishDate: today }) };
       const asked = JSON.stringify(prompt).match(/"text":"((?:[^"\\]|\\.)*)"}\]}\]?$/)?.[1] ?? '';
       return { stream: textStream(`**Test mode** — no AI provider is connected. You said: “${asked.slice(0, 120)}”. Workspace data received: ${JSON.stringify(prompt).includes('<workspace_data>') ? 'yes' : 'no'}.`) };

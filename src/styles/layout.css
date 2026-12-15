@@ -1029,3 +1029,82 @@ html.standalone body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ─────────────── Rest timer (gym) ─────────────── */
+.restbar {
+  position: fixed;
+  z-index: 70;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 10px;
+  border-radius: var(--r-pill);
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  animation: rise-in var(--dur-3) var(--ease-out) both;
+  max-width: calc(100vw - 24px);
+}
+.restbar__ring {
+  --p: 1;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--lime) calc(var(--p) * 360deg), var(--surface-3) 0);
+  color: var(--ink, #0b0f14);
+}
+.restbar__ring svg {
+  width: 16px;
+  height: 16px;
+  padding: 7px;
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+}
+.restbar__label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.restbar__time {
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 700;
+  min-width: 52px;
+  text-align: center;
+}
+.restbar__btn {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+.restbar__btn svg {
+  width: 16px;
+  height: 16px;
+}
+.restbar__btn--skip {
+  background: transparent;
+}
+@media (max-width: 767px) {
+  .restbar {
+    bottom: calc(var(--bottomnav-h) + 22px + env(safe-area-inset-bottom));
+  }
+  body.kb-open .restbar {
+    bottom: 12px;
+  }
+}

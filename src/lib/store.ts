@@ -394,7 +394,7 @@ export const useStore = create<Store>()((set, get) => {
 /* ── Hydration + save loop ─────────────────────────────────── */
 const DATA_KEYS: (keyof DB)[] = [
   'version', 'ideas', 'projects', 'tasks', 'habits', 'habitLogs', 'goals', 'goalProgress', 'timeLogs',
-  'events', 'analytics', 'assets', 'folders', 'palettes', 'colors', 'combos', 'references', 'brandFonts', 'brand', 'settings', 'firedReminders',
+  'events', 'analytics', 'workouts', 'bodyLogs', 'assets', 'folders', 'palettes', 'colors', 'combos', 'references', 'brandFonts', 'brand', 'settings', 'firedReminders',
 ];
 
 export function snapshot(s: Store = useStore.getState()): DB {

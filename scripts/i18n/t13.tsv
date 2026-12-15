@@ -1,0 +1,129 @@
+1673	Pecho	Peito
+1674	Espalda	Costas
+1675	Hombros	Ombros
+1676	Bíceps	Bíceps
+1677	Tríceps	Tríceps
+1678	Antebrazos	Antebraços
+1679	Core	Core
+1680	Cuádriceps	Quadríceps
+1681	Isquiotibiales	Posteriores de coxa
+1682	Glúteos	Glúteos
+1683	Gemelos	Panturrilhas
+1684	Aductores	Adutores
+1685	Cuerpo completo	Corpo inteiro
+1686	Cardio	Cardio
+1687	{n} reps	{n} reps
+1688	PC	PC
+1689	Primera vez: busca un ritmo que puedas mantener.	Primeira vez: encontre um ritmo que consiga manter.
+1690	Primera vez: todas las repeticiones limpias que puedas, dejando una o dos en reserva.	Primeira vez: o máximo de repetições limpas, deixando uma ou duas na reserva.
+1691	Primera vez: elige un peso que puedas levantar 8 veces dejando 2 o 3 en reserva.	Primeira vez: escolha um peso que consiga levantar 8 vezes deixando 2 ou 3 na reserva.
+1692	La última vez: {t}. El mismo tiempo, un poco más rápido.	Da última vez: {t}. O mesmo tempo, um pouco mais rápido.
+1693	Aguantaste {t} en todas las series: prueba 5 s más.	Você segurou {t} em todas as séries: tente 5 s a mais.
+1694	Aguanta {t} en todas las series antes de alargar.	Segure {t} em todas as séries antes de aumentar.
+1695	{n} repeticiones en todas las series: añade peso o una variante más difícil.	{n} repetições em todas as séries: adicione peso ou uma variação mais difícil.
+1696	La última vez {reps}: busca {n} en cada serie.	Da última vez {reps}: busque {n} em cada série.
+1697	Tres sesiones atascado en {kg}: baja a {down} y vuelve a subir desde ahí.	Três sessões travado em {kg}: desça para {down} e volte a subir a partir daí.
+1698	{n} repeticiones en todas las series con {kg}: sube a {up}.	{n} repetições em todas as séries com {kg}: suba para {up}.
+1699	Con {kg} hiciste {reps}: busca {n} en cada serie antes de subir peso (hasta {top}).	Com {kg} você fez {reps}: busque {n} em cada série antes de subir o peso (até {top}).
+1700	Gym	Academia
+1701	Entrena con un objetivo en cada serie, mira cómo sube tu fuerza y vigila tu cuerpo.	Treine com uma meta em cada série, veja sua força subir e acompanhe seu corpo.
+1702	una más	mais uma
+1703	Ajustes del gym	Ajustes da academia
+1704	Empezar entreno	Começar treino
+1705	Entrenar	Treinar
+1706	Sesiones esta semana	Sessões nesta semana
+1707	1 día	1 dia
+1708	{n} días	{n} dias
+1709	Levantado esta semana	Levantado nesta semana
+1710	{n} series	{n} séries
+1711	Racha de semanas	Sequência de semanas
+1712	semana seguida	semana seguida
+1713	semanas seguidas	semanas seguidas
+1714	Cuando quieras	Quando quiser
+1715	Empieza un entreno y KROOPY te propone el peso y las repeticiones de cada ejercicio según tus últimas sesiones. Marca una serie y arranca el descanso.	Comece um treino e o KROOPY sugere o peso e as repetições de cada exercício com base nas suas últimas sessões. Marque uma série e o descanso começa.
+1716	Estancado últimamente	Estagnado ultimamente
+1717	Sin mejorar en {n} semanas (mejor: {set}). Prueba una semana más suave al 90 % y vuelve a subir, o cambia el rango de repeticiones.	Sem recorde há {n} semanas (melhor: {set}). Faça uma semana mais leve a 90 % e volte a subir, ou mude a faixa de repetições.
+1718	Aún no hay sesiones	Ainda não há sessões
+1719	Aquí aparecen tus entrenos, también los que le dices a KROO en tu ordenador.	Seus treinos aparecem aqui, também os que você conta ao KROO no computador.
+1720	Sesión	Sessão
+1721	¿Terminar el entreno?	Terminar o treino?
+1722	{n} series previstas no se marcaron y no se guardarán.	{n} séries previstas não foram marcadas e não serão salvas.
+1723	Terminar	Terminar
+1724	Entreno descartado	Treino descartado
+1725	No marcaste ninguna serie.	Nenhuma série foi marcada.
+1726	Entreno hecho · {n} récords nuevos	Treino concluído · {n} recordes novos
+1727	Entreno hecho	Treino concluído
+1728	«{h}» marcado hoy.	«{h}» marcado hoje.
+1729	Entreno en curso	Treino em andamento
+1730	¿Eliminar esta sesión?	Excluir esta sessão?
+1731	Añade tu primer ejercicio.	Adicione seu primeiro exercício.
+1732	Añadir ejercicio	Adicionar exercício
+1733	Opciones del ejercicio	Opções do exercício
+1734	Usar la última vez	Usar a última vez
+1735	Quitar ejercicio	Remover exercício
+1736	Segundos	Segundos
+1737	Reps	Reps
+1738	Peso de la serie {n}	Peso da série {n}
+1739	Segundos de la serie {n}	Segundos da série {n}
+1740	Repeticiones de la serie {n}	Repetições da série {n}
+1741	Serie {n} hecha	Série {n} feita
+1742	Marcar la serie {n} como hecha	Marcar a série {n} como feita
+1743	Quitar la serie {n}	Remover a série {n}
+1744	Añadir serie	Adicionar série
+1745	Busca o escribe uno nuevo…	Busque ou digite um novo…
+1746	Buscar ejercicios	Buscar exercícios
+1747	Recientes	Recentes
+1748	Grupo muscular	Grupo muscular
+1749	Añadir «{name}»	Adicionar «{name}»
+1750	Tuyo	Seu
+1751	Aún no hay nada que mostrar	Ainda não há nada para mostrar
+1752	Apunta unas cuantas sesiones y aquí verás tu progreso.	Registre algumas sessões e seu progresso aparece aqui.
+1753	Kilos levantados por semana	Quilos levantados por semana
+1754	{n} sesiones	{n} sessões
+1755	Récords este mes	Recordes neste mês
+1756	Tus ejercicios	Seus exercícios
+1757	1 sesión	1 sessão
+1758	La próxima vez	Da próxima vez
+1759	1RM estimado	1RM estimado
+1760	Serie más pesada	Série mais pesada
+1761	Mejor serie	Melhor série
+1762	Peso	Peso
+1763	{d} en 7 días	{d} em 7 dias
+1764	{d} en 30 días	{d} em 30 dias
+1765	objetivo {kg}	meta {kg}
+1766	Eso no parece un peso	Isso não parece um peso
+1767	Escríbelo en kilos, por ejemplo 72,4.	Escreva em quilos, por exemplo 72,4.
+1768	Peso guardado	Peso salvo
+1769	Hoy, en kg	Hoje, em kg
+1770	Peso de hoy en kg	Peso de hoje em kg
+1771	Agua	Água
+1772	Objetivo {ml} ml	Meta {ml} ml
+1773	Agua hoy	Água hoje
+1774	Sueño	Sono
+1775	{h} h de media esta semana	{h} h de média nesta semana
+1776	Objetivo {h} h	Meta {h} h
+1777	Anoche	Ontem à noite
+1778	Media hora menos	Meia hora a menos
+1779	Media hora más	Meia hora a mais
+1780	Descanso entre series	Descanso entre séries
+1781	Agua al día	Água por dia
+1782	Sueño por noche	Sono por noite
+1783	Peso objetivo (opcional)	Peso desejado (opcional)
+1784	Hábito que se marca al entrenar	Hábito marcado quando você treina
+1785	Encontrado automáticamente: «{h}».	Encontrado automaticamente: «{h}».
+1786	Automático (un hábito llamado gym, entreno…)	Automático (um hábito chamado academia, treino…)
+1787	Descanso terminado	Descanso encerrado
+1788	A por la siguiente serie.	Hora da próxima série.
+1789	Descanso	Descanso
+1790	15 segundos menos	15 segundos a menos
+1791	15 segundos más	15 segundos a mais
+1792	Saltar descanso	Pular descanso
+1793	Sigue así	Continue assim
+1794	Entrena esta semana para empezarla	Treine esta semana para começar
+1795	1 serie	1 série
+1796	Pésate algunas mañanas a la semana, a la misma hora y antes de desayunar: importa la tendencia, no un día suelto.	Pese-se algumas manhãs por semana, no mesmo horário e antes do café: o que importa é a tendência, não um dia isolado.
+1797	Apuntar 1 ejercicio en Gym	Registrar 1 exercício no Gym
+1798	Apuntar {n} ejercicios en Gym	Registrar {n} exercícios no Gym
+1799	Guardar en Gym → Cuerpo	Salvar em Gym → Corpo
+1800	Mirando tus entrenos…	Olhando seus treinos…
+1801	He mirado tus entrenos	Olhei seus treinos
