@@ -1,13 +1,15 @@
 // Contenido: tu pipeline de KROOPY (ideas → guion → grabar → editar → publicar) visto desde KROO.
-import { ArrowLeft, ArrowRight, CalendarDays, CalendarPlus, Clapperboard, ExternalLink, Lightbulb, ScrollText, Sparkles, Wand2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, CalendarPlus, Clapperboard, ExternalLink, Lightbulb, ScrollText, Sparkles, Square, Video, Wand2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { Page } from '../App';
 import { ask } from '../assistant';
 import { CountUp } from '../components/CountUp';
+import { ExportsPanel } from '../components/Exports';
 import { PageHead } from '../components/Brand';
 import { Icon } from '../components/Icon';
 import { celebrateAt } from '../celebrate';
 import { gcalBetween, useGcal } from '../gcal';
+import { clock, recording, useRecording } from '../recording';
 import { dueLabel, kroopyOp, kroopyOn, nextStage, openKroopy, PRIO, STAGES, stageLabel, useKroopy } from '../kroopy';
 
 const COLUMNS: { title: string; stages: KroopyStage[] }[] = [
@@ -29,6 +31,29 @@ function addDays(base: string, n: number) {
   const [y, m, d] = base.split('-').map(Number);
   const x = new Date(y, m - 1, d + n);
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
+
+/** Modo grabación: KROO se calla, suelta el micrófono y guarda los avisos para el final. */
+function RecButton({ p, small }: { p?: KroopyProject; small?: boolean }) {
+  const rec = useRecording();
+  const mine = rec.on && (!p || rec.projectId === p.id);
+  const size = small ? 'btn--sm' : '';
+  if (mine)
+    return (
+      <button className={`btn btn--rec is-on ${size}`} onClick={() => void recording.stop()} title="Terminar la grabación">
+        <Square size={12} fill="currentColor" /> Terminar · {clock(rec.elapsed)}
+      </button>
+    );
+  return (
+    <button
+      className={`btn btn--rec ${size}`}
+      disabled={rec.on}
+      title={rec.on ? 'Ya estás grabando otro vídeo' : 'KROO se calla y no escucha mientras grabas'}
+      onClick={() => void recording.start(p ? { projectId: p.id, title: p.title, stage: p.stage } : {})}
+    >
+      <Video size={small ? 14 : 15} /> Modo grabación
+    </button>
+  );
 }
 
 type AgendaItem = { date: string; time?: string; kind: 'grabar' | 'editar' | 'publicar' | 'evento' | 'google'; title: string; projectId?: string };
@@ -164,11 +189,14 @@ function ProjectDrawer({ p, snap, onClose, go }: { p: KroopyProject; snap: Kroop
 
       <div className="kp-h-row">
         <h3 className="kp-h">Guion</h3>
-        {hasScript && (
-          <button className="btn btn--ghost btn--sm" onClick={() => void window.kroo?.prompter.open({ title: p.title, sections: SCRIPT.filter((s) => p.script[s.key]?.trim()).map((s) => ({ label: s.label, text: p.script[s.key] ?? '' })) })}>
-            <ScrollText size={15} /> Teleprompter
-          </button>
-        )}
+        <div className="kp-h-actions">
+          {hasScript && (
+            <button className="btn btn--ghost btn--sm" onClick={() => void window.kroo?.prompter.open({ title: p.title, sections: SCRIPT.filter((s) => p.script[s.key]?.trim()).map((s) => ({ label: s.label, text: p.script[s.key] ?? '' })) })}>
+              <ScrollText size={15} /> Teleprompter
+            </button>
+          )}
+          <RecButton p={p} small />
+        </div>
       </div>
       {hasScript ? (
         <dl className="kp-script">
@@ -235,9 +263,12 @@ export default function Content({ go }: { go: (p: Page) => void }) {
         title="Contenido"
         sub="Tu pipeline de KROOPY: de la idea al vídeo publicado. Pídele a KROO hooks, guiones y copys: los guarda en el proyecto."
         right={
-          <button className="btn btn--soft" onClick={() => openKroopy('/studio')}>
-            <ExternalLink size={15} /> Abrir el estudio
-          </button>
+          <div className="kp-head-actions">
+            <RecButton />
+            <button className="btn btn--soft" onClick={() => openKroopy('/studio')}>
+              <ExternalLink size={15} /> Abrir el estudio
+            </button>
+          </div>
         }
       />
 
@@ -263,6 +294,8 @@ export default function Content({ go }: { go: (p: Page) => void }) {
           <span className="stat__label">publicados (30 días)</span>
         </div>
       </section>
+
+      <ExportsPanel />
 
       <div className="grid2 grid2--content">
         <section className="card">

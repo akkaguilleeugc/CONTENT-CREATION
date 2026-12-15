@@ -1092,6 +1092,19 @@ export function styleSamples(exclude = '', max = 3) {
     .map(({ id: _id, updated: _u, ...x }) => x);
 }
 
+/** Sus copys publicados que mejor funcionaron (para escribir uno nuevo con su estilo). */
+export function captionSamples(exclude = '', max = 3) {
+  load();
+  const views = new Map<string, number>();
+  for (const a of all('analytics')) if (a.projectId) views.set(String(a.projectId), (views.get(String(a.projectId)) ?? 0) + (Number(a.views) || 0));
+  return all('projects')
+    .filter((p) => !p.demo && p.id !== exclude && String(p.publication?.caption ?? '').trim().length >= 40 && !(Array.isArray(p.tags) && p.tags.includes('kroo') && p.stage !== 'published'))
+    .map((p) => ({ caption: String(p.publication.caption).trim().slice(0, 900), hashtags: String(p.publication?.hashtags ?? '').slice(0, 300), views: views.get(String(p.id)) ?? 0, updated: String(p.updatedAt ?? '') }))
+    .sort((a, b) => b.views - a.views || b.updated.localeCompare(a.updated))
+    .slice(0, max)
+    .map(({ updated: _u, ...x }) => x);
+}
+
 // ---------- gym: entrenos y cuerpo (el mismo formato que la página Gym de KROOPY) ----------
 
 const num = (v: unknown, min: number, max: number) => {

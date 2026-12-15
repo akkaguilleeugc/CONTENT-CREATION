@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import { focus, fmt, phaseLabel } from './focus';
 import { kroopyOn } from './kroopy';
+import { recording as recMode } from './recording';
 import { actions, dayKey, getData, streak, uid } from './store';
 import { runTool } from './tools';
 import { forSpeech, playAudio, record, speakLocal, stopSpeaking, type Recording } from './voice';
@@ -107,6 +108,9 @@ export const toolLabel: Record<string, string> = {
   google_calendar_add: 'Preparando el evento',
   social_metrics: 'Mirando tus métricas',
   plan_publications: 'Buscando tus mejores huecos',
+  recording_mode: 'Modo grabación',
+  video_subtitles: 'Haciendo los subtítulos',
+  video_caption: 'Escribiendo el copy',
   rest_timer: 'Poniendo el descanso',
   log_body: 'Apuntándolo',
   kroopy_style_samples: 'Leyendo cómo escribes',
@@ -178,6 +182,9 @@ export const toolDone: Record<string, string> = {
   google_calendar_add: 'Evento preparado',
   social_metrics: 'Métricas',
   plan_publications: 'Publicaciones planificadas',
+  recording_mode: 'Modo grabación',
+  video_subtitles: 'Subtítulos',
+  video_caption: 'Copy',
   rest_timer: 'Descanso',
   log_body: 'Apuntado',
   kroopy_style_samples: 'Tu estilo',
@@ -283,7 +290,8 @@ export function cancel() {
 /** Lee un texto en voz alta con la voz elegida (ElevenLabs u OpenAI) o, si no se puede, con Windows. */
 export async function say(text: string): Promise<{ engine: string; error?: string }> {
   const clean = forSpeech(text);
-  if (!clean) return { engine: 'none' };
+  // Grabando, KROO no habla (se colaría en el vídeo): la respuesta se ve, pero no se oye.
+  if (!clean || recMode.isOn()) return { engine: 'none' };
   set({ status: 'speaking' });
   const s = getData().settings;
   let out: { engine: string; error?: string } = { engine: 'windows' };

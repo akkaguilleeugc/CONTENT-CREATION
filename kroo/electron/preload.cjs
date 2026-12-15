@@ -94,6 +94,17 @@ contextBridge.exposeInMainWorld('kroo', {
     clear: () => ipcRenderer.invoke('kroo:wakeLocal:clear'),
     onChange: (cb) => on('kroo:wakeLocal:changed', cb),
   },
+  studio: {
+    list: () => ipcRenderer.invoke('kroo:studio:list'),
+    pick: () => ipcRenderer.invoke('kroo:studio:pick'),
+    folder: (mode) => ipcRenderer.invoke('kroo:studio:folder', mode === 'clear' ? 'clear' : 'pick'),
+    forget: (id) => ipcRenderer.invoke('kroo:studio:forget', String(id)),
+    saveSrt: (id, srt) => ipcRenderer.invoke('kroo:studio:save-srt', String(id), String(srt)),
+    reveal: (id, srt) => ipcRenderer.invoke('kroo:studio:reveal', String(id), !!srt),
+    transcribe: (wav, lang, prompt) => ipcRenderer.invoke('kroo:studio:transcribe', wav, String(lang ?? 'es'), String(prompt ?? '')),
+    caption: (input) => ipcRenderer.invoke('kroo:studio:caption', input),
+    onNew: (cb) => on('kroo:studio:new', cb),
+  },
   onBriefing: (cb) => on('kroo:briefing', cb),
   onReview: (cb) => on('kroo:review', cb),
   prompter: {

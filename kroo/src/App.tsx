@@ -3,6 +3,7 @@ import { useEffect, useState, type ComponentType } from 'react';
 import { flushSync } from 'react-dom';
 import { useAssistant } from './assistant';
 import { BrandMark, Wordmark } from './components/Brand';
+import { ExportsPanel } from './components/Exports';
 import { CustomCursor, PointerGlow } from './components/PointerFX';
 import { useKroopy } from './kroopy';
 import Content from './pages/Content';
@@ -74,6 +75,7 @@ function ContentLocked({ go }: { go: (p: Page) => void }) {
           Conectar KROOPY
         </button>
       </section>
+      <ExportsPanel />
     </div>
   );
 }
@@ -147,6 +149,11 @@ function MainApp() {
     () =>
       window.kroo?.main.onGo?.((p) => {
         const [name, arg] = p.split(':');
+        // «content:export» (desde la isla): la página abre el último vídeo exportado.
+        if (arg && arg !== 'this' && arg !== 'last') {
+          sessionStorage.setItem('kroo.pageArg', p);
+          window.setTimeout(() => window.dispatchEvent(new CustomEvent('kroo:page-arg', { detail: arg })), 80);
+        }
         setPage(name as Page, arg === 'this' || arg === 'last' ? arg : undefined);
       }),
     [],

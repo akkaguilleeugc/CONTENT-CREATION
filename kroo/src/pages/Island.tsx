@@ -1,7 +1,7 @@
 // La isla dinámica de KROO: una píldora negra arriba de la pantalla (o un notch pegado al borde) que cambia
 // de forma con muelles físicos según lo que pasa. Un clic: hablar. Doble clic: abrir la interfaz completa.
 // Clic derecho: menú. Y si entrenas tu voz, basta con decir «KROO».
-import { AlertTriangle, ArrowUpRight, BellRing, Check, CornerUpLeft, Dumbbell, SendHorizontal, Timer, X } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, BellRing, Check, Clapperboard, CornerUpLeft, Dumbbell, SendHorizontal, Square, Timer, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { cancel, getAssistant, isRecording, listen, say, useAssistant, verifyWake, wakeHeard, wakeUtterance } from '../assistant';
 import { briefingText } from '../briefing';
@@ -9,6 +9,7 @@ import { buildReview, reviewText } from '../review';
 import { Wordmark } from '../components/Brand';
 import { fmt, phaseLabel, useFocus } from '../focus';
 import { useRest } from '../rest';
+import { clock, recording, useRecording } from '../recording';
 import { SPRINGS, SpringGroup, type SpringConfig } from '../island/spring';
 import { actions, getData, useData } from '../store';
 import { onLevel, pushLevel, stopSpeaking, wakeChime } from '../voice';
@@ -56,6 +57,7 @@ export default function Island() {
   const data = useData();
   const f = useFocus();
   const rs = useRest();
+  const rec = useRecording();
   const s = data.settings;
   const style = s.islandStyle === 'notch' ? 'notch' : 'island';
 
@@ -110,17 +112,53 @@ export default function Island() {
     return () => window.clearTimeout(t);
   }, [alert?.id, hover, alertTalking]);
 
-  // Durante una sesión de enfoque, las notificaciones esperan; al terminar, un resumen.
+  // Durante una sesión de enfoque o grabando, las notificaciones y los avisos esperan; al terminar, un resumen.
   const heldNotifs = useRef<KrooNotification[]>([]);
+  const heldNudges = useRef<Omit<IsleAlert, 'id'>[]>([]);
   const focusOn = useRef(f.running);
-  focusOn.current = f.running;
+  focusOn.current = f.running || rec.on;
+  const recOn = useRef(rec.on);
+  recOn.current = rec.on;
+  const quiet = f.running || rec.on;
+  // Al terminar de grabar: cuánto ha sido y, si era un proyecto, «¿a edición?» (una vez).
+  const seenEnded = useRef(rec.ended?.id ?? 0);
   useEffect(() => {
-    if (f.running || !heldNotifs.current.length) return;
-    const held = heldNotifs.current;
-    heldNotifs.current = [];
-    const apps = [...new Set(held.map((n) => n.app))];
-    pushAlert({ kind: 'nudge', kicker: 'Mientras te concentrabas', text: `Te ${held.length === 1 ? 'llegó 1 notificación' : `llegaron ${held.length} notificaciones`} de ${listEs(apps.slice(0, 3))}${apps.length > 3 ? ' y más' : ''}.` });
-  }, [f.running]);
+    const e = rec.ended;
+    if (!e || rec.on || e.id === seenEnded.current) return;
+    seenEnded.current = e.id;
+    const mins = e.minutes < 1 ? 'Menos de 1 minuto' : e.minutes === 1 ? '1 minuto' : `${e.minutes} minutos`;
+    pushAlert({
+      kind: 'nudge',
+      kicker: 'Grabación terminada',
+      text: `${mins} grabando${e.title ? ` «${e.title}»` : ''}.${e.projectId ? ' ¿Lo pasamos a edición?' : ''}`,
+      key: 'rec-end',
+      action: e.projectId ? { label: 'A edición', run: () => void recording.toEditing(e.projectId) } : undefined,
+    });
+  }, [rec.ended?.id, rec.on]);
+  useEffect(() => {
+    if (quiet) return;
+    const nudges = heldNudges.current;
+    heldNudges.current = [];
+    if (heldNotifs.current.length) {
+      const held = heldNotifs.current;
+      heldNotifs.current = [];
+      const apps = [...new Set(held.map((n) => n.app))];
+      pushAlert({ kind: 'nudge', kicker: rec.ended && Date.now() - rec.ended.id < 5000 ? 'Mientras grababas' : 'Mientras te concentrabas', text: `Te ${held.length === 1 ? 'llegó 1 notificación' : `llegaron ${held.length} notificaciones`} de ${listEs(apps.slice(0, 3))}${apps.length > 3 ? ' y más' : ''}.` });
+    }
+    // Los avisos guardados salen ahora (sin voz: ya pasó su momento). De los vídeos exportados, solo el último.
+    const lastExport = nudges.filter((n) => n.key?.startsWith('export-')).pop();
+    const rest = nudges.filter((n) => !n.key?.startsWith('export-')).slice(-3);
+    for (const n of lastExport ? [...rest, lastExport] : rest) pushAlert({ ...n, speak: false });
+  }, [quiet]);
+  // Al empezar a grabar, los avisos que ya estaban en cola también esperan (si no, taparían el REC).
+  useEffect(() => {
+    if (!rec.on) return;
+    setAlerts((q) => {
+      const keep = q.filter((x) => x.key?.startsWith('rec'));
+      heldNudges.current.push(...q.filter((x) => !x.key?.startsWith('rec')).map(({ id: _id, ...x }) => x));
+      return keep;
+    });
+  }, [rec.on]);
 
   // ---------- qué mostrar ----------
   const lastAnswer = [...data.chat].reverse().find((m) => m.role === 'assistant');
@@ -142,9 +180,9 @@ export default function Island() {
                 ? 'error'
                 : hold
                   ? 'reply'
-                  : hover
+                  : hover && !rec.on
                     ? 'peek'
-                    : f.running || rs.running
+                    : rec.on || f.running || rs.running
                       ? 'activity'
                       : 'compact';
 
@@ -248,8 +286,9 @@ export default function Island() {
     return () => window.clearTimeout(t);
   }, [paused, s.wakePausedUntil]);
 
-  const wakeOn = s.wakeWord && !!model && keyOk && !paused;
-  const wakeState: 'on' | 'paused' | 'off' | 'none' = !model || !keyOk ? 'none' : !s.wakeWord ? 'off' : paused ? 'paused' : 'on';
+  // Grabando, KROO suelta el micrófono del todo (ni «KROO» ni nada).
+  const wakeOn = s.wakeWord && !!model && keyOk && !paused && !rec.on;
+  const wakeState: 'on' | 'paused' | 'off' | 'none' = !model || !keyOk ? 'none' : !s.wakeWord ? 'off' : paused || rec.on ? 'paused' : 'on';
   useEffect(() => window.kroo?.wake.report(wakeState), [wakeState]);
   useEffect(
     () =>
@@ -339,12 +378,18 @@ export default function Island() {
     if (alert) {
       stopSpeaking();
       dropAlert(alert.id);
+      if (alert.action?.run && alert.key === 'rec-ask') alert.action.run();
       // Clic en una notificación: abre la app de la que viene.
       if (alert.kind === 'notif' && alert.appId) void window.kroo?.notifs.open(alert.appId, alert.app ?? '');
       return;
     }
     if (listener.current?.capturing) {
       listener.current.abortCapture();
+      return;
+    }
+    // Grabando, un clic no abre el micrófono: pregunta si has terminado.
+    if (recOn.current) {
+      pushAlert({ kind: 'nudge', kicker: 'Modo grabación', text: 'KROO está en silencio mientras grabas. ¿Has terminado?', key: 'rec-ask', action: { label: 'Terminar', run: () => void recording.stop() } });
       return;
     }
     setHold(false);
@@ -367,8 +412,20 @@ export default function Island() {
     const offs = [
       window.kroo?.island.onSummon(() => toggleRef.current()),
       window.kroo?.island.onSay((m) => {
+        const x = { kind: 'nudge' as const, text: m.text, kicker: m.kicker || 'Recordatorio', speak: m.speak, key: m.key };
+        if (recOn.current) {
+          heldNudges.current.push(x);
+          return;
+        }
         setHold(false);
-        pushAlert({ kind: 'nudge', text: m.text, kicker: m.kicker || 'Recordatorio', speak: m.speak, key: m.key });
+        pushAlert(x);
+      }),
+      // Vídeo nuevo en la carpeta de exportados.
+      window.kroo?.studio.onNew((f, notify) => {
+        if (!notify) return;
+        const x = { kind: 'nudge' as const, kicker: 'Vídeo exportado', text: `${f.name}: ¿preparo el copy y los subtítulos?`, key: `export-${f.id}`, action: { label: 'Preparar', page: 'content:export' } };
+        if (recOn.current) heldNudges.current.push(x);
+        else pushAlert(x);
       }),
       window.kroo?.notifs.onNew((list) => {
         if (focusOn.current) {
@@ -391,7 +448,7 @@ export default function Island() {
       }),
       // Resumen del día: aparece como respuesta de KROO (y la dice si eliges «con voz»).
       window.kroo?.onBriefing(({ speak }) => {
-        if (getAssistant().status !== 'idle') return;
+        if (getAssistant().status !== 'idle' || recOn.current) return;
         const text = briefingText();
         actions.pushChat({ role: 'assistant', text });
         setHold(true);
@@ -511,11 +568,30 @@ export default function Island() {
                 <Orb />
                 <Wordmark height={15} />
                 <span className="isle__fill" />
-                <span className="isle__hint">{rs.running ? `descanso ${fmt(rs.remaining)}` : f.running ? fmt(f.remaining) : wakeOn ? 'di «KROO»' : wakeState === 'paused' ? '«KROO» en pausa' : 'clic · hablar'}</span>
+                <span className="isle__hint">{rec.on ? `grabando ${clock(rec.elapsed)}` : rs.running ? `descanso ${fmt(rs.remaining)}` : f.running ? fmt(f.remaining) : wakeOn ? 'di «KROO»' : wakeState === 'paused' ? '«KROO» en pausa' : 'clic · hablar'}</span>
               </div>
             )}
 
-            {mode === 'activity' && rs.running && (
+            {mode === 'activity' && rec.on && (
+              <div className="isle__row isle__row--rec">
+                <span className="isle-rec" aria-hidden>
+                  <i />
+                </span>
+                <span className="isle__label">{rec.title || 'Grabando'}</span>
+                <span className="isle__fill" />
+                <span className="isle__time">{clock(rec.elapsed)}</span>
+                <button
+                  className="isle-act isle-act--stop"
+                  onClick={() => void recording.stop()}
+                  title="Terminar la grabación"
+                  aria-label="Terminar la grabación"
+                >
+                  <Square size={10} fill="currentColor" />
+                </button>
+              </div>
+            )}
+
+            {mode === 'activity' && !rec.on && rs.running && (
               <div className="isle__row isle__row--rest">
                 <span className="isle-ring isle-ring--rest" style={{ '--p': rs.progress } as CSSProperties}>
                   <Dumbbell size={12} />
@@ -526,7 +602,7 @@ export default function Island() {
               </div>
             )}
 
-            {mode === 'activity' && !rs.running && (
+            {mode === 'activity' && !rec.on && !rs.running && (
               <div className="isle__row">
                 <span className="isle-ring" style={{ '--p': progress } as CSSProperties}>
                   <Timer size={12} />
@@ -578,9 +654,7 @@ export default function Island() {
                     {(alert.app ?? '?').trim().charAt(0).toUpperCase()}
                   </span>
                 ) : (
-                  <span className="isle-badge isle-badge--lime">
-                    <BellRing size={18} />
-                  </span>
+                  <span className="isle-badge isle-badge--lime">{alert.kicker === 'Vídeo exportado' || alert.key?.startsWith('rec') ? <Clapperboard size={18} /> : <BellRing size={18} />}</span>
                 )}
                 <div className="isle__text">
                   <small className="isle__kicker">
@@ -593,12 +667,13 @@ export default function Island() {
                   <button
                     className="isle-act"
                     onClick={() => {
-                      window.kroo?.main.go(alert.action!.page);
+                      if (alert.action!.run) alert.action!.run();
+                      if (alert.action!.page) window.kroo?.main.go(alert.action!.page);
                       dropAlert(alert.id);
                     }}
                     title={alert.action.label}
                   >
-                    <ArrowUpRight size={14} />
+                    {alert.action.run ? <Check size={14} /> : <ArrowUpRight size={14} />}
                     <span>{alert.action.label}</span>
                   </button>
                 ) : null}
@@ -698,8 +773,8 @@ type IsleAlert = {
   nid?: string;
   speak?: boolean;
   key?: string;
-  /** Botón que abre una sección de la ventana principal (p. ej. «Ver» la revisión semanal). */
-  action?: { label: string; page: string };
+  /** Botón que abre una sección de la ventana principal (p. ej. «Ver» la revisión semanal) o hace algo (`run`). */
+  action?: { label: string; page?: string; run?: () => void };
 };
 let alertSeq = 0;
 const listEs = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);

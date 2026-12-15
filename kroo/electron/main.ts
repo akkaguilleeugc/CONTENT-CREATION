@@ -2,7 +2,9 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, session, shell, Tray } from 'electron';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { appHooks, cancelChat, runChat, speak, testKey, transcribeAudio, type ChatRequest } from './ai';
+import { appHooks, cancelChat, runChat, speak, testKey, transcribeAudio, transcribeTimed, type ChatRequest } from './ai';
+import { writeCaption, type CaptionInput } from './captions';
+import * as studio from './studio';
 import * as capture from './capture';
 import * as gcal from './gcal';
 import * as updater from './updater';
@@ -62,8 +64,12 @@ interface MainSettings {
   updateAuto: boolean;
   /** Última versión de la que ya se avisó (para no repetir). */
   updateNotified: string;
+  /** Carpeta donde exportas tus vídeos (vacía = no vigilar). */
+  exportsDir: string;
+  /** Avisar en la isla cuando aparece un vídeo exportado nuevo. */
+  exportsNotify: boolean;
 }
-const defaults: MainSettings = { hotkey: 'Alt+K', autostart: false, keepInTray: true, island: true, briefing: 'voz', briefingTime: '08:30', nudges: 'voz', lastBriefing: '', islandPos: null, perms: { ...pc.DEFAULT_PERMS }, notifsIsland: true, notifsMuted: [], ideaHotkey: 'Alt+I', ideaAI: true, review: 'texto', reviewTime: '19:00', lastReview: '', gcalRemind: 10, updateRepo: 'akkaguilleeugc/CONTENT-CREATION', updateAuto: true, updateNotified: '' };
+const defaults: MainSettings = { hotkey: 'Alt+K', autostart: false, keepInTray: true, island: true, briefing: 'voz', briefingTime: '08:30', nudges: 'voz', lastBriefing: '', islandPos: null, perms: { ...pc.DEFAULT_PERMS }, notifsIsland: true, notifsMuted: [], ideaHotkey: 'Alt+I', ideaAI: true, review: 'texto', reviewTime: '19:00', lastReview: '', gcalRemind: 10, updateRepo: 'akkaguilleeugc/CONTENT-CREATION', updateAuto: true, updateNotified: '', exportsDir: '', exportsNotify: true };
 const settingsFile = () => join(app.getPath('userData'), 'main-settings.json');
 let settings: MainSettings = { ...defaults };
 
@@ -620,6 +626,8 @@ function applyAutostart() {
 // ---------- puente con la interfaz ----------
 
 const pending = new Map<string, { resolve: (v: unknown) => void; timer: NodeJS.Timeout }>();
+/** Herramientas que tardan (transcribir un vídeo entero): más margen antes de darlas por perdidas. */
+const LONG_TOOLS = new Set(['video_subtitles', 'video_caption']);
 
 function askRenderer(wc: Electron.WebContents, name: string, args: unknown): Promise<unknown> {
   return new Promise((resolve) => {
@@ -627,7 +635,7 @@ function askRenderer(wc: Electron.WebContents, name: string, args: unknown): Pro
     const timer = setTimeout(() => {
       pending.delete(callId);
       resolve({ ok: false, error: 'La app no respondió a tiempo.' });
-    }, 15_000);
+    }, LONG_TOOLS.has(name) ? 8 * 60_000 : 15_000);
     pending.set(callId, { resolve, timer });
     if (wc.isDestroyed()) {
       clearTimeout(timer);
@@ -838,6 +846,33 @@ function registerIpc() {
   );
   ipcMain.on('kroo:main:go', (_e, page: string) => openPage(String(page)));
 
+  // ---------- estudio: vídeos exportados, subtítulos y copy ----------
+  ipcMain.handle('kroo:studio:list', () => ({ dir: settings.exportsDir, watching: studio.watchingDir() === settings.exportsDir && !!settings.exportsDir, notify: settings.exportsNotify, files: studio.list() }));
+  ipcMain.handle('kroo:studio:pick', () => studio.pickVideo(win));
+  ipcMain.handle('kroo:studio:folder', async (_e, mode: 'pick' | 'clear') => {
+    const dir = mode === 'clear' ? '' : await studio.pickFolder(win);
+    if (dir === null) return { ok: false, canceled: true, dir: settings.exportsDir };
+    const r = studio.watchFolder(dir, onNewExport);
+    if (!r.ok) return { ...r, dir: settings.exportsDir };
+    settings.exportsDir = dir;
+    saveSettings();
+    broadcast('kroo:main-settings', settings);
+    return { ok: true, dir };
+  });
+  ipcMain.handle('kroo:studio:forget', (_e, id: string) => studio.forget(String(id)));
+  ipcMain.handle('kroo:studio:save-srt', (_e, id: string, srt: string) => studio.saveSrt(String(id), String(srt ?? '')));
+  ipcMain.handle('kroo:studio:reveal', (_e, id: string, srt?: boolean) => {
+    const f = studio.list().find((x) => x.id === id);
+    const path = f ? (srt && f.srt ? f.srt : f.path) : null;
+    if (path) shell.showItemInFolder(path);
+    return { ok: !!path };
+  });
+  ipcMain.handle('kroo:studio:transcribe', (_e, wav: Uint8Array, lang: string, prompt: string) => {
+    if (!(wav instanceof Uint8Array) || wav.byteLength > 26 * 1024 * 1024) return { ok: false, words: [], segments: [], text: '', error: 'El trozo de audio es demasiado grande.' };
+    return transcribeTimed(wav, typeof lang === 'string' ? lang.slice(0, 5) : 'es', typeof prompt === 'string' ? prompt : '');
+  });
+  ipcMain.handle('kroo:studio:caption', (_e, a: CaptionInput) => writeCaption({ title: String(a?.title ?? ''), projectId: a?.projectId ? String(a.projectId) : undefined, transcript: a?.transcript ? String(a.transcript) : undefined, notes: a?.notes ? String(a.notes) : undefined }));
+
   // Google Calendar (dirección iCal secreta, cifrada; solo lectura).
   // Actualizaciones (GitHub Releases, con huella SHA-256)
   ipcMain.handle('kroo:update:status', () => updater.status());
@@ -988,6 +1023,18 @@ function notify(title: string, body: string, page?: string) {
 
 // ---------- arranque ----------
 
+studio.registerScheme();
+
+/** Vídeo nuevo en la carpeta de exportados: aviso en la isla (o notificación de Windows si no hay isla). */
+function onNewExport(f: studio.ExportFile) {
+  if (process.env.KROO_MOCK_LOG) console.log(`[studio] exportado: ${f.name}`);
+  broadcast('kroo:studio:new', f, settings.exportsNotify && settings.island);
+  if (!settings.exportsNotify) return;
+  if (island && !island.isDestroyed() && settings.island) return; // la isla enseña su tarjeta
+  notify('Vídeo exportado', `${f.name}: ¿preparo el copy y los subtítulos?`, 'content:export');
+}
+const watchExports = () => studio.watchFolder(settings.exportsDir, onNewExport);
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -998,7 +1045,9 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(null);
     loadSettings();
     session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(['media', 'notifications', 'clipboard-sanitized-write'].includes(permission)));
+    studio.handleScheme();
     registerIpc();
+    if (settings.exportsDir) watchExports();
     createMain(!process.argv.includes('--hidden'));
     createIsland();
     createTray();

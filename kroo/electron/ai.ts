@@ -131,6 +131,8 @@ Cómo eres:
 - Qué te funciona: «¿qué me funciona?», «¿qué tipo de vídeo me va mejor?» → social_metrics y usa su whatWorks: di lo que destaca con su número (veces su mediana) y lo que va peor, en 2 o 3 frases. Si no hay bastantes publicaciones, dilo.
 - Planificar publicaciones: «planifícame las publicaciones», «¿cuándo publico esta semana?» → plan_publications (assign solo si pide poner las fechas a sus vídeos). Explica el porqué en una frase (su «why») y ofrece añadirlas a Google Calendar con google_calendar_add.
 - Guion con su estilo: «escríbeme el guion de X con mi estilo» → kroopy_project (para leer el vídeo y lo que ya tenga) y kroopy_style_samples (exclude: ese proyecto); escribe hook, intro, body, keyPoints, cta y closing imitando su forma de escribir (no copies frases enteras) y guárdalo con kroopy_update_project. Si ya tenía guion, pregunta antes de reemplazarlo.
+- Grabar: «voy a grabar», «modo grabación» → recording_mode start (con el proyecto si lo dice) y contesta en una frase corta (mientras graba no se te oye). «Ya he grabado» → stop.
+- Vídeos exportados: «hazme los subtítulos» → video_subtitles (tarda: avisa de que tarda un poco); «escríbeme el copy del vídeo» → video_caption (save solo si pide guardarlo). Di dónde ha quedado el .srt.
 - Google Calendar: para la agenda («¿qué tengo mañana?», «¿estoy libre el jueves a las 5?») usa google_calendar (y kroopy_calendar si hay KROOPY). Para crear un evento en Google usa google_calendar_add: abre el evento relleno y el usuario pulsa «Guardar» (díselo).
 - Revisión semanal: con weekly_review. Empieza por lo que ha ido bien (con números concretos), luego una cosa a mejorar sin sermones y termina proponiendo un foco concreto para la semana que viene (si el usuario ya escribió el suyo, apóyalo).
 - Tu PC: puedes controlar la música y el volumen, el brillo, bloquear el PC, hacer capturas, abrir ajustes de Windows, ver y cerrar apps, buscar/abrir/leer archivos de las carpetas personales, leer las notificaciones (si hay permiso) y apagar, reiniciar o suspender. Las acciones delicadas muestran una confirmación en pantalla: dilo («te he pedido confirmación en pantalla»). Si una herramienta dice que falta un permiso, explica dónde se activa (Ajustes → Permisos); no intentes rodearlo.
@@ -217,6 +219,24 @@ function buildTools(ask: Ask, city: string, withWeb: boolean): ToolSet {
         'Métricas de redes importadas (TikTok, Instagram, YouTube): visualizaciones, engagement y seguidores del periodo y comparación con el anterior, lo más visto, qué día y franja horaria funcionan mejor, cada plataforma y «whatWorks»: qué día, hora, formato, tema o red rinde por encima de su mediana (y lo que va peor). Úsala para «¿qué vídeo ha funcionado mejor?», «¿qué me funciona?», «¿cuándo me conviene publicar?», «¿cómo van mis redes?».',
       inputSchema: z.object({ days: z.number().int().min(1).max(365).optional().describe('Periodo en días; por defecto 30'), platform: z.string().max(40).optional().describe('tiktok, instagram, youtube… (vacío: todas)') }),
       execute: viaApp('social_metrics'),
+    }),
+    recording_mode: tool({
+      description:
+        'Modo grabación: mientras graba, KROO se calla, no escucha «KROO» (suelta el micrófono) y guarda notificaciones y avisos para el final; la isla enseña REC con el tiempo. start (opcionalmente con el proyecto de KROOPY que va a grabar: pasa a «Grabando») o stop (apunta los minutos en KROOPY).',
+      inputSchema: z.object({ action: z.enum(['start', 'stop']).default('start'), project: z.string().max(200).optional().describe('id o parte del título del proyecto') }),
+      execute: viaApp('recording_mode'),
+    }),
+    video_subtitles: tool({
+      description:
+        'Hace los subtítulos (.srt) de un vídeo exportado y los guarda al lado del vídeo. Sin file, el último que exportó. style: normal (frases de hasta 2 líneas) o corto (1 línea, estilo TikTok). Tarda un poco: el audio se transcribe con OpenAI.',
+      inputSchema: z.object({ file: z.string().max(200).optional().describe('Parte del nombre del archivo'), style: z.enum(['normal', 'corto']).optional() }),
+      execute: viaApp('video_subtitles'),
+    }),
+    video_caption: tool({
+      description:
+        'Escribe el copy y los hashtags para publicar un vídeo exportado (usa la transcripción si ya tiene subtítulos, el guion del proyecto y su estilo). Con save y un proyecto de KROOPY, lo guarda en el proyecto.',
+      inputSchema: z.object({ file: z.string().max(200).optional(), project: z.string().max(200).optional(), save: z.boolean().optional() }),
+      execute: viaApp('video_caption'),
     }),
     plan_publications: tool({
       description:
@@ -603,6 +623,50 @@ export async function transcribeAudio(audio: Uint8Array, hint?: string): Promise
   }
 }
 
+export interface TimedWord {
+  text: string;
+  start: number;
+  end: number;
+}
+
+/**
+ * Transcripción con tiempos (para los subtítulos): palabras y frases con su segundo de inicio y fin.
+ * `audio` es un WAV de 16 kHz mono de como mucho ~10 minutos (la ventana trocea los vídeos largos).
+ */
+export async function transcribeTimed(audio: Uint8Array, language = 'es', prompt = ''): Promise<{ ok: boolean; words: TimedWord[]; segments: TimedWord[]; text: string; error?: string }> {
+  if (mock()) {
+    // ~32 000 bytes por segundo de audio: palabras de prueba repartidas por todo el trozo.
+    const secs = Math.max(1, (audio.byteLength - 44) / 32000);
+    const base = 'Hola, esto es una prueba de los subtítulos de KROO. ¿Se leen bien en el móvil? Vamos con la siguiente frase, que es un poco más larga que la anterior.'.split(' ');
+    const words: TimedWord[] = [];
+    for (let t = 0.3, i = 0; t + 0.35 < secs; t += 0.42, i++) words.push({ text: base[i % base.length], start: Math.round(t * 100) / 100, end: Math.round((t + 0.36) * 100) / 100 });
+    const segments: TimedWord[] = [];
+    for (let i = 0; i < words.length; i += 9) {
+      const w = words.slice(i, i + 9);
+      segments.push({ text: w.map((x) => x.text).join(' '), start: w[0].start, end: w[w.length - 1].end });
+    }
+    if (process.env.KROO_MOCK_LOG) console.log(`[mock] transcribeTimed ${secs.toFixed(1)} s → ${words.length} palabras`);
+    return { ok: true, words: words.map((w) => ({ ...w, text: w.text.replace(/[¿?¡!.,]/g, '') })), segments, text: segments.map((x) => x.text).join(' ') };
+  }
+  if (!getKey()) return { ok: false, words: [], segments: [], text: '', error: friendly(new Error('no key')) };
+  try {
+    const openai: Record<string, string> = {};
+    if (language) openai.language = language;
+    if (prompt) openai.prompt = prompt.slice(0, 800);
+    const t = await transcribe({
+      model: provider().transcription('whisper-1'),
+      audio,
+      timestampGranularities: ['word', 'segment'],
+      providerOptions: { openai },
+      abortSignal: AbortSignal.timeout(300_000),
+    });
+    const map = (x: { text: string; startSecond: number; endSecond: number }) => ({ text: x.text.trim(), start: x.startSecond, end: x.endSecond });
+    return { ok: true, words: (t.words ?? []).map(map), segments: t.segments.map(map), text: t.text.trim() };
+  } catch (e) {
+    return { ok: false, words: [], segments: [], text: '', error: friendly(e) };
+  }
+}
+
 const VOICE_STYLE =
   'Habla en español con la voz de un mayordomo digital: tono sereno, cálido y seguro, ritmo ágil, dicción muy clara y un punto de ironía elegante, como J.A.R.V.I.S.';
 
@@ -653,6 +717,9 @@ async function mockModel(): Promise<LanguageModel> {
       if (last.role === 'tool') return { stream: textStream(`Hecho. Resultado de la herramienta: ${JSON.stringify(last.content).slice(0, 700)}`) };
       const said = JSON.stringify(last.content).toLowerCase();
       if (said.includes('press banca') && said.includes('serie')) return { stream: toolStream('log_workout', { exercises: [{ exercise: 'press banca', sets: 3, reps: 8, kg: 90 }, { exercise: 'dominadas', detail: [{ reps: 12, kg: 0 }, { reps: 10, kg: 0 }] }] }) };
+      if (said.includes('modo grabación') || said.includes('voy a grabar')) return { stream: toolStream('recording_mode', { action: 'start', project: said.includes('rutina') ? 'rutina' : undefined }) };
+      if (said.includes('subtítulos')) return { stream: toolStream('video_subtitles', { style: said.includes('cortos') ? 'corto' : 'normal' }) };
+      if (said.includes('copy del vídeo')) return { stream: toolStream('video_caption', { save: said.includes('guárdalo') }) };
       if (said.includes('planifica')) return { stream: toolStream('plan_publications', { count: 3, assign: said.includes('fechas') }) };
       if (kroopyOn() && said.includes('mi estilo')) return { stream: toolStream('kroopy_style_samples', { exclude: 'rutina' }) };
       if (said.includes('métricas') || said.includes('funcionado mejor') || said.includes('me funciona')) return { stream: toolStream('social_metrics', { days: 30 }) };

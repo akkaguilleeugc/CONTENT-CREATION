@@ -8,6 +8,8 @@ import { reviewForAI } from './review';
 import { rest } from './rest';
 import { addWater, bodyToday, entriesFromArgs, fmtL, gymInCloud, gymSettings, logWorkout, setBody, stats as workoutStats } from './workouts';
 import { planPublications } from './content';
+import { recording } from './recording';
+import { findExport, makeCaption, makeSubtitles, matchProject } from './studio';
 
 const norm = (s: string) =>
   s
@@ -111,6 +113,41 @@ export async function runTool(name: string, a: Args): Promise<unknown> {
       return reviewForAI(a.week === 'last' ? 'last' : 'this');
     case 'workout_stats':
       return workoutStats(a.exercise ? String(a.exercise) : undefined);
+    case 'recording_mode': {
+      if (a.action === 'stop') {
+        const e = await recording.stop();
+        return e ? { ok: true, stopped: true, minutes: e.minutes, project: e.title || null, loggedInKroopy: kroopyOn() && e.minutes >= 1 } : { ok: true, note: 'No estaba en modo grabación.' };
+      }
+      const q = a.project ? norm(String(a.project)) : '';
+      const p = q ? getKroopy().snap?.projects.find((x) => x.stage !== 'published' && (x.id === a.project || norm(x.title).includes(q))) : undefined;
+      if (q && !p) return { ok: false, error: `No encuentro el proyecto «${a.project}».` };
+      await recording.start(p ? { projectId: p.id, title: p.title, stage: p.stage } : {});
+      return { ok: true, recording: true, project: p?.title ?? null, note: 'KROO no habla ni escucha hasta que termine (botón ■ en la isla o «Terminar» en Contenido).' };
+    }
+    case 'video_subtitles': {
+      const f = await findExport(a.file ? String(a.file) : undefined);
+      if (!f) return { ok: false, error: a.file ? `No encuentro ningún vídeo que se llame «${a.file}» en los exportados.` : 'No hay vídeos exportados. Elige la carpeta (o un vídeo) en Contenido → Vídeos exportados.' };
+      try {
+        const r = await makeSubtitles(f, { style: a.style === 'corto' ? 'corto' : 'normal', projectTitle: matchProject(f.name)?.title });
+        return { ok: true, video: f.name, subtitles: r.cues, savedAs: r.path, seconds: r.seconds };
+      } catch (e) {
+        return { ok: false, video: f.name, error: (e as Error).message };
+      }
+    }
+    case 'video_caption': {
+      const f = await findExport(a.file ? String(a.file) : undefined);
+      const q = a.project ? norm(String(a.project)) : '';
+      const p = (q ? getKroopy().snap?.projects.find((x) => norm(x.title).includes(q)) : null) ?? (f ? matchProject(f.name) : null);
+      if (!f && !p) return { ok: false, error: 'Dime de qué vídeo o proyecto es el copy.' };
+      try {
+        const c = await makeCaption(f, p ?? null);
+        let saved = false;
+        if (a.save && p && kroopyOn()) saved = !!(await window.kroo?.kroopy.op('project.update', { id: p.id, patch: { caption: c.caption, hashtags: c.hashtags } }))?.ok;
+        return { ok: true, video: f?.name ?? null, project: p?.title ?? null, ...c, savedInProject: saved };
+      } catch (e) {
+        return { ok: false, error: (e as Error).message };
+      }
+    }
     case 'plan_publications': {
       const { full: _full, ...r } = await planPublications({ count: typeof a.count === 'number' ? a.count : undefined, assign: !!a.assign });
       return r;

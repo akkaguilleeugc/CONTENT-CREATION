@@ -54,6 +54,8 @@ interface KrooMainSettings {
   gcalRemind: number;
   updateRepo: string;
   updateAuto: boolean;
+  exportsDir: string;
+  exportsNotify: boolean;
   platform?: string;
 }
 
@@ -212,6 +214,19 @@ interface KroopySnapshot {
 }
 
 /** Comprobación de «KROO» en este PC (sin internet). */
+interface KrooExport {
+  id: string;
+  path: string;
+  name: string;
+  size: number;
+  at: number;
+  srt?: string;
+}
+interface KrooTimedWord {
+  text: string;
+  start: number;
+  end: number;
+}
 interface KrooWakeLocalStatus {
   ready: boolean;
   training: boolean;
@@ -370,6 +385,21 @@ interface KrooBridge {
     learn(kind: 'pos' | 'neg'): Promise<boolean>;
     clear(): Promise<void>;
     onChange(cb: (s: KrooWakeLocalStatus) => void): () => void;
+  };
+  studio: {
+    list(): Promise<{ dir: string; watching: boolean; notify: boolean; files: KrooExport[] }>;
+    /** Elegir un vídeo a mano. */
+    pick(): Promise<KrooExport | null>;
+    /** Elegir (o quitar) la carpeta de exportados. */
+    folder(mode: 'pick' | 'clear'): Promise<{ ok: boolean; dir: string; canceled?: boolean; error?: string }>;
+    forget(id: string): Promise<void>;
+    saveSrt(id: string, srt: string): Promise<{ ok: boolean; path?: string; error?: string }>;
+    reveal(id: string, srt?: boolean): Promise<{ ok: boolean }>;
+    /** WAV de 16 kHz mono (≤ 25 MB): palabras y frases con sus tiempos. */
+    transcribe(wav: Uint8Array, lang?: string, prompt?: string): Promise<{ ok: boolean; words: KrooTimedWord[]; segments: KrooTimedWord[]; text: string; error?: string }>;
+    caption(input: { title: string; projectId?: string; transcript?: string; notes?: string }): Promise<{ ok: boolean; caption?: string; hashtags?: string; error?: string }>;
+    /** `notify`: la isla debe enseñar el aviso. */
+    onNew(cb: (f: KrooExport, notify: boolean) => void): () => void;
   };
   onBriefing(cb: (o: { speak: boolean }) => void): () => void;
   /** El domingo a la hora elegida: toca la revisión semanal. */
