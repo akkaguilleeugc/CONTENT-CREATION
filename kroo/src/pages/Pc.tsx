@@ -152,7 +152,7 @@ function Controls({ perms }: { perms: KrooPerms | null }) {
       </div>
       <div className="pc-group">
         <span className="pc-group__label">Equipo</span>
-        <div className="pc-row">
+        <div className="pc-row pc-row--4">
           <Ctl icon={<Lock size={17} />} label="Bloquear" disabled={!can} onClick={() => act('lock', undefined, 'PC bloqueado')} />
           <Ctl icon={<Camera size={17} />} label="Captura" disabled={!can} onClick={() => act('screenshot', undefined, 'Captura guardada en Imágenes\\KROO y copiada')} />
           <Ctl icon={<Moon size={17} />} label="Suspender" disabled={!canPower} onClick={() => act('power', 'sleep', 'Suspendiendo…')} title="Pide confirmación" />

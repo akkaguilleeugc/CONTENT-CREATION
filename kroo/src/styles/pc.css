@@ -57,6 +57,17 @@
   grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
   gap: 8px;
 }
+.pc-group {
+  container-type: inline-size;
+}
+.pc-row--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@container (max-width: 380px) {
+  .pc-row--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .pc-row--range {
   display: flex;
   align-items: center;
