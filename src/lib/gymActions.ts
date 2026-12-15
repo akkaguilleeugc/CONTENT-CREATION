@@ -109,7 +109,12 @@ export interface LogResult {
 /** Log finished sets in one go (KROO by voice, quick log): joins today's session if there is one. */
 export function logEntries(entries: { exercise: string; exerciseId?: string; sets: WorkoutSet[] }[], opts: { date?: DateStr; markGym?: boolean } = {}): LogResult | null {
   const clean = entries
-    .map((e) => ({ ...(e.exerciseId ? { exercise: e.exercise, exerciseId: e.exerciseId } : resolveExercise(e.exercise)), sets: e.sets.filter((s) => s.reps > 0 || (s.secs ?? 0) > 0).map((s) => ({ reps: Math.round(s.reps), kg: Math.max(0, Math.round(s.kg * 4) / 4), ...(s.secs ? { secs: Math.round(s.secs) } : {}) })) }))
+    .map((e) => ({
+      ...(e.exerciseId ? { exercise: e.exercise, exerciseId: e.exerciseId } : resolveExercise(e.exercise)),
+      sets: e.sets
+        .filter((s) => s.reps > 0 || (s.secs ?? 0) > 0)
+        .map((s) => ({ reps: Math.round(s.reps), kg: Math.max(0, Math.round(s.kg * 4) / 4), ...(s.secs ? { secs: Math.round(s.secs) } : {}) })),
+    }))
     .filter((e) => e.sets.length);
   if (!clean.length) return null;
   const st = useStore.getState();

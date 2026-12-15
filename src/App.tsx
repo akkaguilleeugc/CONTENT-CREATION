@@ -44,6 +44,7 @@ const LegalPage = lazy(() => import('@/pages/Legal'));
 const AiPage = lazy(() => import('@/pages/Ai'));
 const StatsPage = lazy(() => import('@/pages/Stats'));
 const GymPage = lazy(() => import('@/pages/Gym'));
+const KrooPage = lazy(() => import('@/pages/Kroo'));
 
 function PageSkeleton() {
   return (
@@ -364,6 +365,7 @@ function Routed() {
             <Route path="/tasks" element={<Tasks />} />
             <Route path="/trackers" element={<Trackers />} />
             <Route path="/gym" element={<GymPage />} />
+            <Route path="/kroo" element={<KrooPage />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/brand" element={<BrandKit />} />
             <Route path="/assets" element={<Assets />} />

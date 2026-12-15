@@ -6,7 +6,11 @@
    GET    /api/ai/conversations/<id>     one conversation (messages)
    PATCH  /api/ai/conversations/<id>     rename
    DELETE /api/ai/conversations/<id>     delete
-   POST   /api/ai/chat                   { id, messages, deep?, lang? } → streamed answer
+   POST   /api/ai/chat                   { id, messages, deep?, lang?, mode? } → streamed answer
+                                         (mode "kroo": KROO by voice — short spoken answers)
+   POST   /api/ai/transcribe?lang=       audio → { text }            (KROO by voice)
+   POST   /api/ai/speak                  { text, lang } → audio/mpeg (ElevenLabs if configured,
+                                         else OpenAI text-to-speech)
 
    The provider key lives only in Netlify's environment (OPENAI_API_KEY, Functions scope); the
    browser never sees it. Every request is tied to the signed-in account; the account's own
@@ -18,7 +22,7 @@ import { z } from 'zod';
 import { authenticate, limitIp } from '../server/auth';
 import { checkId, deleteConversation, getConversation, listConversations, recordUsage, renameConversation, saveConversation, usageNow } from '../server/ai/history';
 import { deleteMemory, listActivity, listMemories, type Memory } from '../server/ai/memory';
-import { configured, costOf, modelFor, provider, roleFor } from '../server/ai/models';
+import { apiKey, configured, costOf, modelFor, provider, roleFor } from '../server/ai/models';
 import { checkPlanRequest, makePlan, mockPlan, type PlanRequest } from '../server/ai/plan';
 import { buildTools } from '../server/ai/tools';
 import { entitlement, limitsFor } from '../server/entitlements';
@@ -31,8 +35,8 @@ const LANG_NAME: Record<string, string> = { es: 'Spanish (Spain)', en: 'English'
 /** The buttons under each answer, as the person sees them in their language. */
 const BUTTONS: Record<string, [string, string]> = { es: ['Guardar como idea', 'Crear tarea'], en: ['Save as idea', 'Create task'], 'pt-BR': ['Salvar como ideia', 'Criar tarefa'] };
 
-function instructions(snapshot: string, memories: Memory[], lang: string, today: string) {
-  return `You are KROOPY AI, the creative partner and strategist inside KROOPY, a workspace for content creators. Your avatar is Kroo.
+function instructions(snapshot: string, memories: Memory[], lang: string, today: string, voice = false) {
+  return `${voice ? VOICE : ''}You are KROOPY AI, the creative partner and strategist inside KROOPY, a workspace for content creators. Your avatar is Kroo.
 
 How you work:
 - Talk naturally, like a sharp creative director who is also a friend. No filler, no corporate tone.
@@ -67,10 +71,20 @@ ${snapshot}
 </workspace_data>`;
 }
 
+/** KROO by voice: the same assistant, speaking. Its answers are read aloud sentence by sentence. */
+const VOICE = `VOICE MODE — you are Kroo, speaking out loud. The person talks to you hands-free (at the gym, recording, on the go) and hears your answer; the rest of these instructions still apply, but:
+- Answer in 1–3 short spoken sentences (about 45 words at most) unless they ask for something longer (a script, a plan). No Markdown, no lists, no emoji, no links, no headings. Write numbers and units the way they are said.
+- Calm, sharp and warm, like a capable personal assistant — never robotic, never servile. Get to the point.
+- For log_workout, log_body, create_tasks, save_ideas and add_events, call the tool straight away: in voice mode the app does it at once and shows an Undo button, so don't ask for confirmation first. Then confirm in one short sentence (mention new records). create_video still needs a tap on screen: say so.
+- If what you heard is unclear or cut off, ask one short question instead of guessing.
+
+`;
+
 async function chat(req: Request, ctx: Context) {
   const session = await authenticate(req);
   limitIp(ctx.ip, 120, 10 * 60_000);
-  const input = await body<{ id?: string; messages?: unknown[]; deep?: boolean; lang?: string }>(req, 1_500_000);
+  const input = await body<{ id?: string; messages?: unknown[]; deep?: boolean; lang?: string; mode?: string }>(req, 1_500_000);
+  const voice = input.mode === 'kroo';
   const id = checkId(input.id);
   const valid = await safeValidateUIMessages({ messages: input.messages ?? [] });
   if (!valid.success) throw new HttpError(400, 'bad_request', 'Invalid messages.');
@@ -89,18 +103,18 @@ async function chat(req: Request, ctx: Context) {
   const [state, memories, convs] = await Promise.all([readState(session.uid), listMemories(session.uid), listConversations(session.uid)]);
   const tools = buildTools({ uid: session.uid, state: state?.state ?? null, memories, convs: convs.filter((c) => c.id !== id), today });
   const lang = typeof input.lang === 'string' ? input.lang : 'es';
-  const role = roleFor(!!input.deep);
+  const role = roleFor(!!input.deep && !voice);
   const modelId = mock ? 'mock' : await modelFor(role);
   const model: LanguageModel = mock ? await mockModel() : provider()(modelId);
   const firstText = textOf(messages.find((m) => m.role === 'user'));
 
   const result = streamText({
     model,
-    instructions: instructions(workspaceSnapshot(state?.state ?? null, today), memories, lang, today),
+    instructions: instructions(workspaceSnapshot(state?.state ?? null, today), memories, lang, today, voice),
     messages: await convertToModelMessages(messages.slice(-CONTEXT_MESSAGES), { tools }),
     tools,
     stopWhen: isStepCount(6),
-    maxOutputTokens: role === 'deep' ? 6000 : 3000,
+    maxOutputTokens: role === 'deep' ? 6000 : voice ? 1200 : 3000,
     abortSignal: req.signal,
     providerOptions: { openai: { store: false, reasoningEffort: role === 'deep' ? 'medium' : 'low' } },
     onEnd: async ({ totalUsage }) => {
@@ -204,6 +218,103 @@ ${transcript}
   });
 }
 
+/* ── KROO by voice: what was said → text ── */
+const SAY_MAX = 800; // characters per spoken chunk (one or a few sentences)
+async function transcribeVoice(req: Request, ctx: Context, url: URL) {
+  const session = await authenticate(req);
+  limitIp(ctx.ip, 150, 10 * 60_000);
+  const mock = testMode();
+  if (!configured() && !mock) throw new HttpError(503, 'ai_unavailable', 'KROOPY AI is not connected to an AI provider yet.');
+  await guard(session.uid);
+  const audio = new Uint8Array(await req.arrayBuffer());
+  if (!audio.byteLength) throw new HttpError(400, 'bad_request', 'The recording is empty.');
+  if (audio.byteLength > 2_500_000) throw new HttpError(413, 'too_large', 'That was too long for one request. Keep it under a minute.');
+  if (mock) return json({ text: Netlify.env.get('KROOPY_AI_MOCK_TRANSCRIPT') || 'hice tres series de ocho de banca con sesenta' });
+  const lang = (url.searchParams.get('lang') || 'es').slice(0, 2);
+  const tModel = Netlify.env.get('KROOPY_AI_TRANSCRIBE_MODEL') || 'gpt-4o-mini-transcribe';
+  const t = await transcribe({
+    model: provider().transcription(tModel),
+    audio,
+    abortSignal: req.signal,
+    providerOptions: { openai: { language: lang, prompt: 'Kroo, KROOPY, TikTok, Reels, YouTube Shorts, press banca, sentadilla, peso muerto, dominadas.' } },
+  });
+  const minutes = Math.max(0.05, (t.durationInSeconds ?? audio.byteLength / 16_000) / 60);
+  ctx.waitUntil(recordUsage(session.uid, tModel, 0, 0, minutes * (tModel.includes('mini') ? 0.003 : 0.006)).catch(() => undefined));
+  return json({ text: t.text.trim().slice(0, 4000) });
+}
+
+/* ── KROO by voice: text → speech. ElevenLabs when the site has a key and a voice (ELEVENLABS_API_KEY,
+   ELEVENLABS_VOICE_ID); otherwise OpenAI's text-to-speech. Keys stay on the server. ── */
+async function speak(req: Request, ctx: Context) {
+  const session = await authenticate(req);
+  limitIp(ctx.ip, 400, 10 * 60_000);
+  const { text, lang } = await body<{ text?: string; lang?: string }>(req, 20_000);
+  const say = String(text ?? '')
+    .replace(/[*_#`>~|]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, SAY_MAX);
+  if (!say) throw new HttpError(400, 'bad_request', 'Nothing to say.');
+  const audioHeaders = (type: string) => ({ 'content-type': type, 'cache-control': 'no-store' });
+  if (testMode()) return new Response(silence(Math.min(4, 0.4 + say.length / 60)), { headers: audioHeaders('audio/wav') });
+  await guard(session.uid);
+  const elevenKey = Netlify.env.get('ELEVENLABS_API_KEY');
+  const voiceId = Netlify.env.get('ELEVENLABS_VOICE_ID');
+  if (elevenKey && voiceId) {
+    const model = Netlify.env.get('ELEVENLABS_MODEL') || 'eleven_flash_v2_5';
+    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/stream?output_format=mp3_44100_64`, {
+      method: 'POST',
+      headers: { 'xi-api-key': elevenKey, 'content-type': 'application/json', accept: 'audio/mpeg' },
+      body: JSON.stringify({ text: say, model_id: model, ...(model.includes('v2_5') && lang ? { language_code: String(lang).slice(0, 2) } : {}) }),
+      signal: req.signal,
+    }).catch(() => null);
+    if (r?.ok && r.body) {
+      ctx.waitUntil(recordUsage(session.uid, 'elevenlabs', say.length, 0, 0).catch(() => undefined)); // paid by the ElevenLabs plan, counted in characters
+      return new Response(r.body, { headers: audioHeaders('audio/mpeg') });
+    }
+    console.error('[kroopy-ai] elevenlabs', r?.status ?? 'network'); // falls back to OpenAI (e.g. the monthly characters ran out)
+  }
+  if (!configured()) throw new HttpError(503, 'ai_unavailable', 'KROOPY AI is not connected to an AI provider yet.');
+  const model = Netlify.env.get('KROOPY_AI_TTS_MODEL') || 'gpt-4o-mini-tts';
+  const r = await fetch('https://api.openai.com/v1/audio/speech', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${apiKey()}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model,
+      voice: Netlify.env.get('KROOPY_AI_TTS_VOICE') || 'ash',
+      input: say,
+      response_format: 'mp3',
+      instructions: `Speak ${LANG_NAME[String(lang)] ?? 'Spanish (Spain)'} naturally, calm, confident and warm, like a capable personal assistant. Brisk, clear pace.`,
+    }),
+    signal: req.signal,
+  });
+  if (!r.ok || !r.body) throw new HttpError(502, 'ai_unavailable', 'Kroo’s voice isn’t available right now.');
+  ctx.waitUntil(recordUsage(session.uid, model, say.length, 0, (say.length / 1000) * 0.015).catch(() => undefined));
+  return new Response(r.body, { headers: audioHeaders('audio/mpeg') });
+}
+
+/** A short silent WAV (test mode only). */
+function silence(seconds: number) {
+  const rate = 8000;
+  const n = Math.round(rate * seconds);
+  const buf = new ArrayBuffer(44 + n * 2);
+  const v = new DataView(buf);
+  const w = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF');
+  v.setUint32(4, 36 + n * 2, true);
+  w(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  w(36, 'data');
+  v.setUint32(40, n * 2, true);
+  return buf;
+}
+
 /** The fake model only exists on a developer's machine (`netlify dev`), never on a deployed site. */
 const testMode = () => Netlify.env.get('NETLIFY_DEV') === 'true' && Netlify.env.get('KROOPY_AI_MOCK') === '1';
 
@@ -248,8 +359,10 @@ async function mockModel(): Promise<LanguageModel> {
     doStream: async (options) => {
       const prompt = options.prompt as P[];
       const lastMsg = prompt[prompt.length - 1]!;
+      const voiceMode = JSON.stringify(prompt[0] ?? '').includes('VOICE MODE');
       if (lastMsg.role === 'tool') {
         const result = JSON.stringify(lastMsg.content).slice(0, 600);
+        if (voiceMode) return { stream: textStream(`Hecho, ya está apuntado. ${result.includes('newRecords":["') ? '¡Y es un récord nuevo!' : ''}`) };
         return { stream: textStream(`**Test mode** — tool result: ${result}`) };
       }
       const userText = JSON.stringify(lastMsg.content).toLowerCase();
@@ -263,6 +376,7 @@ async function mockModel(): Promise<LanguageModel> {
       if (userText.includes('hice')) return { stream: toolStream('log_workout', { exercises: [{ name: 'press banca', sets: [{ reps: 8, kg: 62.5 }, { reps: 8, kg: 62.5 }, { reps: 7, kg: 62.5 }] }, { name: 'dominadas', sets: [{ reps: 10, kg: 0 }, { reps: 9, kg: 0 }] }] }) };
       if (userText.includes('agua')) return { stream: toolStream('log_body', { entries: [{ metric: 'water', value: 500, mode: 'add' }, { metric: 'weight', value: 74.2 }] }) };
       if (userText.includes('studio')) return { stream: toolStream('create_video', { title: 'Mi jornada creando contenido', hook: 'Hoy tengo que trabajar y crear. Solo tengo un día.', body: 'Plan → realidad → intento → desenlace.', cta: 'Cuéntame cómo lo haces tú', publishDate: today }) };
+      if (voiceMode && userText.includes('hola')) return { stream: textStream('Hola. Modo de prueba: no hay proveedor de IA conectado. Te oigo bien. ¿Qué necesitas?') };
       const asked = JSON.stringify(prompt).match(/"text":"((?:[^"\\]|\\.)*)"}\]}\]?$/)?.[1] ?? '';
       return { stream: textStream(`**Test mode** — no AI provider is connected. You said: “${asked.slice(0, 120)}”. Workspace data received: ${JSON.stringify(prompt).includes('<workspace_data>') ? 'yes' : 'no'}.`) };
     },
@@ -278,10 +392,12 @@ export default async (req: Request, ctx: Context) => {
     if (path === '/chat' && m === 'POST') return await chat(req, ctx);
     if (path === '/plan' && m === 'POST') return await plan(req, ctx);
     if (path === '/voice' && m === 'POST') return await voice(req, ctx, url);
+    if (path === '/transcribe' && m === 'POST') return await transcribeVoice(req, ctx, url);
+    if (path === '/speak' && m === 'POST') return await speak(req, ctx);
     const s = await authenticate(req);
     if (path === '/status' && m === 'GET') {
       const [used, ent] = await Promise.all([usageNow(s.uid), entitlement(s.uid)]);
-      return json({ configured: configured() || testMode(), provider: 'openai', usage: used, limits: limitsFor(ent.plan), plan: ent.plan });
+      return json({ configured: configured() || testMode(), provider: 'openai', voice: Netlify.env.get('ELEVENLABS_API_KEY') && Netlify.env.get('ELEVENLABS_VOICE_ID') ? 'elevenlabs' : 'openai', usage: used, limits: limitsFor(ent.plan), plan: ent.plan });
     }
     if (path === '/conversations' && m === 'GET') return json((await listConversations(s.uid)).map(({ digest: _d, ...c }) => c));
     if (path === '/memories' && m === 'GET') {

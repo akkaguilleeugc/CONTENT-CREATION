@@ -4,6 +4,8 @@
 export interface AiStatus {
   configured: boolean;
   provider: string;
+  /** Who speaks for KROO by voice: ElevenLabs when the site has it, else OpenAI. */
+  voice?: 'elevenlabs' | 'openai';
   usage: { month: number; today: number; messagesToday: number };
   limits: { daily: number; monthly: number };
 }

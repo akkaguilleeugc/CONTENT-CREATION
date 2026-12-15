@@ -72,7 +72,15 @@ export const CATALOG: CatalogExercise[] = [
   C('barbell-curl', 'biceps', 'kg', 'Curl con barra', 'Barbell curl', 'Rosca direta com barra', 'curl barra|curl con barra z'),
   C('preacher-curl', 'biceps', 'kg', 'Curl predicador', 'Preacher curl', 'Rosca Scott', 'curl scott|curl en banco scott'),
   C('cable-curl', 'biceps', 'kg', 'Curl en polea', 'Cable curl', 'Rosca na polia', 'curl polea'),
-  C('triceps-pushdown', 'triceps', 'kg', 'Extensión de tríceps en polea', 'Triceps pushdown', 'Tríceps na polia', 'extension triceps polea|pushdown|jalon de triceps|triceps en polea|triceps polea|triceps corda'),
+  C(
+    'triceps-pushdown',
+    'triceps',
+    'kg',
+    'Extensión de tríceps en polea',
+    'Triceps pushdown',
+    'Tríceps na polia',
+    'extension triceps polea|pushdown|jalon de triceps|triceps en polea|triceps polea|triceps corda',
+  ),
   C('overhead-triceps', 'triceps', 'kg', 'Extensión de tríceps por encima de la cabeza', 'Overhead triceps extension', 'Tríceps francês', 'triceps tras nuca|copa|extension triceps sobre la cabeza'),
   C('skull-crusher', 'triceps', 'kg', 'Press francés', 'Skull crusher', 'Tríceps testa', 'press frances|rompecraneos|skull crushers|french press'),
   C('close-grip-bench', 'triceps', 'kg', 'Press banca agarre cerrado', 'Close-grip bench press', 'Supino fechado', 'press cerrado|press banca cerrado'),
@@ -90,7 +98,15 @@ export const CATALOG: CatalogExercise[] = [
   C('front-squat', 'quads', 'kg', 'Sentadilla frontal', 'Front squat', 'Agachamento frontal', 'front squat', true),
   C('leg-press', 'quads', 'kg', 'Prensa', 'Leg press', 'Leg press', 'prensa de piernas|prensa inclinada', true),
   C('hack-squat', 'quads', 'kg', 'Sentadilla hack', 'Hack squat', 'Agachamento hack', 'hack|sentadilla jaca', true),
-  C('leg-extension', 'quads', 'kg', 'Extensión de cuádriceps', 'Leg extension', 'Cadeira extensora', 'extension de cuadriceps|extensiones de cuadriceps|extension de piernas|sillon de cuadriceps|extensora'),
+  C(
+    'leg-extension',
+    'quads',
+    'kg',
+    'Extensión de cuádriceps',
+    'Leg extension',
+    'Cadeira extensora',
+    'extension de cuadriceps|extensiones de cuadriceps|extension de piernas|sillon de cuadriceps|extensora',
+  ),
   C('lunge', 'quads', 'kg', 'Zancadas', 'Lunges', 'Avanço', 'zancada|estocadas|zancadas con mancuernas|walking lunges|afundo'),
   C('bulgarian-split-squat', 'quads', 'kg', 'Sentadilla búlgara', 'Bulgarian split squat', 'Agachamento búlgaro', 'bulgara|split squat'),
   C('goblet-squat', 'quads', 'kg', 'Sentadilla goblet', 'Goblet squat', 'Agachamento goblet', 'sentadilla copa'),
@@ -275,7 +291,17 @@ export function exerciseSummaries(workouts: Workout[]): ExerciseSummary[] {
     const points = exerciseHistory(workouts, key);
     if (!points.length) continue;
     const best = bestSet(points.map((p) => p.best))!;
-    out.push({ key, name: entryName(e), exerciseId: e.exerciseId, measure: measureOf({ ...e, sets: points.flatMap((p) => p.sets) }), muscle: catalogById(e.exerciseId)?.muscle, sessions: points.length, last: points[points.length - 1]!.date, best, points });
+    out.push({
+      key,
+      name: entryName(e),
+      exerciseId: e.exerciseId,
+      measure: measureOf({ ...e, sets: points.flatMap((p) => p.sets) }),
+      muscle: catalogById(e.exerciseId)?.muscle,
+      sessions: points.length,
+      last: points[points.length - 1]!.date,
+      best,
+      points,
+    });
   }
   return out.sort((a, b) => b.last.localeCompare(a.last) || b.sessions - a.sessions);
 }
@@ -467,7 +493,14 @@ export function weightSummary(logs: BodyLog[], now = new Date()) {
   };
   const w7 = before(7);
   const w30 = before(30);
-  return { last: last.value, date: last.date, change7: w7 !== undefined && w7 !== last.value ? last.value - w7 : undefined, change30: w30 !== undefined ? last.value - w30 : undefined, avg7: avg(7), first: ws[0]!.value };
+  return {
+    last: last.value,
+    date: last.date,
+    change7: w7 !== undefined && w7 !== last.value ? last.value - w7 : undefined,
+    change30: w30 !== undefined ? last.value - w30 : undefined,
+    avg7: avg(7),
+    first: ws[0]!.value,
+  };
 }
 
 export function averageOf(series: { value: number | null }[]) {

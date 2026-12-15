@@ -122,8 +122,68 @@
 1794	Entrena esta semana para empezarla	Treine esta semana para começar
 1795	1 serie	1 série
 1796	Pésate algunas mañanas a la semana, a la misma hora y antes de desayunar: importa la tendencia, no un día suelto.	Pese-se algumas manhãs por semana, no mesmo horário e antes do café: o que importa é a tendência, não um dia isolado.
-1797	Apuntar 1 ejercicio en Gym	Registrar 1 exercício no Gym
-1798	Apuntar {n} ejercicios en Gym	Registrar {n} exercícios no Gym
-1799	Guardar en Gym → Cuerpo	Salvar em Gym → Corpo
 1800	Mirando tus entrenos…	Olhando seus treinos…
 1801	He mirado tus entrenos	Olhei seus treinos
+1802	No te he entendido. Prueba otra vez un poco más cerca del móvil.	Não entendi. Tente de novo um pouco mais perto do celular.
+1803	KROO no puede usar el micrófono. Permítelo para esta web en los ajustes del navegador.	O KROO não consegue usar o microfone. Permita-o para este site nas configurações do navegador.
+1804	El micrófono no está disponible ahora mismo.	O microfone não está disponível agora.
+1805	Escuchando…	Ouvindo…
+1806	Te escucho — toca al terminar	Estou ouvindo — toque quando terminar
+1807	Entendido…	Entendi…
+1808	Mirando tu KROOPY…	Olhando seu KROOPY…
+1809	Toca para interrumpir	Toque para interromper
+1810	Di «KROO» o toca para hablar	Diga «KROO» ou toque para falar
+1811	Ajustes de voz	Configurações de voz
+1812	Prueba a decir:	Tente dizer:
+1813	«He hecho 3 series de 8 de press banca con 60 kilos»	«Fiz 3 séries de 8 de supino com 60 quilos»
+1814	«Acabo de beber medio litro de agua»	«Acabei de beber meio litro de água»
+1815	«¿Qué tengo mañana?»	«O que eu tenho amanhã?»
+1816	«Guarda una idea: un día en mi vida como creador»	«Salve uma ideia: um dia na minha vida de criador»
+1817	Hablar con KROO	Falar com o KROO
+1818	He terminado	Terminei de falar
+1819	Interrumpir	Interromper
+1820	Modo conversación	Modo conversa
+1821	«KROO» manos libres	«KROO» mãos livres
+1822	Deja KROOPY abierto con la pantalla encendida: los móviles no dejan que una web escuche en segundo plano.	Deixe o KROOPY aberto com a tela ligada: os celulares não deixam páginas web ouvirem em segundo plano.
+1823	Apuntado en Gym	Registrado na Academia
+1824	Guardado en Gym → Cuerpo	Salvo em Academia → Corpo
+1825	Guardado en Mis ideas	Salvo em Minhas ideias
+1826	Añadido a Tareas	Adicionado a Tarefas
+1827	Añadido a tu calendario	Adicionado à sua agenda
+1828	Haciéndolo…	Fazendo…
+1829	No he podido hacerlo: {e}	Não consegui fazer: {e}
+1830	Deshecho	Desfeito
+1831	KROO ya conoce tu voz	O KROO já conhece sua voz
+1832	Di «KROO» y luego lo que necesites.	Diga «KROO» e depois o que precisa.
+1833	Manos libres activado	Mãos livres ativado
+1834	No se ha podido preparar la comprobación extra, así que puede haber alguna falsa alarma. Puedes repetirlo en Ajustes de voz.	Não foi possível preparar a verificação extra, então pode haver alguns alarmes falsos. Você pode repetir isso em Configurações de voz.
+1835	Enseña a KROO tu «KROO»	Ensine ao KROO o seu «KROO»
+1836	Para que solo te responda a ti. Tu voz se queda en este dispositivo: solo se guardan números, nunca audio.	Para que ele só responda a você. Sua voz fica neste dispositivo: só números são guardados, nunca áudio.
+1837	Di «KROO» {n} veces, como lo dirás normalmente, con una pausa corta después de cada una.	Diga «KROO» {n} vezes, do jeito que vai dizer normalmente, com uma pausa curta depois de cada uma.
+1838	{n} de {total}	{n} de {total}
+1839	Di «KROO»	Diga «KROO»
+1840	Aprendiendo tu voz…	Aprendendo sua voz…
+1841	Tarda unos segundos, solo la primera vez.	Leva alguns segundos, só na primeira vez.
+1842	Sensibilidad de «KROO»	Sensibilidade do «KROO»
+1843	Más baja si se activa solo; más alta si no te oye.	Mais baixa se ele ativar sozinho; mais alta se não ouvir você.
+1844	Baja — menos falsas alarmas	Baixa — menos alarmes falsos
+1845	Normal	Normal
+1846	Alta — te oye desde más lejos	Alta — ouve você de mais longe
+1847	Enseñar «KROO» otra vez	Ensinar «KROO» de novo
+1848	Muestras de voz borradas	Amostras de voz apagadas
+1849	Borrar mis muestras de voz	Apagar minhas amostras de voz
+1850	Doble comprobación activa: cada «KROO» se confirma en este dispositivo antes de que KROO reaccione.	Verificação dupla ativa: cada «KROO» é confirmado neste dispositivo antes de o KROO reagir.
+1851	Solo está activa la primera comprobación.	Só a primeira verificação está ativa.
+1852	La voz no está disponible en este navegador	A voz não está disponível neste navegador
+1853	Abre KROOPY en Safari, Chrome o Edge, actualizados, para hablar con KROO.	Abra o KROOPY no Safari, Chrome ou Edge, atualizados, para falar com o KROO.
+1854	Inicia sesión para hablar con KROO	Entre para falar com o KROO
+1855	KROO usa tu cuenta de KROOPY: lo que dices va a tu propio espacio y al de nadie más.	O KROO usa sua conta do KROOPY: o que você diz vai para o seu próprio espaço e de mais ninguém.
+1856	Habla con Kroo: apunta tu entreno, guarda ideas, planifica tu día — en voz alta.	Fale com o Kroo: registre seu treino, salve ideias, planeje seu dia — em voz alta.
+1857	Pregunta, apunta o planifica en voz alta	Pergunte, registre ou planeje em voz alta
+1858	Un objetivo para cada serie	Uma meta para cada série
+1859	KROO (voz)	KROO (voz)
+1860	Demasiado corto. Di «KROO» claro.	Curto demais. Diga «KROO» com clareza.
+1861	Demasiado largo: di solo «KROO», nada más.	Longo demais: diga só «KROO», nada mais.
+1797	Apuntar 1 ejercicio en Gym	Registrar 1 exercício na Academia
+1798	Apuntar {n} ejercicios en Gym	Registrar {n} exercícios na Academia
+1799	Guardar en Gym → Cuerpo	Salvar em Academia → Corpo
