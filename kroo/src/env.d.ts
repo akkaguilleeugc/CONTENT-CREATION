@@ -362,7 +362,7 @@ interface KrooBridge {
   /** Desde el menú de la isla: abrir Ajustes en una sección. */
   onOpenSettings(cb: (section: string) => void): () => void;
   pc: {
-    action(name: 'media' | 'volume' | 'brightness' | 'lock' | 'screenshot' | 'settings' | 'apps' | 'close' | 'power' | 'recent' | 'open' | 'search', arg?: unknown): Promise<KrooPcResult>;
+    action(name: 'media' | 'volume' | 'brightness' | 'lock' | 'screenshot' | 'settings' | 'apps' | 'close' | 'power' | 'recent' | 'open' | 'search' | 'open_app' | 'open_web', arg?: unknown): Promise<KrooPcResult>;
     activity(): Promise<KrooActivity[]>;
     clearActivity(): Promise<void>;
     onActivity(cb: () => void): () => void;

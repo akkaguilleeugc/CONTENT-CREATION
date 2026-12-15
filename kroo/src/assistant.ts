@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { focus, fmt, phaseLabel } from './focus';
 import { kroopyOn } from './kroopy';
 import { recording as recMode } from './recording';
+import { matchRoutine, routinesForAI, runRoutine, type Routine, type StepResult } from './routines';
 import { actions, dayKey, getData, streak, uid } from './store';
 import { runTool } from './tools';
 import { forSpeech, playAudio, record, speakLocal, speechEpoch, stopSpeaking, type Recording } from './voice';
@@ -69,6 +70,9 @@ export const toolLabel: Record<string, string> = {
   pc_media: 'Controlando la música',
   now_playing: 'Mirando qué suena',
   plan_day: 'Organizando tu día',
+  run_routine: 'Haciendo la rutina',
+  save_routine: 'Guardando la rutina',
+  clipboard_history: 'Mirando lo que has copiado',
   music_seek: 'Moviendo la canción',
   pc_volume: 'Ajustando el volumen',
   pc_brightness: 'Ajustando el brillo',
@@ -146,6 +150,9 @@ export const toolDone: Record<string, string> = {
   pc_media: 'Música',
   now_playing: 'Ahora suena',
   plan_day: 'Tu día',
+  run_routine: 'Rutina',
+  save_routine: 'Rutina',
+  clipboard_history: 'Portapapeles',
   music_seek: 'Música',
   pc_volume: 'Volumen',
   pc_brightness: 'Brillo',
@@ -228,7 +235,10 @@ function context(): string {
       ? []
       : [`Tareas pendientes: ${pending.length}.${top ? '\n' + top : ''}`, `Hábitos de hoy: ${habits || 'ninguno creado'}.`]),
     `Enfoque: ${f.running ? `${phaseLabel[f.phase]} en marcha, quedan ${fmt(f.remaining)}` : 'parado'}; ${focusToday} min de enfoque hoy.`,
-  ].join('\n');
+    routinesForAI(),
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 // ---------- conversación ----------
@@ -246,6 +256,10 @@ export async function ask(text: string, opts: { voice: boolean } = { voice: fals
     recording = null;
   }
   if (currentId) window.kroo.cancelChat(currentId);
+  currentId = null;
+  // ¿Es la frase de una rutina? Se hace aquí mismo, sin IA (al instante y gratis).
+  const routine = matchRoutine(q);
+  if (routine) return launchRoutine(routine, { text: q, voice: opts.voice });
   const id = uid();
   currentId = id;
   const history = getData()
@@ -310,6 +324,23 @@ export async function ask(text: string, opts: { voice: boolean } = { voice: fals
     if (opts.voice && st.status === 'idle' && speak.finished) void followUp(answer);
   } else set({ status: 'idle' });
   return answer;
+}
+
+/** Una rutina (por su frase o con «Probar»): hace los pasos, lo deja escrito en el chat y dice lo que toca. */
+export async function launchRoutine(r: Routine, o: { text?: string; voice?: boolean; onStep?: (index: number, res: StepResult | null) => void } = {}): Promise<string> {
+  const q = o.text ?? `«${r.phrases[0] ?? r.name}»`;
+  actions.pushChat({ role: 'user', text: q });
+  set({ status: 'thinking', live: '', tool: `Rutina «${r.name}»`, error: '', heard: o.voice ? q : st.heard });
+  const speak = o.voice || getData().settings.speakReplies ? new Speaker() : null;
+  const res = await runRoutine(r, { onSay: speak ? (t) => speak.push(t) : undefined, onStep: o.onStep });
+  actions.pushChat({ role: 'assistant', text: res.reply, tools: ['run_routine'] });
+  set({ live: '', tool: '', ...(speak ? {} : { status: 'idle' as const }) });
+  if (speak) {
+    if (res.say) speak.push(res.say);
+    await speak.done();
+    if (st.status === 'thinking' || st.status === 'speaking' || st.status === 'answering') set({ status: 'idle' });
+  }
+  return res.reply;
 }
 
 // ---------- voz frase a frase ----------

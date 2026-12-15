@@ -1,6 +1,7 @@
 // Estado de KROO: todo se guarda en este equipo (localStorage de la app). Solo lo que hablas con KROO viaja a OpenAI.
 import { useSyncExternalStore } from 'react';
 import { findCatalog, type BodyLog, type Workout } from './gym';
+import type { Routine } from './routines';
 
 export type Priority = 'alta' | 'media' | 'baja';
 
@@ -133,6 +134,8 @@ export interface Data {
   metrics: KroopyMetric[];
   chat: ChatMsg[];
   memories: Memory[];
+  /** Rutinas por frase («modo grabar»). Sin definir = aún son las plantillas. */
+  routines?: Routine[];
   settings: Settings;
   onboarded: boolean;
 }
@@ -214,6 +217,7 @@ function normalize(raw: unknown): Data {
     metrics: Array.isArray(r.metrics) ? r.metrics : [],
     chat: Array.isArray(r.chat) ? r.chat.slice(-120) : [],
     memories: Array.isArray(r.memories) ? r.memories : [],
+    routines: Array.isArray(r.routines) ? r.routines : undefined,
     settings: { ...defaultSettings, ...(r.settings ?? {}) },
     onboarded: Boolean(r.onboarded),
   };
@@ -258,14 +262,15 @@ export function update(fn: (d: Data) => Data) {
   emit();
 }
 
+export function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+}
+
 export function useData(): Data {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => state,
-  );
+  return useSyncExternalStore(subscribe, () => state);
 }
 
 export function replaceAll(raw: unknown) {
@@ -365,6 +370,9 @@ export const actions = {
     update((d) => ({ ...d, sessions: [...d.sessions, { day: dayKey(), minutes, at: Date.now() }] }));
   },
 
+  setRoutines(routines: Routine[]) {
+    update((d) => ({ ...d, routines }));
+  },
   setSettings(patch: Partial<Settings>) {
     update((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
   },

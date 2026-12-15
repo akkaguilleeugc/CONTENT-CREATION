@@ -13,6 +13,7 @@ import './styles/v14.css';
 import './styles/v15.css';
 import './styles/music.css';
 import './styles/dayplan.css';
+import './styles/routines.css';
 import './styles/motion.css';
 
 createRoot(document.getElementById('root')!).render(

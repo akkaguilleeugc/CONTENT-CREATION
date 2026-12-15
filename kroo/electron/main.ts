@@ -725,6 +725,12 @@ function registerIpc() {
 
   ipcMain.handle('kroo:system', () => systemStatus());
   // Acciones del PC desde los botones de KROO (con los mismos permisos y confirmaciones que la IA).
+  // Pruebas: abrir apps y webs sin abrir nada de verdad.
+  const mockOpen = (what: string, name: string) => {
+    if (process.env.KROO_MOCK !== '1' || !process.env.KROO_MOCK_OPEN || !name) return null;
+    console.log(`[mock] ${what}: ${name}`);
+    return { ok: true, opened: what === 'open_web' && !/^https?:/i.test(name) ? `https://${name}` : name };
+  };
   ipcMain.handle('kroo:pc:action', async (_e, action: string, arg?: unknown) => {
     const a = arg as Record<string, unknown> | undefined;
     switch (action) {
@@ -752,6 +758,17 @@ function registerIpc() {
         return pc.openFile({ path: String(a?.path ?? ''), reveal: !!a?.reveal }, 'tú');
       case 'search':
         return pc.searchFiles({ query: String(arg ?? '') }, 'tú');
+      // Rutinas: abrir apps y webs (queda en «Lo que KROO ha hecho»).
+      case 'open_app': {
+        const name = String(a?.name ?? '').slice(0, 80);
+        const r = mockOpen('open_app', name) ?? (await openApp({ name }));
+        return pc.logActivity('Abrir app', name, r, a?.by === 'kroo' ? 'kroo' : 'tú');
+      }
+      case 'open_web': {
+        const url = String(a?.url ?? '').slice(0, 500);
+        const r = mockOpen('open_web', url) ?? (await openWebsite({ url }));
+        return pc.logActivity('Abrir web', url, r, a?.by === 'kroo' ? 'kroo' : 'tú');
+      }
       default:
         return { ok: false, error: 'Acción desconocida.' };
     }

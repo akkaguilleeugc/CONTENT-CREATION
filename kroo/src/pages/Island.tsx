@@ -63,6 +63,18 @@ function useWakeModel() {
   return model;
 }
 
+/** La isla no pinta Markdown: quita los ** y `, y las listas pasan a «·» en una línea. */
+function plainText(t: string): string {
+  return t
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/(^|\s)\*([^*\n]+)\*/g, '$1$2')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^#+\s*/gm, '')
+    .replace(/\n\s*(?:[-*•]|\d+[.)])\s+/g, ' · ')
+    .replace(/\n{2,}/g, '\n')
+    .trim();
+}
+
 export default function Island() {
   const a = useAssistant();
   const data = useData();
@@ -636,7 +648,7 @@ export default function Island() {
   // ---------- contenido ----------
   const progress = f.total ? 1 - f.remaining / f.total : 0;
   // Mientras llega la respuesta (y KROO ya empieza a decirla), se ve el texto en directo.
-  const answer = a.live || (lastAnswer?.text ?? '');
+  const answer = plainText(a.live || (lastAnswer?.text ?? ''));
 
   return (
     <div className={`isle-stage isle-stage--${style}`}>

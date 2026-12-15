@@ -1,4 +1,4 @@
-import { BarChart3, CalendarCheck, CheckSquare, Clapperboard, Dumbbell, HeartPulse, LayoutGrid, Minimize2, Monitor, NotebookPen, Settings as SettingsIcon, Sparkles, Timer } from 'lucide-react';
+import { BarChart3, CalendarCheck, CheckSquare, Clapperboard, Dumbbell, HeartPulse, LayoutGrid, Minimize2, Monitor, NotebookPen, Settings as SettingsIcon, Sparkles, Timer, Workflow } from 'lucide-react';
 import { useEffect, useState, type ComponentType } from 'react';
 import { flushSync } from 'react-dom';
 import { useAssistant } from './assistant';
@@ -22,6 +22,7 @@ import Onboarding from './pages/Onboarding';
 import Island from './pages/Island';
 import Prompter from './pages/Prompter';
 import Review from './pages/Review';
+import Routines from './pages/Routines';
 import Settings from './pages/Settings';
 import Tasks from './pages/Tasks';
 import Workouts from './pages/Workouts';
@@ -31,7 +32,7 @@ import { startMusic } from './music';
 import { actions, useData } from './store';
 import { uploadLocalGym } from './workouts';
 
-export type Page = 'kroo' | 'home' | 'review' | 'pc' | 'tasks' | 'habits' | 'workouts' | 'content' | 'metrics' | 'focus' | 'notes' | 'settings';
+export type Page = 'kroo' | 'home' | 'review' | 'pc' | 'routines' | 'tasks' | 'habits' | 'workouts' | 'content' | 'metrics' | 'focus' | 'notes' | 'settings';
 
 type Item = { id: Page; label: string; icon: ComponentType<{ size?: number }>; key?: string };
 const groups: { label: string; items: Item[] }[] = [
@@ -42,6 +43,7 @@ const groups: { label: string; items: Item[] }[] = [
       { id: 'home', label: 'Hoy', icon: LayoutGrid, key: '2' },
       { id: 'review', label: 'Tu semana', icon: CalendarCheck },
       { id: 'pc', label: 'Tu PC', icon: Monitor, key: '3' },
+      { id: 'routines', label: 'Rutinas', icon: Workflow },
     ],
   },
   {
@@ -282,6 +284,7 @@ function MainApp() {
         {page === 'home' && <Home go={setPage} />}
         {page === 'review' && <Review key={reviewWeek ?? 'auto'} go={setPage} week={reviewWeek} />}
         {page === 'pc' && <Pc go={go} />}
+        {page === 'routines' && <Routines />}
         {page === 'tasks' && (snap ? <KTasks /> : <Tasks />)}
         {page === 'habits' && (snap ? <KHabits go={setPage} /> : <Habits />)}
         {page === 'workouts' && <Workouts />}

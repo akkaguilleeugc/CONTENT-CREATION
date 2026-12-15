@@ -2,7 +2,7 @@
 import { celebrateAt } from './celebrate';
 import { focus, fmt, phaseLabel } from './focus';
 import { getKroopy, kroopyOn } from './kroopy';
-import { actions, dayKey, getData, streak, type Priority, type Task } from './store';
+import { actions, dayKey, getData, streak, uid, type Priority, type Task } from './store';
 import { metricsForAI } from './metrics';
 import { reviewForAI } from './review';
 import { rest } from './rest';
@@ -11,6 +11,7 @@ import { planPublications } from './content';
 import { recording } from './recording';
 import { nowPlayingForAI } from './music';
 import { applyPlan, getDayPlan, makePlan, planForAI } from './dayplan';
+import { cleanRoutine, describeStep, findRoutine, getRoutines, matchRoutine, runRoutine, saveRoutine, type Step } from './routines';
 import { findExport, makeCaption, makeSubtitles, matchProject } from './studio';
 
 const norm = (s: string) =>
@@ -149,6 +150,25 @@ export async function runTool(name: string, a: Args): Promise<unknown> {
     }
     case 'now_playing':
       return nowPlayingForAI();
+    case 'run_routine': {
+      const r = findRoutine(String(a.name ?? ''));
+      const list = getRoutines().map((x) => x.name);
+      if (!r) return { ok: false, error: `No tengo ninguna rutina «${a.name}».`, routines: list };
+      if (!r.on) return { ok: false, error: `La rutina «${r.name}» está desactivada (se activa en Rutinas).` };
+      const res = await runRoutine(r);
+      return { ok: res.ok, routine: r.name, steps: res.results.map((x) => ({ ok: x.ok, done: x.text })), note: 'Ya está hecha: cuéntalo en una frase (y di lo que no salió).' };
+    }
+    case 'save_routine': {
+      const c = cleanRoutine({ name: a.name, phrases: Array.isArray(a.phrases) ? a.phrases : [], steps: Array.isArray(a.steps) ? (a.steps as Step[]) : [] });
+      if (!c.name) return { ok: false, error: 'Falta el nombre de la rutina.' };
+      if (!c.steps.length) return { ok: false, error: 'La rutina necesita al menos un paso válido.' };
+      const prev = getRoutines().find((x) => norm(x.name) === norm(c.name));
+      // Que una frase nueva no choque con otra rutina.
+      const clash = c.phrases.concat(c.name).map((p) => matchRoutine(p, getRoutines().filter((x) => x.id !== prev?.id))).find(Boolean);
+      if (clash) return { ok: false, error: `«${clash.name}» ya usa una de esas frases. Elige otra.` };
+      saveRoutine({ id: prev?.id ?? uid(), name: c.name, phrases: c.phrases, steps: c.steps, on: true, createdAt: prev?.createdAt ?? Date.now(), lastRun: prev?.lastRun });
+      return { ok: true, saved: c.name, updated: !!prev, phrases: [c.name, ...c.phrases], steps: c.steps.map(describeStep), note: 'Se edita en la página Rutinas.' };
+    }
     case 'video_caption': {
       const f = await findExport(a.file ? String(a.file) : undefined);
       const q = a.project ? norm(String(a.project)) : '';

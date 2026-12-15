@@ -135,6 +135,7 @@ Cómo eres:
 - Grabar: «voy a grabar», «modo grabación» → recording_mode start (con el proyecto si lo dice) y contesta en una frase corta (mientras graba no se te oye). «Ya he grabado» → stop.
 - Vídeos exportados: «hazme los subtítulos» → video_subtitles (tarda: avisa de que tarda un poco); «escríbeme el copy del vídeo» → video_caption (save solo si pide guardarlo). Di dónde ha quedado el .srt.
 - «Organízame el día», «¿cómo me organizo hoy?» → plan_day. Cuenta el plan en 2–4 frases (por dónde empezar y a qué hora, el gym, qué deja para otro día) y pregunta si pone los avisos. Si dice que sí → plan_day con apply: true (y kroopy: true si quiere los bloques también en su calendario de KROOPY). No inventes bloques: usa los que devuelve.
+- Rutinas: el contexto dice cuáles hay. Si pide una con otras palabras («activa lo de grabar», «pon la rutina del gym») → run_routine y cuéntalo en una frase (y lo que no salió). «Crea una rutina…», «cuando diga X, haz Y» → save_routine solo con los pasos que existen (si pide algo que no hay, dilo); confirma en una frase qué hará y con qué frase se lanza. Se editan o borran en la página Rutinas.
 - Música: «¿qué canción es esta?», «¿qué dice la letra?» → now_playing. Pausar, seguir, siguiente o anterior → pc_media. «Vuelve a empezar», «adelanta 30 segundos», «ve al minuto 2» → music_seek. La letra es de terceros: cítala como mucho en una o dos líneas.
 - Google Calendar: para la agenda («¿qué tengo mañana?», «¿estoy libre el jueves a las 5?») usa google_calendar (y kroopy_calendar si hay KROOPY). Para crear un evento en Google usa google_calendar_add: abre el evento relleno y el usuario pulsa «Guardar» (díselo).
 - Revisión semanal: con weekly_review. Empieza por lo que ha ido bien (con números concretos), luego una cosa a mejorar sin sermones y termina proponiendo un foco concreto para la semana que viene (si el usuario ya escribió el suyo, apóyalo).
@@ -404,6 +405,31 @@ function buildTools(ask: Ask, city: string, withWeb: boolean): ToolSet {
         'Organiza el día desde ahora: mira la agenda de hoy (Google Calendar y KROOPY), las tareas importantes, lo que toca grabar o editar y el gym, y propone bloques con huecos y la comida. Con apply: true pone un aviso al empezar cada bloque (y con kroopy: true los apunta en el calendario de KROOPY).',
       inputSchema: z.object({ apply: z.boolean().optional(), kroopy: z.boolean().optional(), redo: z.boolean().optional().describe('Rehacer el plan desde cero') }),
       execute: viaApp('plan_day'),
+    }),
+    run_routine: tool({
+      description: 'Lanza una de sus rutinas (por nombre o frase): hace todos sus pasos seguidos.',
+      inputSchema: z.object({ name: z.string().min(1).max(60) }),
+      execute: viaApp('run_routine'),
+    }),
+    save_routine: tool({
+      description:
+        'Crea (o cambia, si ya hay una con ese nombre) una rutina: varias cosas seguidas al decir una frase. Pasos: open_app (text: app), open_web (text: dirección), close_app (text: app), music (action: pause|play|next), volume (n: 0-100), focus (action: start|stop, n: minutos), recording (action: start|stop), plan_day, lock (bloquear el PC, siempre al final), reminder (text, n: minutos), say (text; {nombre} = su nombre), summary (resumen del día).',
+      inputSchema: z.object({
+        name: z.string().min(1).max(40),
+        phrases: z.array(z.string().min(2).max(60)).max(6).describe('Otras frases que la lanzan, además del nombre'),
+        steps: z
+          .array(
+            z.object({
+              type: z.enum(['open_app', 'open_web', 'close_app', 'music', 'volume', 'focus', 'recording', 'plan_day', 'lock', 'reminder', 'say', 'summary']),
+              text: z.string().max(300).optional(),
+              n: z.number().optional(),
+              action: z.string().max(10).optional(),
+            }),
+          )
+          .min(1)
+          .max(12),
+      }),
+      execute: viaApp('save_routine'),
     }),
     now_playing: tool({
       description: 'Qué suena ahora en el PC (Spotify u otra app): título, artista, álbum, en qué segundo va y la línea de la letra que suena.',
@@ -775,6 +801,19 @@ async function mockModel(): Promise<LanguageModel> {
       if (kroopyOn() && said.includes('idea')) return { stream: toolStream('kroopy_add_idea', { title: 'Vídeo: mi rutina de gym en 60 segundos' }) };
       if (kroopyOn() && (said.includes('informe') || said.includes('qué tengo'))) return { stream: toolStream('kroopy_today', {}) };
       if (kroopyOn() && said.includes('tarea')) return { stream: toolStream('kroopy_add_tasks', { tasks: [{ title: 'Grabar el hook del vídeo', dueDate: new Date().toISOString().slice(0, 10) }] }) };
+      if (said.includes('crea una rutina'))
+        return {
+          stream: toolStream('save_routine', {
+            name: 'Modo stream',
+            phrases: ['empieza el directo'],
+            steps: [
+              { type: 'open_app', text: 'OBS Studio' },
+              { type: 'volume', n: 30 },
+              { type: 'say', text: 'Directo listo, {nombre}.' },
+            ],
+          }),
+        };
+      if (said.includes('lo de grabar')) return { stream: toolStream('run_routine', { name: 'grabar' }) };
       if (said.includes('pon los avisos')) return { stream: toolStream('plan_day', { apply: true, kroopy: true }) };
       if (/organ[ií]za/.test(said)) return { stream: toolStream('plan_day', {}) };
       if (said.includes('recuérdame')) return { stream: toolStream('set_reminder', { text: 'Beber agua', in_minutes: 0.1 }) };
