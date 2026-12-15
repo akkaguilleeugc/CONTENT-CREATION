@@ -5040,3 +5040,62 @@ code {
   .prompter__count, .prompter__rec { animation: none; }
 }
 .social__foot p svg { display: inline-block; vertical-align: -2px; margin-right: 2px; }
+
+/* ── What works for you (Analytics) ── */
+.ww__sub { font-size: 12.5px; margin-top: 2px; max-width: 62ch; }
+.ww__empty { font-size: 13.5px; color: var(--text-2); margin: 0 0 12px; }
+.ww__list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.ww__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2, transparent);
+}
+.ww__item--good { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.ww__item--good > svg { color: var(--accent); }
+.ww__item--weak > svg { color: var(--text-3); }
+.ww__text { display: flex; flex-direction: column; min-width: 0; }
+.ww__text b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ww__text small { font-size: 12px; color: var(--text-3); }
+.ww__ratio { font-family: var(--font-display, inherit); font-size: 18px; font-variant-numeric: tabular-nums; }
+.ww__item--weak .ww__ratio { color: var(--text-3); }
+.ww__top { font-size: 12.5px; margin: 0 0 10px; overflow-wrap: anywhere; }
+.ww__when { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 0 0 12px; color: var(--text-2); }
+.ww__when svg { flex: none; color: var(--accent); }
+.ww__actions { display: flex; justify-content: flex-end; }
+
+/* ── Week planner: why these days, and Google Calendar ── */
+.planner__why { font-size: 13px; color: var(--text-2); margin: 0; padding-left: 2px; }
+.planner__gcal { width: 100%; max-width: 560px; margin: 4px auto 14px; display: grid; gap: 8px; text-align: left; }
+.planner__gcal p { font-size: 13px; margin: 0; }
+.planner__gcal ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.planner__gcal li { display: flex; align-items: center; gap: 10px; justify-content: space-between; font-size: 13px; padding: 6px 8px 6px 12px; border: 1px solid var(--border); border-radius: var(--r-md); }
+.planner__gcal li .truncate { min-width: 0; flex: 1; }
+.planner__gcal li .btn { flex: none; gap: 6px; }
+.planner__gcal > .btn { justify-self: start; }
+
+/* ── Write it in my style (Content Studio → Script) ── */
+.style-script {
+  margin: 4px 0 16px;
+  padding: 14px;
+  border-radius: var(--r-lg, 14px);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: var(--accent-softer);
+  display: grid;
+  gap: 10px;
+}
+.style-script__head { display: flex; align-items: center; gap: 8px; }
+.style-script__head > svg { color: var(--accent); }
+.style-script__head .btn { margin-left: auto; }
+.style-script__lead { font-size: 13px; margin: 0; }
+.style-script__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.style-script__loading { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.style-script__style { font-size: 13.5px; margin: 0; font-weight: 500; }
+.style-script__preview { margin: 0; display: grid; gap: 10px; max-height: 420px; overflow: auto; padding-right: 4px; }
+.style-script__preview dt { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); }
+.style-script__preview dd { margin: 2px 0 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.script__bar + .btn { align-self: flex-start; margin: 2px 0 10px; }

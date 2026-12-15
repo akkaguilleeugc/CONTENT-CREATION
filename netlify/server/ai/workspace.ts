@@ -3,6 +3,7 @@
    account's storage — never from the browser — so it can only ever be the caller's own data. */
 import type { DataState } from '../store';
 import { gymLine } from './gym';
+import { whatWorks, WW_SLOTS, type WWGroup } from '../../../src/lib/whatWorks';
 
 type Rec = Record<string, unknown> & {
   id: string;
@@ -81,6 +82,9 @@ export function workspaceSnapshot(state: DataState | null, today: string): strin
       lines.push(`- ${s.publishedDate} · ${clip(s.title, 50)} · ${platform.get(String(s.platformId)) ?? s.platformId} · ${s.views} views, ${s.likes} likes, ${s.comments} comments, ${s.shares} shares, ${s.saves} saves${Number(s.followersGained) ? `, +${s.followersGained} followers` : ''}`);
   }
 
+  const works = whatWorksLine(stats, projects, (id) => platform.get(id) ?? id, today);
+  if (works) lines.push(`\n${works}`);
+
   const habits = rows(state, 'habits').filter((h) => !h.archived);
   if (habits.length) lines.push(`\nHabits tracked: ${habits.map((h) => clip(h.name, 30)).join(', ')}.`);
 
@@ -89,4 +93,23 @@ export function workspaceSnapshot(state: DataState | null, today: string): strin
 
   if (lines.length === 1) lines.push('The workspace is still empty.');
   return lines.join('\n');
+}
+
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/** «What works for them», computed from their own last 90 days of posts (median views), for planning and advice. */
+function whatWorksLine(stats: Rec[], projects: Rec[], platformName: (id: string) => string, today: string): string {
+  const from = new Date(Date.parse(`${today}T12:00:00Z`) - 89 * 86_400_000).toISOString().slice(0, 10);
+  const timeOf = new Map(projects.filter((p) => p.publishTime).map((p) => [p.id, String(p.publishTime)]));
+  const ww = whatWorks(
+    stats
+      .filter((s) => String(s.publishedDate ?? '') >= from)
+      .map((s) => ({ title: String(s.title ?? ''), platformId: String(s.platformId ?? ''), format: String(s.format ?? ''), category: String(s.category ?? ''), publishedDate: String(s.publishedDate ?? ''), time: (s.publishedTime as string | undefined) ?? timeOf.get(String(s.projectId ?? '')), views: Number(s.views) || 0 })),
+  );
+  if (!ww.posts) return '';
+  if (!ww.enough) return `What works for them (last 90 days): only ${ww.posts} posts with numbers — not enough to compare yet.`;
+  const label = (g: WWGroup) =>
+    g.kind === 'day' ? `posting on ${DAYS[Number(g.key)]}` : g.kind === 'slot' ? `posting ${g.key} (${WW_SLOTS.find((x) => x.id === g.key)?.from}–${WW_SLOTS.find((x) => x.id === g.key)?.to} h)` : g.kind === 'platform' ? `on ${platformName(g.key)}` : `${g.kind} «${g.key}»`;
+  const parts = ww.good.map((g) => `${label(g)}: ${g.ratio.toFixed(1)}× their median views (${g.n} posts)`);
+  if (ww.weak) parts.push(`below normal — ${label(ww.weak)}: ${ww.weak.ratio.toFixed(1)}× (${ww.weak.n} posts)`);
+  return `What works for them (last 90 days, ${ww.posts} posts, median ${Math.round(ww.median)} views): ${parts.length ? parts.join('; ') : 'nothing stands out clearly'}.${ww.top.length ? ` Best: ${ww.top.map((t) => `«${clip(t.title, 50)}» (${t.views} views)`).join(', ')}.` : ''}`;
 }

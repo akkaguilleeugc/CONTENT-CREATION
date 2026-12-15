@@ -7,6 +7,7 @@ import { metricsForAI } from './metrics';
 import { reviewForAI } from './review';
 import { rest } from './rest';
 import { addWater, bodyToday, entriesFromArgs, fmtL, gymInCloud, gymSettings, logWorkout, setBody, stats as workoutStats } from './workouts';
+import { planPublications } from './content';
 
 const norm = (s: string) =>
   s
@@ -110,6 +111,10 @@ export async function runTool(name: string, a: Args): Promise<unknown> {
       return reviewForAI(a.week === 'last' ? 'last' : 'this');
     case 'workout_stats':
       return workoutStats(a.exercise ? String(a.exercise) : undefined);
+    case 'plan_publications': {
+      const { full: _full, ...r } = await planPublications({ count: typeof a.count === 'number' ? a.count : undefined, assign: !!a.assign });
+      return r;
+    }
     case 'social_metrics':
       return metricsForAI({ days: typeof a.days === 'number' ? a.days : undefined, platform: a.platform ? String(a.platform) : undefined });
     case 'add_note': {

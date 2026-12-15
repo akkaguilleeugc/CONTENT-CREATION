@@ -4,6 +4,7 @@ import { getKroopy, kroopyOn } from './kroopy';
 import { metricId, type MetricRow } from './metrics-import';
 import { addDays, dayKey, getData, update } from './store';
 import { mondayOf, parseDay } from './workouts';
+import { currentWhatWorks, whatWorksForAI } from './content';
 
 export type Post = KroopyMetric;
 
@@ -206,6 +207,8 @@ export function metricsForAI(a: { days?: number; platform?: string }) {
     engagementPct: eng1(r.now.engagement),
     followersGained: r.now.followers,
     vsPrevious: r.prev ? { posts: r.prev.posts, viewsChangePct: pct(r.now.views, r.prev.views), followersChangePct: pct(r.now.followers, r.prev.followers) } : null,
+    /** Lo que rinde por encima (o por debajo) de su mediana: día, hora, formato, tema y red. */
+    whatWorks: whatWorksForAI(currentWhatWorks(days, plat)),
     top: r.top.map((p) => ({ title: p.title, platform: platformName(p.platformId), date: p.publishedDate, views: p.views, likes: p.likes, comments: p.comments, shares: p.shares, saves: p.saves, engagementPct: interactions(p) > 0 ? eng1(engagement(p)) : null })),
     bestDay: r.bestDay ? { day: DOW[r.bestDay.i], timesMedian: Math.round(r.bestDay.ratio * 10) / 10, posts: r.bestDay.n } : null,
     bestTime: r.bestSlot ? { slot: `${SLOTS[r.bestSlot.i].label} (${SLOTS[r.bestSlot.i].range})`, timesMedian: Math.round(r.bestSlot.ratio * 10) / 10, posts: r.bestSlot.n } : null,

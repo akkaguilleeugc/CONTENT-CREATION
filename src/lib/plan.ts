@@ -10,6 +10,8 @@ import { toDateStr, todayStr } from '@/lib/utils';
 
 export interface PlanVideo {
   date: string;
+  /** HH:MM when Kroo picked a time from what works for the person (set in the app, not by the AI). */
+  time?: string;
   platform: string;
   title: string;
   hook: string;
@@ -145,6 +147,14 @@ export async function aiPlan(profile: CreatorProfile, all: PlatformDef[], dates:
   return { ...data.plan, source: 'ai' };
 }
 
+/** Days already taken by a publication (not yet published), so the plan doesn't stack two on the same day. */
+export function busyPublishDays(): string[] {
+  return useStore
+    .getState()
+    .projects.filter((p) => p.publishDate && p.stage !== 'published' && !p.demo)
+    .map((p) => p.publishDate!);
+}
+
 /** Creates a Content Studio project (script stage) for each kept video, with its recording day the day before. */
 export function applyPlan(plan: WeekPlan, keep: boolean[], all: PlatformDef[]) {
   const st = useStore.getState();
@@ -162,6 +172,7 @@ export function applyPlan(plan: WeekPlan, keep: boolean[], all: PlatformDef[]) {
         stage: 'script',
         stageDates: { script: new Date().toISOString() },
         publishDate: v.date,
+        ...(v.time ? { publishTime: v.time } : {}),
         recordDate: before >= today ? before : v.date,
         tags: ['kroo'],
       },

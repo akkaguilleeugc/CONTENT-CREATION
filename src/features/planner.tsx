@@ -1,7 +1,7 @@
 /* «Your week with Kroo» — the first minute in KROOPY and every Monday after.
    1 · what you make, where and how often   2 · Kroo plans the week   3 · keep what you like → Content Studio */
 import { format } from 'date-fns';
-import { ArrowLeft, CalendarDays, Clapperboard, RefreshCw, Sparkles, Wand2 } from 'lucide-react';
+import { ArrowLeft, CalendarDays, CalendarPlus, Clapperboard, Download, RefreshCw, Sparkles, Wand2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
@@ -9,13 +9,15 @@ import { Mascot } from '@/components/Mascot';
 import { Modal } from '@/components/overlay';
 import { Button, Checkbox, ChipToggle, Field, Input } from '@/components/ui';
 import { $t } from '@/lib/i18n';
-import { aiPlan, applyPlan, PlanError, planDates, templatePlan, type WeekPlan } from '@/lib/plan';
+import { aiPlan, applyPlan, busyPublishDays, PlanError, templatePlan, type WeekPlan } from '@/lib/plan';
+import { currentWhatWorks, slotName, weekdayName } from '@/features/whatWorks';
+import { googleCalendarLink, icsFile, suggestSlots, type Slot } from '@/lib/whatWorks';
 import { useStore } from '@/lib/store';
 import { useSync } from '@/lib/sync';
 import type { CreatorGoal, CreatorProfile } from '@/lib/types';
 import { toast } from '@/lib/ui';
 import { track } from '@/lib/usage';
-import { cn, nowISO } from '@/lib/utils';
+import { cn, downloadBlob, nowISO } from '@/lib/utils';
 
 type Mode = 'first' | 'week';
 export const usePlanner = create<{ open: boolean; mode: Mode; edit: boolean }>(() => ({ open: false, mode: 'week', edit: false }));
@@ -61,6 +63,8 @@ function Planner({ mode, edit, onClose }: { mode: Mode; edit: boolean; onClose: 
   const [keep, setKeep] = useState<boolean[]>([]);
   const [note, setNote] = useState('');
   const [created, setCreated] = useState(0);
+  const [kept, setKeptVideos] = useState<WeekPlan['videos']>([]);
+  const [why, setWhy] = useState('');
   const abort = useRef<AbortController | null>(null);
 
   const generate = async (p: CreatorProfile) => {
@@ -69,7 +73,22 @@ function Planner({ mode, edit, onClose }: { mode: Mode; edit: boolean; onClose: 
     abort.current?.abort();
     const ctrl = new AbortController();
     abort.current = ctrl;
-    const dates = planDates(p.weeklyTarget);
+    // Days and times from what works for this person (their own numbers); an even spread when there aren't enough yet.
+    const ww = currentWhatWorks();
+    const slots: Slot[] = suggestSlots(ww, p.weeklyTarget, busyPublishDays());
+    const dates = slots.map((x) => x.date);
+    const bestDay = ww.days[0] && ww.days[0].ratio >= 1.15 && slots.some((x) => x.best) ? weekdayName(Number(ww.days[0].key)) : '';
+    const time = slots.find((x) => x.time)?.time ?? '';
+    const slotKey = time ? ww.slots[0]?.key : '';
+    setWhy(
+      bestDay && slotKey
+        ? $t('Days and times from your numbers: {day} and the {slot} are when your videos do best.', { day: bestDay, slot: slotName(slotKey).replace(/\s*\(.*\)$/, '').toLowerCase() })
+        : bestDay
+          ? $t('Days from your numbers: {day} is when your videos do best.', { day: bestDay })
+          : slotKey
+            ? $t('Times from your numbers: the {slot} is when your videos do best.', { slot: slotName(slotKey).replace(/\s*\(.*\)$/, '').toLowerCase() })
+            : '',
+    );
     let out: WeekPlan;
     try {
       out = await aiPlan(p, settings.platforms, dates, mode, ctrl.signal);
@@ -80,6 +99,7 @@ function Planner({ mode, edit, onClose }: { mode: Mode; edit: boolean; onClose: 
       if (err.status !== 401) setNote(err.status === 429 ? err.message : $t('KROOPY AI isn’t available right now, so Kroo used proven formats for your niche.'));
     }
     if (ctrl.signal.aborted) return;
+    out = { ...out, videos: out.videos.map((v) => ({ ...v, time: slots.find((x) => x.date === v.date)?.time || undefined })) };
     track('plan_generated');
     setPlan(out);
     setKeep(out.videos.map(() => true));
@@ -104,12 +124,13 @@ function Planner({ mode, edit, onClose }: { mode: Mode; edit: boolean; onClose: 
   const accept = () => {
     if (!plan) return;
     const ids = applyPlan(plan, keep, settings.platforms);
+    setKeptVideos(plan.videos.filter((_, i) => keep[i] !== false));
     track('plan_applied');
     setCreated(ids.length);
     setStep('done');
   };
 
-  const kept = keep.filter(Boolean).length;
+  const keptCount = keep.filter(Boolean).length;
   const title = mode === 'first' ? $t('Your first week with Kroo') : $t('Your week with Kroo');
 
   return (
@@ -183,6 +204,7 @@ function Planner({ mode, edit, onClose }: { mode: Mode; edit: boolean; onClose: 
               <p>{plan.intro}</p>
             </div>
             {note && <p className="planner__note">{note}</p>}
+            {why && <p className="planner__why">{why}</p>}
             {plan.source === 'template' && !user && (
               <p className="planner__note">
                 {$t('Create a free account and Kroo will personalise every week with AI.')} <Link to="/account" className="link" onClick={onClose}>{$t('Create account')}</Link>
@@ -194,7 +216,10 @@ function Planner({ mode, edit, onClose }: { mode: Mode; edit: boolean; onClose: 
                   <Checkbox checked={keep[i] !== false} onChange={(on) => setKeep(keep.map((k, j) => (j === i ? on : k)))} label={$t('Keep {title}', { title: v.title })} />
                   <div className="plan-video__main">
                     <div className="plan-video__meta">
-                      <span className="badge badge--accent">{format(new Date(`${v.date}T12:00`), 'EEE d MMM')}</span>
+                      <span className="badge badge--accent">
+                        {format(new Date(`${v.date}T12:00`), 'EEE d MMM')}
+                        {v.time ? ` · ${v.time}` : ''}
+                      </span>
                       <span className="badge">{v.platform}</span>
                     </div>
                     <strong className="plan-video__title">{v.title}</strong>
@@ -217,8 +242,8 @@ function Planner({ mode, edit, onClose }: { mode: Mode; edit: boolean; onClose: 
               <Button type="button" icon={<RefreshCw />} onClick={() => void generate(useStore.getState().settings.creator ?? profile)}>
                 {$t('Another plan')}
               </Button>
-              <Button type="button" variant="lime" size="lg" disabled={!kept} onClick={accept}>
-                {kept === 1 ? $t('Add 1 video to my week') : $t('Add {n} videos to my week', { n: kept })}
+              <Button type="button" variant="lime" size="lg" disabled={!keptCount} onClick={accept}>
+                {keptCount === 1 ? $t('Add 1 video to my week') : $t('Add {n} videos to my week', { n: keptCount })}
               </Button>
             </div>
           </div>
@@ -229,6 +254,27 @@ function Planner({ mode, edit, onClose }: { mode: Mode; edit: boolean; onClose: 
             <Mascot size={128} state="celebrate" />
             <h3 className="display">{$t('Your week is ready')}</h3>
             <p className="subtle">{created === 1 ? $t('1 video is waiting in Content Studio with its script, recording day and publish day.') : $t('{n} videos are waiting in Content Studio with their scripts, recording days and publish days.', { n: created })}</p>
+            {kept.length > 0 && (
+              <div className="planner__gcal">
+                <p className="subtle">{$t('Want them in Google Calendar too? Tap each one, or download them all for any calendar app.')}</p>
+                <ul>
+                  {kept.map((v, i) => (
+                    <li key={i}>
+                      <span className="truncate">
+                        {format(new Date(`${v.date}T12:00`), 'EEE d MMM')}
+                        {v.time ? ` · ${v.time}` : ''} — {v.title}
+                      </span>
+                      <a className="btn btn--sm" href={googleCalendarLink(calEvent(v))} target="_blank" rel="noreferrer">
+                        <CalendarPlus size={14} aria-hidden /> Google Calendar
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <Button size="sm" variant="ghost" icon={<Download />} onClick={() => downloadIcs(kept)}>
+                  {$t('Download all (.ics)')}
+                </Button>
+              </div>
+            )}
             <div className="planner__actions planner__actions--center">
               <Button icon={<CalendarDays />} onClick={() => { onClose(); navigate('/calendar'); }}>
                 {$t('See calendar')}
@@ -242,4 +288,16 @@ function Planner({ mode, edit, onClose }: { mode: Mode; edit: boolean; onClose: 
       </div>
     </Modal>
   );
+}
+
+const calEvent = (v: WeekPlan['videos'][number]) => ({
+  title: $t('Post: {title}', { title: v.title }),
+  date: v.date,
+  time: v.time,
+  minutes: 30,
+  details: [`${$t('Hook')}: «${v.hook}»`, v.platform, v.caption].filter(Boolean).join('\n\n'),
+});
+
+function downloadIcs(videos: WeekPlan['videos']) {
+  downloadBlob(new Blob([icsFile(videos.map(calEvent), `plan-${videos[0]?.date ?? 'week'}`)], { type: 'text/calendar;charset=utf-8' }), `kroopy-${videos[0]?.date ?? 'plan'}.ics`);
 }

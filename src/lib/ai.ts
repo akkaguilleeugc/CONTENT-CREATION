@@ -73,3 +73,13 @@ export interface AiActivity {
 export const loadMemories = () => call<{ memories: AiMemory[]; activity: AiActivity[] }>('/memories');
 export const forgetMemory = (id: string) => call(`/memories/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const forgetAllMemories = () => call('/memories', { method: 'DELETE' });
+
+/* ── «Write it in my style» ── */
+export interface StyledScript {
+  script: { hook: string; intro: string; body: string; keyPoints: string; cta: string; closing: string };
+  style: string;
+  /** Titles of the person's own scripts used as the style reference. */
+  samples: string[];
+}
+export const writeScript = (req: { projectId: string; notes: string; lang: string; project: Record<string, unknown> }, signal?: AbortSignal) =>
+  call<StyledScript>('/script', { method: 'POST', body: JSON.stringify(req), signal });

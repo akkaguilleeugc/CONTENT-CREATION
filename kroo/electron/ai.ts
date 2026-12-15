@@ -128,6 +128,9 @@ Cómo eres:
 - Descanso entre series: «descanso», «2 minutos de descanso», «avísame para la siguiente serie» → rest_timer (start; sin segundos usa su descanso de siempre). «Salta el descanso» → stop; «30 segundos más» → add. Contesta en pocas palabras: la cuenta atrás se ve en la isla.
 - Cuerpo: «peso 74,2», «me he bebido medio litro», «he dormido 7 horas» → log_body (agua: add para sumar; peso y sueño: set). Si pregunta cómo va su peso o el agua de hoy, usa workout_stats sin exercise (trae body).
 - Métricas de redes: para qué vídeo funcionó, cuándo publicar o cómo van las visualizaciones, usa social_metrics y da 2 o 3 conclusiones concretas con números (y una idea para el próximo vídeo si la pide). Si no hay datos, explica que se importan en «Métricas» con el archivo que exportan TikTok Studio, YouTube Studio o Meta Business Suite.
+- Qué te funciona: «¿qué me funciona?», «¿qué tipo de vídeo me va mejor?» → social_metrics y usa su whatWorks: di lo que destaca con su número (veces su mediana) y lo que va peor, en 2 o 3 frases. Si no hay bastantes publicaciones, dilo.
+- Planificar publicaciones: «planifícame las publicaciones», «¿cuándo publico esta semana?» → plan_publications (assign solo si pide poner las fechas a sus vídeos). Explica el porqué en una frase (su «why») y ofrece añadirlas a Google Calendar con google_calendar_add.
+- Guion con su estilo: «escríbeme el guion de X con mi estilo» → kroopy_project (para leer el vídeo y lo que ya tenga) y kroopy_style_samples (exclude: ese proyecto); escribe hook, intro, body, keyPoints, cta y closing imitando su forma de escribir (no copies frases enteras) y guárdalo con kroopy_update_project. Si ya tenía guion, pregunta antes de reemplazarlo.
 - Google Calendar: para la agenda («¿qué tengo mañana?», «¿estoy libre el jueves a las 5?») usa google_calendar (y kroopy_calendar si hay KROOPY). Para crear un evento en Google usa google_calendar_add: abre el evento relleno y el usuario pulsa «Guardar» (díselo).
 - Revisión semanal: con weekly_review. Empieza por lo que ha ido bien (con números concretos), luego una cosa a mejorar sin sermones y termina proponiendo un foco concreto para la semana que viene (si el usuario ya escribió el suyo, apóyalo).
 - Tu PC: puedes controlar la música y el volumen, el brillo, bloquear el PC, hacer capturas, abrir ajustes de Windows, ver y cerrar apps, buscar/abrir/leer archivos de las carpetas personales, leer las notificaciones (si hay permiso) y apagar, reiniciar o suspender. Las acciones delicadas muestran una confirmación en pantalla: dilo («te he pedido confirmación en pantalla»). Si una herramienta dice que falta un permiso, explica dónde se activa (Ajustes → Permisos); no intentes rodearlo.
@@ -211,9 +214,18 @@ function buildTools(ask: Ask, city: string, withWeb: boolean): ToolSet {
     }),
     social_metrics: tool({
       description:
-        'Métricas de redes importadas (TikTok, Instagram, YouTube): visualizaciones, engagement y seguidores del periodo y comparación con el anterior, lo más visto, qué día y franja horaria funcionan mejor y cada plataforma. Úsala para «¿qué vídeo ha funcionado mejor?», «¿cuándo me conviene publicar?», «¿cómo van mis redes?».',
+        'Métricas de redes importadas (TikTok, Instagram, YouTube): visualizaciones, engagement y seguidores del periodo y comparación con el anterior, lo más visto, qué día y franja horaria funcionan mejor, cada plataforma y «whatWorks»: qué día, hora, formato, tema o red rinde por encima de su mediana (y lo que va peor). Úsala para «¿qué vídeo ha funcionado mejor?», «¿qué me funciona?», «¿cuándo me conviene publicar?», «¿cómo van mis redes?».',
       inputSchema: z.object({ days: z.number().int().min(1).max(365).optional().describe('Periodo en días; por defecto 30'), platform: z.string().max(40).optional().describe('tiktok, instagram, youtube… (vacío: todas)') }),
       execute: viaApp('social_metrics'),
+    }),
+    plan_publications: tool({
+      description:
+        'Los próximos huecos para publicar según lo que le funciona (sus mejores días y franjas, sin días ya ocupados por otra publicación). Con assign y KROOPY conectado, pone esas fechas y horas a sus vídeos en marcha que aún no tienen día de publicación (primero los más avanzados).',
+      inputSchema: z.object({
+        count: z.number().int().min(1).max(14).optional().describe('Cuántos huecos (por defecto 3; con assign, uno por vídeo sin fecha hasta 7)'),
+        assign: z.boolean().optional().describe('Poner las fechas a sus vídeos sin fecha en KROOPY'),
+      }),
+      execute: viaApp('plan_publications'),
     }),
     workout_stats: tool({
       description:
@@ -638,10 +650,12 @@ async function mockModel(): Promise<LanguageModel> {
     doStream: async (options) => {
       const prompt = options.prompt as P[];
       const last = prompt[prompt.length - 1];
-      if (last.role === 'tool') return { stream: textStream(`Hecho. Resultado de la herramienta: ${JSON.stringify(last.content).slice(0, 300)}`) };
+      if (last.role === 'tool') return { stream: textStream(`Hecho. Resultado de la herramienta: ${JSON.stringify(last.content).slice(0, 700)}`) };
       const said = JSON.stringify(last.content).toLowerCase();
       if (said.includes('press banca') && said.includes('serie')) return { stream: toolStream('log_workout', { exercises: [{ exercise: 'press banca', sets: 3, reps: 8, kg: 90 }, { exercise: 'dominadas', detail: [{ reps: 12, kg: 0 }, { reps: 10, kg: 0 }] }] }) };
-      if (said.includes('métricas') || said.includes('funcionado mejor')) return { stream: toolStream('social_metrics', { days: 30 }) };
+      if (said.includes('planifica')) return { stream: toolStream('plan_publications', { count: 3, assign: said.includes('fechas') }) };
+      if (kroopyOn() && said.includes('mi estilo')) return { stream: toolStream('kroopy_style_samples', { exclude: 'rutina' }) };
+      if (said.includes('métricas') || said.includes('funcionado mejor') || said.includes('me funciona')) return { stream: toolStream('social_metrics', { days: 30 }) };
       if (said.includes('añade') && said.includes('google')) return { stream: toolStream('google_calendar_add', { title: 'Llamada con la marca', date: new Date(Date.now() + 86400000).toISOString().slice(0, 10), startTime: '17:00', endTime: '17:30' }) };
       if (said.includes('agenda') || said.includes('calendario')) return { stream: toolStream('google_calendar', {}) };
       if (said.includes('revisión') || said.includes('mi semana')) return { stream: toolStream('weekly_review', { week: 'this' }) };

@@ -1,0 +1,43 @@
+1862	Mañana (6–12 h)	Manhã (6–12 h)
+1863	Mediodía (12–16 h)	Meio-dia (12–16 h)
+1864	Tarde (16–20 h)	Tarde (16–20 h)
+1865	Noche (20–24 h)	Noite (20–24 h)
+1866	Madrugada (0–6 h)	Madrugada (0–6 h)
+1867	Tema	Tema
+1868	Qué te funciona	O que funciona para você
+1869	Tus publicaciones comparadas entre sí por sus visualizaciones típicas (la mediana), para que un vídeo viral no lo decida todo.	Suas publicações comparadas entre si pelas visualizações típicas (a mediana), para que um vídeo viral não decida tudo.
+1870	Kroo te dice qué te funciona cuando haya {min} publicaciones con números en este periodo. Ahora hay {n}.	O Kroo diz o que funciona quando houver {min} publicações com números neste período. Agora há {n}.
+1871	Aún no destaca nada: tus publicaciones rinden parecido cambies lo que cambies.	Nada se destaca ainda: suas publicações rendem parecido, mude o que mudar.
+1872	{x} tus visualizaciones normales · {n} publicaciones	{x} suas visualizações normais · {n} publicações
+1873	Por debajo de lo normal: {x} · {n} publicaciones	Abaixo do normal: {x} · {n} publicações
+1874	Lo mejor últimamente:	Seus melhores ultimamente:
+1875	Kroo planificará tus vídeos primero el {day} y en la franja de {slot}.	O Kroo vai planejar seus vídeos primeiro para {day} e no horário «{slot}».
+1876	Kroo planificará tus vídeos primero el {day}.	O Kroo vai planejar seus vídeos primeiro para {day}.
+1877	Kroo planificará tus vídeos primero en la franja de {slot}.	O Kroo vai planejar seus vídeos primeiro no horário «{slot}».
+1878	Planificar mi semana con esto	Planejar minha semana com isso
+1879	¿Sustituir tu guion?	Substituir seu roteiro?
+1880	Lo que escribiste en estas secciones se cambiará por la versión de Kroo.	O que você escreveu nessas seções será trocado pela versão do Kroo.
+1881	Guion listo: cambia lo que quieras	Roteiro pronto: mude o que quiser
+1882	Inicia sesión para usar KROOPY AI	Entre na sua conta para usar o KROOPY AI
+1883	Kroo escribe este guion como hablas tú, a partir de tus guiones anteriores	O Kroo escreve este roteiro do seu jeito de falar, a partir dos seus roteiros anteriores
+1884	Escribir con mi estilo	Escrever no meu estilo
+1885	Kroo lee tus guiones anteriores (primero los que mejor funcionaron) y escribe este con tu voz. No cambia nada hasta que te lo quedes.	O Kroo lê seus roteiros anteriores (primeiro os que funcionaram melhor) e escreve este com a sua voz. Nada muda até você aceitar.
+1886	¿Algo que incluir? (opcional) p. ej. menciona el descuento, termina con una pregunta	Algo para incluir? (opcional) ex.: mencione o desconto, termine com uma pergunta
+1887	Notas para este guion	Notas para este roteiro
+1888	Escribir el guion	Escrever o roteiro
+1889	Kroo está leyendo cómo escribes…	O Kroo está lendo como você escreve…
+1890	Basado en: {titles}	Baseado em: {titles}
+1891	Otra versión	Outra versão
+1892	Usar este guion	Usar este roteiro
+1893	Días y horas según tus números: el {day} y la franja de {slot} es cuando mejor te funcionan los vídeos.	Dias e horários pelos seus números: {day} e o horário «{slot}» são quando seus vídeos vão melhor.
+1894	Días según tus números: el {day} es cuando mejor te funcionan los vídeos.	Dias pelos seus números: {day} é quando seus vídeos vão melhor.
+1895	Horas según tus números: la franja de {slot} es cuando mejor te funcionan los vídeos.	Horários pelos seus números: o horário «{slot}» é quando seus vídeos vão melhor.
+1896	¿Los quieres también en Google Calendar? Toca cada uno o descárgalos todos para cualquier calendario.	Quer também no Google Agenda? Toque em cada um ou baixe todos para qualquer app de agenda.
+1897	Descargar todos (.ics)	Baixar todos (.ics)
+1898	Publicar: {title}	Publicar: {title}
+1899	Tus próximos 60 días de publicaciones, grabaciones y eventos, en un archivo que Google Calendar (o cualquier calendario) puede importar	Seus próximos 60 dias de publicações, gravações e eventos, num arquivo que o Google Agenda (ou qualquer agenda) pode importar
+1900	Exportar (.ics)	Exportar (.ics)
+1901	Grabar: {title}	Gravar: {title}
+1902	Editar: {title}	Editar: {title}
+1903	No hay nada planificado en los próximos 60 días	Nada planejado nos próximos 60 dias
+1904	{n} elementos guardados en .ics: importa el archivo en Google Calendar	{n} itens salvos em .ics: importe o arquivo no Google Agenda

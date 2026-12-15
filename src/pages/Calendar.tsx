@@ -10,7 +10,7 @@ import {
   isToday,
   startOfMonth,
 } from 'date-fns';
-import { CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Clapperboard, Filter, Plus, Scissors, Send, Video } from 'lucide-react';
+import { CalendarDays, CalendarPlus, CheckSquare, ChevronLeft, ChevronRight, Clapperboard, Filter, Plus, Scissors, Send, Video } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GlassSurface } from '@/components/Glass';
@@ -22,7 +22,8 @@ import { EVENT_TYPES, STAGES } from '@/lib/constants';
 import { useStore } from '@/lib/store';
 import type { DateStr } from '@/lib/types';
 import { openModal, toast } from '@/lib/ui';
-import { cn, parseDate, toDateStr, todayStr, weekStart } from '@/lib/utils';
+import { cn, downloadBlob, parseDate, toDateStr, todayStr, weekStart } from '@/lib/utils';
+import { icsFile, type CalEvent } from '@/lib/whatWorks';
 
 import { $t } from '@/lib/i18n';
 type View = 'month' | 'week' | 'day' | 'agenda';
@@ -164,6 +165,9 @@ export default function CalendarPage() {
           <>
             <Button icon={<Filter />} onClick={() => setShowFilters((v) => !v)} aria-pressed={showFilters} variant={showFilters || kinds.length < 5 || plats.length ? 'primary' : 'default'}>
               {$t("Filters")}{kinds.length < 5 || plats.length ? ' ·' : ''}
+            </Button>
+            <Button icon={<CalendarPlus />} onClick={exportIcs} aria-label={$t('Export (.ics)')} tip={$t('Your next 60 days of publications, recordings and events, as a file Google Calendar (or any calendar) can import')}>
+              <span className="hide-mobile">{$t('Export (.ics)')}</span>
             </Button>
             <NewMenu date={view === 'day' ? toDateStr(cursor) : selected} />
           </>
@@ -561,4 +565,24 @@ function AllDay({ date, items, onOpen }: { date: string; items: CalItem[]; onOpe
       ))}
     </div>
   );
+}
+
+/** Publications, recording/editing days and events of the next 60 days as an .ics (Google Calendar → Settings → Import). */
+function exportIcs() {
+  const { projects, events } = useStore.getState();
+  const from = todayStr();
+  const to = toDateStr(new Date(Date.now() + 60 * 86400000));
+  const inRange = (d?: string) => !!d && d >= from && d <= to;
+  const list: CalEvent[] = [];
+  for (const p of projects) {
+    if (p.demo || p.stage === 'published') continue;
+    if (inRange(p.publishDate)) list.push({ title: $t('Post: {title}', { title: p.title }), date: p.publishDate!, time: p.publishTime, minutes: 30, details: p.script.hook ? `${$t('Hook')}: «${p.script.hook}»` : '' });
+    if (inRange(p.recordDate)) list.push({ title: $t('Record: {title}', { title: p.title }), date: p.recordDate! });
+    if (inRange(p.editDate)) list.push({ title: $t('Edit: {title}', { title: p.title }), date: p.editDate! });
+  }
+  for (const e of events) if (!e.demo && inRange(e.date)) list.push({ title: e.title, date: e.date, time: e.startTime, minutes: 60, details: e.notes ?? '' });
+  if (!list.length) return toast($t('Nothing planned in the next 60 days'), { tone: 'info' });
+  list.sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')));
+  downloadBlob(new Blob([icsFile(list, `kroopy-${from}`)], { type: 'text/calendar;charset=utf-8' }), `kroopy-${from}.ics`);
+  toast($t('{n} items saved as .ics — import the file in Google Calendar', { n: list.length }));
 }

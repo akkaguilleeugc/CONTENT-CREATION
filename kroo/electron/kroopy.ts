@@ -1068,6 +1068,30 @@ const projectView = (p: Rec) => ({
 });
 
 
+const SCRIPT_PARTS = ['hook', 'intro', 'body', 'keyPoints', 'cta', 'closing'] as const;
+/**
+ * Los guiones del usuario que mejor le han ido (por visualizaciones de la publicación enlazada, luego publicados, luego
+ * recientes), para que el cerebro escriba con su estilo. Fuera los de demo y los que planificó KROO y no se han publicado.
+ */
+export function styleSamples(exclude = '', max = 3) {
+  load();
+  const views = new Map<string, number>();
+  for (const a of all('analytics')) if (a.projectId) views.set(String(a.projectId), (views.get(String(a.projectId)) ?? 0) + (Number(a.views) || 0));
+  return all('projects')
+    .filter((p) => !p.demo && p.id !== exclude && !(Array.isArray(p.tags) && p.tags.includes('kroo') && p.stage !== 'published'))
+    .map((p) => {
+      const sc = (p.script ?? {}) as Rec;
+      const text = SCRIPT_PARTS.map((k) => String(sc[k] ?? '').trim().slice(0, 1200))
+        .filter(Boolean)
+        .join('\n');
+      return { id: String(p.id), title: String(p.title ?? '').slice(0, 120), text: text.slice(0, 1400), views: views.get(String(p.id)) ?? 0, published: p.stage === 'published', updated: String(p.updatedAt ?? '') };
+    })
+    .filter((x) => x.text.length >= 120)
+    .sort((a, b) => b.views - a.views || Number(b.published) - Number(a.published) || b.updated.localeCompare(a.updated))
+    .slice(0, max)
+    .map(({ id: _id, updated: _u, ...x }) => x);
+}
+
 // ---------- gym: entrenos y cuerpo (el mismo formato que la página Gym de KROOPY) ----------
 
 const num = (v: unknown, min: number, max: number) => {

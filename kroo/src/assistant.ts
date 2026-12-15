@@ -106,6 +106,10 @@ export const toolLabel: Record<string, string> = {
   google_calendar: 'Mirando tu Google Calendar',
   google_calendar_add: 'Preparando el evento',
   social_metrics: 'Mirando tus métricas',
+  plan_publications: 'Buscando tus mejores huecos',
+  rest_timer: 'Poniendo el descanso',
+  log_body: 'Apuntándolo',
+  kroopy_style_samples: 'Leyendo cómo escribes',
 };
 
 export const toolDone: Record<string, string> = {
@@ -173,6 +177,10 @@ export const toolDone: Record<string, string> = {
   google_calendar: 'Google Calendar',
   google_calendar_add: 'Evento preparado',
   social_metrics: 'Métricas',
+  plan_publications: 'Publicaciones planificadas',
+  rest_timer: 'Descanso',
+  log_body: 'Apuntado',
+  kroopy_style_samples: 'Tu estilo',
 };
 
 // Cada ventana atiende las herramientas de sus propias peticiones.

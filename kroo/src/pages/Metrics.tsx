@@ -5,6 +5,7 @@ import { useMemo, useRef, useState, type DragEvent } from 'react';
 import type { Page } from '../App';
 import { ask } from '../assistant';
 import { PageHead } from '../components/Brand';
+import { WhatWorksCard } from '../components/WhatWorks';
 import { BarChart, DataTable } from '../components/Chart';
 import { kroopyOn, useKroopy } from '../kroopy';
 import { allPosts, DOW, DOW_SHORT, engagement, insights, interactions, platformList, platformName, saveMetrics, SLOTS, type Post } from '../metrics';
@@ -368,6 +369,8 @@ export default function Metrics({ go }: { go: (p: Page) => void }) {
               <span className="stat__sub">{hasPrev ? <Change now={r.now.followers} prev={r.prev!.followers} /> : 'con estas publicaciones'}</span>
             </div>
           </section>
+
+          <WhatWorksCard days={days} platform={platform} posts={posts.length} />
 
           <div className="wk-charts">
             <section className="card wk-chart">

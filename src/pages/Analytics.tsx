@@ -14,6 +14,8 @@ import { openModal } from '@/lib/ui';
 import { cn, compact, fmtDate, fmtNumber, toDateStr } from '@/lib/utils';
 
 import { $t } from '@/lib/i18n';
+import { openPlanner } from '@/features/planner';
+import { WhatWorksCard } from '@/features/whatWorks';
 type Range = '7' | '30' | '90' | '365' | 'all';
 type Metric = 'views' | 'engagement' | 'followersGained' | 'saves' | 'shares';
 type SortKey = 'publishedDate' | 'views' | 'engagement' | 'likes' | 'followersGained';
@@ -40,6 +42,8 @@ export default function Analytics() {
   const filtered = useMemo(() => records.filter((r) => matchesFilters(r) && (!since || r.publishedDate >= since)), [records, platform, category, fmt, since]); // eslint-disable-line react-hooks/exhaustive-deps
   const previous = useMemo(() => (since && prevSince ? records.filter((r) => matchesFilters(r) && r.publishedDate >= prevSince && r.publishedDate < since) : []), [records, platform, category, fmt, since, prevSince]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // «What works» compares formats and topics with each other, so only the date range and platform filters apply.
+  const forWhatWorks = useMemo(() => records.filter((r) => (!platform || r.platformId === platform) && (!since || r.publishedDate >= since)), [records, platform, since]);
   const t = sumRecords(filtered);
   const p = sumRecords(previous);
   const delta = (a: number, b: number) => (b > 0 ? ((a - b) / b) * 100 : null);
@@ -183,6 +187,8 @@ export default function Analytics() {
               </div>
             ))}
           </section>
+
+          <WhatWorksCard records={forWhatWorks} platforms={platforms.list} onPlan={() => openPlanner('week')} />
 
           {filtered.length === 0 ? (
             <div className="panel">

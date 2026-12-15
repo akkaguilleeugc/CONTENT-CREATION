@@ -30,6 +30,7 @@ import { ProgressBar, ProgressRing } from '@/components/charts';
 import { EmptyState, Menu } from '@/components/overlay';
 import { Button, Checkbox, ChipToggle, Field, Input, PriorityTag, Segmented, Select, TagInput, Tabs, Textarea } from '@/components/ui';
 import { AssetThumb, Dropzone, uploadFiles } from '@/features/assets';
+import { StyleScript } from '@/features/styleScript';
 import { Teleprompter } from '@/features/teleprompter';
 import { FORMATS, PRIORITIES, SHOT_TYPES, STAGES, stageIndex } from '@/lib/constants';
 import { newTask } from '@/lib/factories';
@@ -344,6 +345,7 @@ function ScriptTab({ p, patch, onPrompter }: PrompterProps) {
           {$t("Copy script")}
         </Button>
       </div>
+      <StyleScript p={p} onUse={(script) => patch({ script }, true)} />
       {sections.map((s, i) => (
         <section key={s.k} className="script__section">
           <div className="script__label">

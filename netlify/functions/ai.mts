@@ -11,6 +11,8 @@
    POST   /api/ai/transcribe?lang=       audio → { text }            (KROO by voice)
    POST   /api/ai/speak                  { text, lang } → audio/mpeg (ElevenLabs if configured,
                                          else OpenAI text-to-speech)
+   POST   /api/ai/script                 { projectId, project, notes, lang } → a script in the
+                                         creator's own style (from their previous scripts)
 
    The provider key lives only in Netlify's environment (OPENAI_API_KEY, Functions scope); the
    browser never sees it. Every request is tied to the signed-in account; the account's own
@@ -24,6 +26,7 @@ import { checkId, deleteConversation, getConversation, listConversations, record
 import { deleteMemory, listActivity, listMemories, type Memory } from '../server/ai/memory';
 import { apiKey, configured, costOf, modelFor, provider, roleFor } from '../server/ai/models';
 import { checkPlanRequest, makePlan, mockPlan, type PlanRequest } from '../server/ai/plan';
+import { checkScriptRequest, makeScript, mockScript, styleSamples } from '../server/ai/script';
 import { buildTools } from '../server/ai/tools';
 import { entitlement, limitsFor } from '../server/entitlements';
 import { workspaceSnapshot } from '../server/ai/workspace';
@@ -166,6 +169,25 @@ async function plan(req: Request, ctx: Context) {
   const outTok = usage.outputTokens ?? 0;
   ctx.waitUntil(recordUsage(session.uid, modelId, inTok, outTok, costOf(modelId, inTok, outTok)).catch((e) => console.error('[kroopy-ai] usage', e)));
   return json({ plan: out, source: 'ai' });
+}
+
+/* ── «Write it in my style»: one video's script, in the voice of the creator's own previous scripts ── */
+async function script(req: Request, ctx: Context) {
+  const session = await authenticate(req);
+  limitIp(ctx.ip, 30, 10 * 60_000);
+  const mock = testMode();
+  if (!configured() && !mock) throw new HttpError(503, 'ai_unavailable', 'KROOPY AI is not connected to an AI provider yet.');
+  await guard(session.uid);
+  const r = checkScriptRequest(await body<Record<string, unknown>>(req, 60_000));
+  const state = await readState(session.uid);
+  const samples = styleSamples(state?.state ?? null, r.projectId);
+  if (mock) return json({ ...mockScript(r, samples), samples: samples.map((x) => x.title) });
+  const modelId = await modelFor('chat');
+  const { script: out, style, usage } = await makeScript(provider()(modelId), r, samples, req.signal);
+  const inTok = usage.inputTokens ?? 0;
+  const outTok = usage.outputTokens ?? 0;
+  ctx.waitUntil(recordUsage(session.uid, modelId, inTok, outTok, costOf(modelId, inTok, outTok)).catch((e) => console.error('[kroopy-ai] usage', e)));
+  return json({ script: out, style, samples: samples.map((x) => x.title) });
 }
 
 /* ── voice note → idea: transcribe, then shape it into an idea the person reviews before saving ── */
@@ -391,6 +413,7 @@ export default async (req: Request, ctx: Context) => {
   try {
     if (path === '/chat' && m === 'POST') return await chat(req, ctx);
     if (path === '/plan' && m === 'POST') return await plan(req, ctx);
+    if (path === '/script' && m === 'POST') return await script(req, ctx);
     if (path === '/voice' && m === 'POST') return await voice(req, ctx, url);
     if (path === '/transcribe' && m === 'POST') return await transcribeVoice(req, ctx, url);
     if (path === '/speak' && m === 'POST') return await speak(req, ctx);
