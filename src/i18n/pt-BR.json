@@ -849,6 +849,8 @@
  "Edit: {title}": "Editar: {title}",
  "Nothing planned in the next 60 days": "Nada planejado nos próximos 60 dias",
  "{n} items saved as .ics — import the file in Google Calendar": "{n} itens salvos em .ics: importe o arquivo no Google Agenda",
+ "Organise my day": "Organize meu dia",
+ "Kroo plans your day from now: your tasks, calendar and gym.": "O Kroo planeja seu dia a partir de agora: tarefas, agenda e academia.",
  "Empty palette": "Paleta vazia",
  "Enable": "Ativar",
  "Ended {date}": "Terminou em {date}",

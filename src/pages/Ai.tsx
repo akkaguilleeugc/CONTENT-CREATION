@@ -10,7 +10,7 @@ import { Mascot, type MascotState } from '@/components/Mascot';
 import { Modal } from '@/components/overlay';
 import { Button, Switch } from '@/components/ui';
 import { ActionCard, isAction, ToolChip, toolName, type ToolPart } from '@/features/aiActions';
-import { aiErrorText, aiStatus, aiToken, deleteConversation, forgetAllMemories, forgetMemory, listConversations, loadConversation, loadMemories, type AiActivity, type AiMemory, type AiStatus, type ConvMeta } from '@/lib/ai';
+import { aiErrorText, aiStatus, aiToken, localNow, deleteConversation, forgetAllMemories, forgetMemory, listConversations, loadConversation, loadMemories, type AiActivity, type AiMemory, type AiStatus, type ConvMeta } from '@/lib/ai';
 import { newIdea, newTask } from '@/lib/factories';
 import { $t, LANG } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
@@ -23,6 +23,7 @@ const SUGGESTIONS = [
   $t('Analyse my performance this week'),
   $t('Give me 10 ideas for new videos'),
   $t('Improve this idea: '),
+  $t('Organise my day'),
   $t('Organise my next week'),
   $t('Write a TikTok script about '),
   $t('What content should I post more of?'),
@@ -41,7 +42,7 @@ function Chat({ id, initial, deep, onSaved }: { id: string; initial: UIMessage[]
       new DefaultChatTransport({
         api: '/api/ai/chat',
         headers: () => ({ authorization: `Bearer ${aiToken() ?? ''}` }),
-        body: () => ({ deep: deepRef.current, lang: LANG }),
+        body: () => ({ deep: deepRef.current, lang: LANG, ...localNow() }),
       }),
     [],
   );

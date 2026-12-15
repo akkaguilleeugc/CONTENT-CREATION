@@ -1903,5 +1903,7 @@
  "Record: {title}",
  "Edit: {title}",
  "Nothing planned in the next 60 days",
- "{n} items saved as .ics — import the file in Google Calendar"
+ "{n} items saved as .ics — import the file in Google Calendar",
+ "Organise my day",
+ "Kroo plans your day from now: your tasks, calendar and gym."
 ]

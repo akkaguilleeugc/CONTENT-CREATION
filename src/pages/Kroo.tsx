@@ -4,7 +4,7 @@
    the rest of KROOPY AI's history. */
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from 'ai';
-import { AudioLines, Check, Ear, MessageSquarePlus, Mic, Settings2, Square, Undo2 } from 'lucide-react';
+import { AudioLines, CalendarClock, Check, Ear, MessageSquarePlus, Mic, Settings2, Square, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Mascot, type MascotState } from '@/components/Mascot';
@@ -14,7 +14,7 @@ import { ActionCard, isAction, runActionUndoable, ToolChip, toolName, VOICE_AUTO
 import { matchWake } from '@/features/kroo/wake/engine';
 import { Enroller, loadModel, saveModel, WakeListener } from '@/features/kroo/wake/listener';
 import { clearLocal, closeLocal, learnLocal, localReady, trainLocal, verifyLocal, wavToF32, type Sensitivity } from '@/features/kroo/wake/local';
-import { aiErrorText, aiStatus, aiToken, type AiStatus } from '@/lib/ai';
+import { aiErrorText, aiStatus, aiToken, localNow, type AiStatus } from '@/lib/ai';
 import { $t, LANG } from '@/lib/i18n';
 import { chime, listenOnce, Speaker, takeSentences, transcribe, unlockAudio, voiceSupported } from '@/lib/kroo';
 import { useMediaQuery } from '@/lib/hooks';
@@ -68,7 +68,7 @@ function VoiceChat({
       new DefaultChatTransport({
         api: '/api/ai/chat',
         headers: () => ({ authorization: `Bearer ${aiToken() ?? ''}` }),
-        body: () => ({ lang: LANG, mode: 'kroo' }),
+        body: () => ({ lang: LANG, mode: 'kroo', ...localNow() }),
       }),
     [],
   );
@@ -430,7 +430,7 @@ function VoiceChat({
   const phone = useMediaQuery('(max-width: 767px)');
   const short = useMediaQuery('(max-width: 767px) and (max-height: 720px)');
   const chatting = shown.length > 0;
-  const orbSize = phone ? (chatting ? 64 : short ? 96 : 120) : chatting ? 120 : 150;
+  const orbSize = phone ? (chatting ? 64 : short ? 84 : 120) : chatting ? 120 : 150;
 
   return (
     <div className={cn('kroo', `kroo--${phase}`, chatting && 'kroo--chat')}>
@@ -453,6 +453,11 @@ function VoiceChat({
         <p className="kroo__status" role="status" aria-live="polite">
           {label}
         </p>
+        {!shown.length && (
+          <button type="button" className="kroo__plan" onClick={() => ask($t('Organise my day'))} disabled={phase !== 'idle'} title={$t('Kroo plans your day from now: your tasks, calendar and gym.')}>
+            <CalendarClock aria-hidden /> {$t('Organise my day')}
+          </button>
+        )}
       </div>
 
       <div className="kroo__log" ref={listRef}>

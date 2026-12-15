@@ -167,6 +167,43 @@
   flex-basis: 100%;
   margin: 0 0 2px;
 }
+.kroo__plan {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin: 2px auto 0;
+  padding: 9px 18px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.kroo__plan svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.kroo__plan:active:not(:disabled) {
+  transform: scale(0.96);
+}
+@media (hover: hover) {
+  .kroo__plan:hover:not(:disabled) {
+    box-shadow: 0 0 22px -6px var(--accent-glow);
+  }
+}
+.kroo__plan:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .kroo__hint {
   padding: 7px 12px;
   max-width: 100%;
@@ -470,8 +507,22 @@
 /* Short phones: a smaller Kroo so the conversation keeps its room. */
 @media (max-width: 767px) and (max-height: 720px) {
   .kroo__orb {
-    width: 128px;
-    height: 128px;
+    width: 104px;
+    height: 104px;
+  }
+  .kroo:not(.kroo--chat) .kroo__stage {
+    gap: 6px;
+  }
+  /* Before the first message there is no room for the examples here: «Organise my day» stays in sight. */
+  .kroo:not(.kroo--chat) .kroo__log {
+    display: none;
+  }
+  .kroo:not(.kroo--chat) .kroo__controls {
+    margin-top: auto;
+  }
+  .kroo__plan {
+    padding: 7px 15px;
+    font-size: 13.5px;
   }
   .kroo__hint:nth-of-type(n + 4) {
     display: none;

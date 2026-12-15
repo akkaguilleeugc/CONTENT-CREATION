@@ -25,6 +25,19 @@ export function aiToken(): string | null {
   }
 }
 
+/** The device's local date, time and time zone, so «organise my day» starts from now and «today» is your today. */
+export function localNow(): { now: string; tz: string } {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  let tz = '';
+  try {
+    tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+  } catch {
+    /* sin zona */
+  }
+  return { now: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`, tz };
+}
+
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = aiToken();
   const res = await fetch(`/api/ai${path}`, {
