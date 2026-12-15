@@ -10,13 +10,15 @@ import { Wordmark } from '../components/Brand';
 import { fmt, phaseLabel, useFocus } from '../focus';
 import { useRest } from '../rest';
 import { clock, recording, useRecording } from '../recording';
+import { useMusic, useMusicVisible } from '../music';
+import { MusicPeek, MusicPill, MusicPlayer, playerHeight } from '../island/MusicIsle';
 import { SPRINGS, SpringGroup, type SpringConfig } from '../island/spring';
 import { actions, getData, useData } from '../store';
 import { onLevel, pushLevel, stopSpeaking, wakeChime } from '../voice';
 import { loadModel, onModelChange, WakeListener } from '../wake/listener';
 import type { WakeModel } from '../wake/engine';
 
-export type IslandMode = 'compact' | 'peek' | 'activity' | 'listen' | 'think' | 'reply' | 'alert' | 'respond' | 'error' | 'opening';
+export type IslandMode = 'compact' | 'peek' | 'activity' | 'listen' | 'think' | 'reply' | 'alert' | 'respond' | 'error' | 'opening' | 'music' | 'lyric' | 'mpeek' | 'player';
 
 type Box = { w: number; h: number; r: number };
 const SIZES: Record<'island' | 'notch', Record<IslandMode, Box>> = {
@@ -31,6 +33,10 @@ const SIZES: Record<'island' | 'notch', Record<IslandMode, Box>> = {
     respond: { w: 452, h: 176, r: 30 },
     error: { w: 412, h: 84, r: 30 },
     opening: { w: 600, h: 300, r: 42 },
+    music: { w: 196, h: 36, r: 18 },
+    lyric: { w: 392, h: 38, r: 19 },
+    mpeek: { w: 392, h: 60, r: 30 },
+    player: { w: 476, h: 280, r: 38 },
   },
   notch: {
     compact: { w: 196, h: 32, r: 14 },
@@ -43,6 +49,10 @@ const SIZES: Record<'island' | 'notch', Record<IslandMode, Box>> = {
     respond: { w: 460, h: 180, r: 28 },
     error: { w: 420, h: 88, r: 28 },
     opening: { w: 600, h: 300, r: 38 },
+    music: { w: 232, h: 32, r: 14 },
+    lyric: { w: 408, h: 34, r: 16 },
+    mpeek: { w: 404, h: 60, r: 24 },
+    player: { w: 480, h: 284, r: 32 },
   },
 };
 
@@ -58,6 +68,8 @@ export default function Island() {
   const f = useFocus();
   const rs = useRest();
   const rec = useRecording();
+  const music = useMusic();
+  const musicOn = useMusicVisible(music);
   const s = data.settings;
   const style = s.islandStyle === 'notch' ? 'notch' : 'island';
 
@@ -77,6 +89,8 @@ export default function Island() {
   const [sugs, setSugs] = useState<string[] | null>(null);
   const [draft, setDraft] = useState('');
   const [respondMsg, setRespondMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // El reproductor desplegado (carátula grande, letra en karaoke, barra y controles).
+  const [player, setPlayer] = useState(false);
 
   const isle = useRef<HTMLDivElement>(null);
   const replyBody = useRef<HTMLDivElement>(null);
@@ -161,6 +175,7 @@ export default function Island() {
   }, [rec.on]);
 
   // ---------- qué mostrar ----------
+  const lyricPill = music.prefs.lyricsIsland && music.lyrics.status === 'synced' && music.np?.status === 'playing';
   const lastAnswer = [...data.chat].reverse().find((m) => m.role === 'assistant');
   const mode: IslandMode = opening
     ? 'opening'
@@ -180,11 +195,19 @@ export default function Island() {
                 ? 'error'
                 : hold
                   ? 'reply'
-                  : hover && !rec.on
-                    ? 'peek'
-                    : rec.on || f.running || rs.running
-                      ? 'activity'
-                      : 'compact';
+                  : player && musicOn && !rec.on
+                    ? 'player'
+                    : hover && !rec.on
+                      ? musicOn
+                        ? 'mpeek'
+                        : 'peek'
+                      : rec.on || f.running || rs.running
+                        ? 'activity'
+                        : musicOn
+                          ? lyricPill
+                            ? 'lyric'
+                            : 'music'
+                          : 'compact';
 
   // Al terminar de hablar, la respuesta se queda unos segundos (más si tienes el ratón encima).
   const prevStatus = useRef(a.status);
@@ -216,6 +239,21 @@ export default function Island() {
     }
   }, [hover, hold]);
 
+  // El reproductor se pliega solo al sacar el ratón un momento (o si deja de sonar).
+  useEffect(() => {
+    if (!player) return;
+    if (!musicOn || rec.on) return setPlayer(false);
+    if (hover) return;
+    const t = window.setTimeout(() => setPlayer(false), 1800);
+    return () => window.clearTimeout(t);
+  }, [player, hover, musicOn, rec.on]);
+  useEffect(() => {
+    if (!player) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPlayer(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [player]);
+
   // ---------- forma (muelles) ----------
   useLayoutEffect(() => {
     document.documentElement.classList.add('is-island');
@@ -234,6 +272,7 @@ export default function Island() {
     const target = { ...SIZES[style][mode] };
     if (mode === 'reply' && replyH) target.h = Math.max(96, Math.min(250, replyH));
     if (mode === 'respond' && replyH) target.h = Math.max(150, Math.min(300, replyH));
+    if (mode === 'player') target.h = playerHeight(music, style === 'notch');
     const now = springs.current?.current;
     let cfg: SpringConfig = SPRINGS.shape;
     if (now) {
@@ -242,7 +281,7 @@ export default function Island() {
       cfg = mode === 'opening' ? { stiffness: 260, damping: 22 } : grow ? SPRINGS.grow : shrink ? SPRINGS.shrink : SPRINGS.shape;
     }
     springs.current?.to(target, cfg);
-  }, [mode, style, replyH]);
+  }, [mode, style, replyH, mode === 'player' && music.lyrics.status]);
 
   // Alto de la respuesta según su texto.
   useEffect(() => {
@@ -479,7 +518,7 @@ export default function Island() {
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     // Botones y campos de la isla (responder, sugerencias…) no arrastran: tienen que recibir su clic.
-    if ((e.target as HTMLElement).closest('button, input, textarea, select, a') || respond) return;
+    if ((e.target as HTMLElement).closest('button, input, textarea, select, a, .isle-nt') || respond) return;
     dragging.current = { x: e.screenX, y: e.screenY, on: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -520,7 +559,11 @@ export default function Island() {
 
   return (
     <div className={`isle-stage isle-stage--${style}`}>
-      <div ref={isle} className={`isle-wrap isle-wrap--${mode} ${a.status === 'speaking' ? 'is-speaking' : ''} ${lifted ? 'is-lifted' : ''}`}>
+      <div
+        ref={isle}
+        className={`isle-wrap isle-wrap--${mode} ${a.status === 'speaking' ? 'is-speaking' : ''} ${lifted ? 'is-lifted' : ''} ${music.np?.status === 'playing' ? 'is-playing' : ''}`}
+        style={{ '--mc': music.color } as CSSProperties}
+      >
         <span className="isle__glow" aria-hidden />
         {style === 'notch' && <span className="isle__ears" aria-hidden />}
         <div
@@ -536,7 +579,7 @@ export default function Island() {
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           onClick={(e) => {
-            if (respond || (e.target as HTMLElement).closest('.isle-act')) return;
+            if (respond || (e.target as HTMLElement).closest('.isle-act, .isle-nt') || mode === 'player') return;
             if (suppressClick.current) {
               suppressClick.current = false;
               return;
@@ -545,7 +588,8 @@ export default function Island() {
             window.clearTimeout(clickTimer.current);
             clickTimer.current = window.setTimeout(() => toggleRef.current(), 230);
           }}
-          onDoubleClick={() => {
+          onDoubleClick={(e) => {
+            if ((e.target as HTMLElement).closest('.isle-act, .isle-nt')) return;
             if (!lifted && !respond) openFull();
           }}
           onContextMenu={(e) => {
@@ -554,7 +598,7 @@ export default function Island() {
           }}
         >
         <div className="isle__body">
-          <div className="isle__panel" key={mode} style={{ width: SIZES[style][mode].w, height: mode === 'reply' ? 'auto' : SIZES[style][mode].h }}>
+          <div className="isle__panel" key={mode} style={{ width: SIZES[style][mode].w, height: mode === 'reply' ? 'auto' : mode === 'player' ? playerHeight(music, style === 'notch') : SIZES[style][mode].h }}>
             {mode === 'compact' && (
               <div className="isle__row">
                 <Orb />
@@ -562,6 +606,12 @@ export default function Island() {
                 {wakeOn && <span className="isle-ear" title="Esperando «KROO»" />}
               </div>
             )}
+
+            {(mode === 'music' || mode === 'lyric') && music.np && <MusicPill m={music} lyric={mode === 'lyric'} />}
+
+            {mode === 'mpeek' && music.np && <MusicPeek m={music} onExpand={() => setPlayer(true)} />}
+
+            {mode === 'player' && music.np && <MusicPlayer m={music} onClose={() => setPlayer(false)} onOpenApp={() => window.kroo?.main.go('home:music')} />}
 
             {mode === 'peek' && (
               <div className="isle__row">

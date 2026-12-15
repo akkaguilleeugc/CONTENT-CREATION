@@ -56,6 +56,10 @@ interface KrooMainSettings {
   updateAuto: boolean;
   exportsDir: string;
   exportsNotify: boolean;
+  music: boolean;
+  musicSource: 'any' | 'spotify';
+  lyrics: boolean;
+  lyricsIsland: boolean;
   platform?: string;
 }
 
@@ -222,6 +226,33 @@ interface KrooExport {
   at: number;
   srt?: string;
 }
+/** Lo que suena en el PC (Spotify u otra app), según Windows. */
+interface KrooNowPlaying {
+  appId: string;
+  app: string;
+  title: string;
+  artist: string;
+  album: string;
+  status: 'playing' | 'paused' | 'stopped' | 'changing';
+  /** Posición (ms) en el instante `at`. */
+  pos: number;
+  dur: number;
+  at: number;
+  timeline: boolean;
+  canNext: boolean;
+  canPrev: boolean;
+  canSeek: boolean;
+  canToggle: boolean;
+  art: string;
+  key: string;
+}
+interface KrooLyricsResult {
+  ok: boolean;
+  synced?: string;
+  plain?: string;
+  instrumental?: boolean;
+  error?: string;
+}
 interface KrooTimedWord {
   text: string;
   start: number;
@@ -385,6 +416,14 @@ interface KrooBridge {
     learn(kind: 'pos' | 'neg'): Promise<boolean>;
     clear(): Promise<void>;
     onChange(cb: (s: KrooWakeLocalStatus) => void): () => void;
+  };
+  music: {
+    get(): Promise<{ np: KrooNowPlaying | null; status: { supported: boolean; running: boolean; error?: string } }>;
+    /** Devuelve si la app lo aceptó. `value`: a qué ms saltar (seek). */
+    control(action: 'toggle' | 'play' | 'pause' | 'next' | 'prev' | 'seek', value?: number): Promise<boolean>;
+    lyrics(q: { title: string; artist: string; album?: string; dur?: number }): Promise<KrooLyricsResult>;
+    onState(cb: (np: KrooNowPlaying | null) => void): () => void;
+    onStatus(cb: (s: { supported: boolean; running: boolean; error?: string }) => void): () => void;
   };
   studio: {
     list(): Promise<{ dir: string; watching: boolean; notify: boolean; files: KrooExport[] }>;

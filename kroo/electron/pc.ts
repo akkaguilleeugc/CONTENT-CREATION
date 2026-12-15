@@ -42,6 +42,9 @@ export function initPc(o: typeof opts) {
   loadActivity();
 }
 
+/** Para otras herramientas: null si el permiso está activo; si no, el error que hay que devolver. */
+export const check = (p: PermKey) => denied(p);
+
 function denied(p: PermKey): Result | null {
   if (opts.perms()[p]) return null;
   return { ok: false, error: `Ese permiso está desactivado («${PERM_LABEL[p]}»). Puedes activarlo en Ajustes → Permisos.`, permission: p };
@@ -162,11 +165,16 @@ public static class KrooAudio {
 const MEDIA = { play_pause: 0xb3, next: 0xb0, previous: 0xb1, stop: 0xb2 } as const;
 const MEDIA_ES: Record<keyof typeof MEDIA, string> = { play_pause: 'Reproducir/pausar', next: 'Siguiente canción', previous: 'Canción anterior', stop: 'Parar la música' };
 
+let mediaBridge: ((action: keyof typeof MEDIA) => Promise<boolean>) | null = null;
+/** El lector de música (media.ts) controla la app exacta que suena; si no puede, se usan las teclas multimedia. */
+export const setMediaBridge = (fn: typeof mediaBridge) => (mediaBridge = fn);
+
 export async function media(action: keyof typeof MEDIA, by: Who = 'kroo'): Promise<Result> {
   const no = denied('control');
   if (no) return no;
-  if (!win()) return notWin;
   if (!(action in MEDIA)) return { ok: false, error: 'Acción desconocida.' };
+  if (mediaBridge && (await mediaBridge(action).catch(() => false))) return log('Música', MEDIA_ES[action], { ok: true, done: MEDIA_ES[action] }, by);
+  if (!win()) return notWin;
   try {
     await ps(`${KEYS}; Press ${MEDIA[action]}`);
     return log('Música', MEDIA_ES[action], { ok: true, done: MEDIA_ES[action] }, by);

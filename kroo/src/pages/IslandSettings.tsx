@@ -1,5 +1,6 @@
 // Ajustes → Isla y «KROO»: forma de la isla y la palabra de activación (entrenar tu voz, sensibilidad, prueba).
-import { Cpu, Ear, Mic, RotateCcw, Square } from 'lucide-react';
+import { Cpu, Ear, Mic, Music2, RotateCcw, Square } from 'lucide-react';
+import { useMusic } from '../music';
 import { useEffect, useRef, useState } from 'react';
 import { actions, getData, useData } from '../store';
 import type { Sensitivity } from '../wake/engine';
@@ -21,6 +22,7 @@ function useMeter() {
 
 export function IslandSettings({ main, setSys }: { main: KrooMainSettings | null; setSys: (p: Partial<KrooMainSettings>) => void }) {
   const { settings } = useData();
+  const music = useMusic();
   const [model, setModel] = useState(() => loadModel());
   const [keyOk, setKeyOk] = useState<boolean | null>(null);
   const [mode, setMode] = useState<'idle' | 'enroll' | 'test'>('idle');
@@ -189,6 +191,48 @@ export function IslandSettings({ main, setSys }: { main: KrooMainSettings | null
         <button className="btn btn--ghost" disabled={!islandOn} onClick={() => window.kroo?.island.center()}>
           <RotateCcw size={14} /> Volver a centrarla
         </button>
+      </div>
+
+      <div className="wake-box music-box">
+        <div className="wake-box__head">
+          <Music2 size={16} />
+          <b>Música en la isla</b>
+          {main?.music !== false && music.np && <span className="pill pill--ok">{music.np.status === 'playing' ? `Suena en ${music.np.app}` : `En pausa · ${music.np.app}`}</span>}
+        </div>
+        <label className="toggle">
+          <input type="checkbox" checked={main?.music !== false} disabled={!main} onChange={(e) => setSys({ music: e.target.checked })} />
+          <span>Enseñar lo que suena, con sus controles</span>
+        </label>
+        <div className="field">
+          <span>De qué apps</span>
+          <div className="seg">
+            <button className={main?.musicSource !== 'spotify' ? 'is-active' : ''} disabled={!main || main.music === false} onClick={() => setSys({ musicSource: 'any' })}>
+              Cualquiera (Spotify primero)
+            </button>
+            <button className={main?.musicSource === 'spotify' ? 'is-active' : ''} disabled={!main || main.music === false} onClick={() => setSys({ musicSource: 'spotify' })}>
+              Solo Spotify
+            </button>
+          </div>
+        </div>
+        <label className="toggle">
+          <input type="checkbox" checked={main?.lyrics !== false} disabled={!main || main.music === false} onChange={(e) => setSys({ lyrics: e.target.checked })} />
+          <span>Letra sincronizada</span>
+        </label>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={main?.lyricsIsland !== false}
+            disabled={!main || main.music === false || main.lyrics === false}
+            onChange={(e) => setSys({ lyricsIsland: e.target.checked })}
+          />
+          <span>Ver en la isla la línea que suena</span>
+        </label>
+        <p className="muted small">
+          Lo que suena se lee de Windows (lo mismo que ves al subir el volumen con las teclas): no hace falta conectar tu cuenta de Spotify. Pasa el ratón por la isla
+          para pausar o cambiar de canción, y pulsa la carátula para desplegar la letra. Para la letra, KROO busca el título, el artista, el álbum y la duración en
+          lrclib.net (una base de datos abierta de letras); no se envía nada más.
+        </p>
+        {main?.music !== false && music.error && <p className="note note--error">{music.error}</p>}
       </div>
 
       <div className="wake-box">

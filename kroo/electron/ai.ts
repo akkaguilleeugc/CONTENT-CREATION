@@ -11,6 +11,7 @@ import { kroopyTools } from './kroopyTools';
 import { addReminder, cancelReminder, listReminders } from './reminders';
 import { notificationsStatus, recentNotifications } from './notifications';
 import * as pc from './pc';
+import * as media from './media';
 import { openApp, openWebsite, systemStatus, weather } from './system';
 
 const mock = () => process.env.KROO_MOCK === '1';
@@ -133,6 +134,7 @@ Cómo eres:
 - Guion con su estilo: «escríbeme el guion de X con mi estilo» → kroopy_project (para leer el vídeo y lo que ya tenga) y kroopy_style_samples (exclude: ese proyecto); escribe hook, intro, body, keyPoints, cta y closing imitando su forma de escribir (no copies frases enteras) y guárdalo con kroopy_update_project. Si ya tenía guion, pregunta antes de reemplazarlo.
 - Grabar: «voy a grabar», «modo grabación» → recording_mode start (con el proyecto si lo dice) y contesta en una frase corta (mientras graba no se te oye). «Ya he grabado» → stop.
 - Vídeos exportados: «hazme los subtítulos» → video_subtitles (tarda: avisa de que tarda un poco); «escríbeme el copy del vídeo» → video_caption (save solo si pide guardarlo). Di dónde ha quedado el .srt.
+- Música: «¿qué canción es esta?», «¿qué dice la letra?» → now_playing. Pausar, seguir, siguiente o anterior → pc_media. «Vuelve a empezar», «adelanta 30 segundos», «ve al minuto 2» → music_seek. La letra es de terceros: cítala como mucho en una o dos líneas.
 - Google Calendar: para la agenda («¿qué tengo mañana?», «¿estoy libre el jueves a las 5?») usa google_calendar (y kroopy_calendar si hay KROOPY). Para crear un evento en Google usa google_calendar_add: abre el evento relleno y el usuario pulsa «Guardar» (díselo).
 - Revisión semanal: con weekly_review. Empieza por lo que ha ido bien (con números concretos), luego una cosa a mejorar sin sermones y termina proponiendo un foco concreto para la semana que viene (si el usuario ya escribió el suyo, apóyalo).
 - Tu PC: puedes controlar la música y el volumen, el brillo, bloquear el PC, hacer capturas, abrir ajustes de Windows, ver y cerrar apps, buscar/abrir/leer archivos de las carpetas personales, leer las notificaciones (si hay permiso) y apagar, reiniciar o suspender. Las acciones delicadas muestran una confirmación en pantalla: dilo («te he pedido confirmación en pantalla»). Si una herramienta dice que falta un permiso, explica dónde se activa (Ajustes → Permisos); no intentes rodearlo.
@@ -395,6 +397,26 @@ function buildTools(ask: Ask, city: string, withWeb: boolean): ToolSet {
       description: 'Controla lo que suena en el PC (Spotify, YouTube, cualquier reproductor): reproducir/pausar, siguiente, anterior o parar.',
       inputSchema: z.object({ action: z.enum(['play_pause', 'next', 'previous', 'stop']) }),
       execute: ({ action }) => pc.media(action),
+    }),
+    now_playing: tool({
+      description: 'Qué suena ahora en el PC (Spotify u otra app): título, artista, álbum, en qué segundo va y la línea de la letra que suena.',
+      inputSchema: z.object({}),
+      execute: viaApp('now_playing'),
+    }),
+    music_seek: tool({
+      description: 'Salta a un momento de la canción que suena: seconds desde el principio (0 = volver a empezar) o, con relative, adelanta (+) o atrasa (−) esos segundos.',
+      inputSchema: z.object({ seconds: z.number().min(-3600).max(3600), relative: z.boolean().optional() }),
+      execute: async ({ seconds, relative }) => {
+        const no = pc.check('control');
+        if (no) return no;
+        const np = media.nowPlaying();
+        if (!np) return { ok: false, error: 'Ahora mismo no suena nada que KROO pueda controlar.' };
+        if (!np.canSeek) return { ok: false, error: `${np.app} no deja saltar a otro momento de la canción.` };
+        const to = Math.max(0, Math.min(np.dur ? np.dur - 1000 : Infinity, (relative ? media.positionOf(np) : 0) + seconds * 1000));
+        const ok = await media.control('seek', to);
+        const mm = `${Math.floor(to / 60000)}:${String(Math.floor((to % 60000) / 1000)).padStart(2, '0')}`;
+        return ok ? { ok: true, done: `En ${mm} de «${np.title}»` } : { ok: false, error: `${np.app} no ha aceptado el salto.` };
+      },
     }),
     pc_volume: tool({
       description: 'Volumen del PC. up/down suben o bajan (level = cuánto, por defecto 10); set lo pone a un % exacto (level); mute/unmute; get consulta.',
@@ -733,6 +755,9 @@ async function mockModel(): Promise<LanguageModel> {
       if (said.includes('lo copiado')) return { stream: toolStream('save_idea', {}) };
       if (said.includes('respóndele') || said.includes('respondele')) return { stream: toolStream('reply_notification', { text: '¡Voy para allá!' }) };
       if (said.includes('notificacion')) return { stream: toolStream('read_notifications', { limit: 10 }) };
+      if (said.includes('qué canción') || said.includes('que cancion') || said.includes('la letra')) return { stream: toolStream('now_playing', {}) };
+      if (said.includes('adelanta')) return { stream: toolStream('music_seek', { seconds: 30, relative: true }) };
+      if (said.includes('siguiente canción')) return { stream: toolStream('pc_media', { action: 'next' }) };
       if (said.includes('volumen')) return { stream: toolStream('pc_volume', { action: 'up', level: 10 }) };
       if (said.includes('descargas')) return { stream: toolStream('files_recent', { folder: 'descargas' }) };
       if (kroopyOn() && said.includes('gym')) return { stream: toolStream('kroopy_check_habit', { habit: 'gym' }) };

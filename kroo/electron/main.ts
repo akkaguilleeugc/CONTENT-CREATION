@@ -14,6 +14,8 @@ import { elevenModels, elevenSpeak, elevenTest, elevenVoices } from './eleven';
 import { getKey, keyStatus, secretStatus, setKey, setSecret } from './key';
 import * as kroopy from './kroopy';
 import * as notifs from './notifications';
+import * as media from './media';
+import { findLyrics, type TrackQuery } from './lyrics';
 import * as pc from './pc';
 import { cancelReminder, initReminders, listReminders } from './reminders';
 import { openApp, openWebsite, systemStatus } from './system';
@@ -68,8 +70,16 @@ interface MainSettings {
   exportsDir: string;
   /** Avisar en la isla cuando aparece un vídeo exportado nuevo. */
   exportsNotify: boolean;
+  /** Enseñar en la isla lo que suena (Spotify u otra app) con sus controles. */
+  music: boolean;
+  /** De qué apps: cualquiera (Spotify primero) o solo Spotify. */
+  musicSource: 'any' | 'spotify';
+  /** Buscar la letra sincronizada en lrclib.net (solo se envían título, artista, álbum y duración). */
+  lyrics: boolean;
+  /** Enseñar la línea de la letra que suena en la píldora de la isla. */
+  lyricsIsland: boolean;
 }
-const defaults: MainSettings = { hotkey: 'Alt+K', autostart: false, keepInTray: true, island: true, briefing: 'voz', briefingTime: '08:30', nudges: 'voz', lastBriefing: '', islandPos: null, perms: { ...pc.DEFAULT_PERMS }, notifsIsland: true, notifsMuted: [], ideaHotkey: 'Alt+I', ideaAI: true, review: 'texto', reviewTime: '19:00', lastReview: '', gcalRemind: 10, updateRepo: 'akkaguilleeugc/CONTENT-CREATION', updateAuto: true, updateNotified: '', exportsDir: '', exportsNotify: true };
+const defaults: MainSettings = { hotkey: 'Alt+K', autostart: false, keepInTray: true, island: true, briefing: 'voz', briefingTime: '08:30', nudges: 'voz', lastBriefing: '', islandPos: null, perms: { ...pc.DEFAULT_PERMS }, notifsIsland: true, notifsMuted: [], ideaHotkey: 'Alt+I', ideaAI: true, review: 'texto', reviewTime: '19:00', lastReview: '', gcalRemind: 10, updateRepo: 'akkaguilleeugc/CONTENT-CREATION', updateAuto: true, updateNotified: '', exportsDir: '', exportsNotify: true, music: true, musicSource: 'any', lyrics: true, lyricsIsland: true };
 const settingsFile = () => join(app.getPath('userData'), 'main-settings.json');
 let settings: MainSettings = { ...defaults };
 
@@ -765,6 +775,11 @@ function registerIpc() {
   ipcMain.handle('kroo:idea:capture', (_e, screenToo: boolean) => saveIdea(!!screenToo));
   ipcMain.handle('kroo:notifs:list', () => ({ status: notifs.notificationsStatus(), list: notifs.listNotifications(), muted: settings.notifsMuted }));
   ipcMain.handle('kroo:notifs:clear', () => notifs.clearNotifications());
+  // Música: lo que suena, sus controles y la letra.
+  ipcMain.handle('kroo:music:get', () => ({ np: media.nowPlaying(), status: media.mediaStatus() }));
+  ipcMain.handle('kroo:music:control', (_e, action: media.MediaAction, value?: number) => media.control(action, Number(value) || 0));
+  ipcMain.handle('kroo:music:lyrics', (_e, q: TrackQuery) => (settings.lyrics ? findLyrics(q ?? { title: '', artist: '' }) : { ok: false, error: 'off' }));
+
   ipcMain.handle('kroo:notifs:open', (_e, appId: string, name: string) => pc.openFromNotification(String(appId), String(name), 'tú'));
   ipcMain.handle('kroo:notifs:mute', (_e, appName: string, mute: boolean) => {
     const n = String(appName).slice(0, 60);
@@ -837,6 +852,7 @@ function registerIpc() {
     if (patch.autostart !== undefined) applyAutostart();
     saveSettings();
     if (patch.island !== undefined) setIsland(Boolean(patch.island));
+    if (patch.music !== undefined || patch.musicSource !== undefined) media.setMediaEnabled(settings.music, settings.musicSource === 'spotify' ? 'spotify' : 'any');
     broadcast('kroo:main-settings', settings);
     return { settings, hotkey, ideaHotkey };
   });
@@ -1091,6 +1107,16 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
     notifs.setNotificationsEnabled(settings.perms.notifications);
+    media.initMedia({
+      onChange: (np) => broadcast('kroo:music:state', np),
+      onStatus: () => broadcast('kroo:music:status', media.mediaStatus()),
+    });
+    media.setMediaEnabled(settings.music, settings.musicSource === 'spotify' ? 'spotify' : 'any');
+    // KROO controla la música con la API de Windows (a la app que se ve en la isla); si no, con las teclas multimedia.
+    pc.setMediaBridge(async (action) => {
+      if (!media.mediaStatus().running || !media.nowPlaying()) return false;
+      return media.control(({ play_pause: 'toggle', next: 'next', previous: 'prev', stop: 'pause' } as const)[action]);
+    });
     capture.initCapture({
       addNote: (title, body) => (win && !win.isDestroyed() ? win : island)?.webContents.send('kroo:note:add', { title, body }),
       useAI: () => settings.ideaAI,
@@ -1122,6 +1148,7 @@ if (!app.requestSingleInstanceLock()) {
     quitting = true;
     kroopy.flush();
     notifs.stopNotifications();
+    media.stopMedia();
   });
   app.on('will-quit', () => globalShortcut.unregisterAll());
   app.on('window-all-closed', () => {

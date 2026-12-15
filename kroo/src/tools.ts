@@ -9,6 +9,7 @@ import { rest } from './rest';
 import { addWater, bodyToday, entriesFromArgs, fmtL, gymInCloud, gymSettings, logWorkout, setBody, stats as workoutStats } from './workouts';
 import { planPublications } from './content';
 import { recording } from './recording';
+import { nowPlayingForAI } from './music';
 import { findExport, makeCaption, makeSubtitles, matchProject } from './studio';
 
 const norm = (s: string) =>
@@ -134,6 +135,8 @@ export async function runTool(name: string, a: Args): Promise<unknown> {
         return { ok: false, video: f.name, error: (e as Error).message };
       }
     }
+    case 'now_playing':
+      return nowPlayingForAI();
     case 'video_caption': {
       const f = await findExport(a.file ? String(a.file) : undefined);
       const q = a.project ? norm(String(a.project)) : '';

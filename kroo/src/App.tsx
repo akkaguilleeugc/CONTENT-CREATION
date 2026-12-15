@@ -27,6 +27,7 @@ import Tasks from './pages/Tasks';
 import Workouts from './pages/Workouts';
 import Metrics from './pages/Metrics';
 import { buildReview, reviewText } from './review';
+import { startMusic } from './music';
 import { actions, useData } from './store';
 import { uploadLocalGym } from './workouts';
 
@@ -142,6 +143,8 @@ function MainApp() {
       window.setTimeout(() => setSettingsFocus(section), 60);
     }
   };
+  // Lo que suena en el PC (para Inicio y para que KROO pueda decir qué canción es).
+  useEffect(startMusic, []);
   // Desde el menú de la isla: «Ajustes de la isla…».
   useEffect(() => window.kroo?.onOpenSettings((section) => go('settings', section)), []);
   // Desde la isla o una notificación: abrir una sección («Ver» en la revisión del domingo…).

@@ -11,6 +11,7 @@ import { GymCard } from './KHabits';
 import { KTaskRow, sortTasks } from './KTasks';
 import { Icon } from '../components/Icon';
 import { Mascot, type MascotState } from '../components/Mascot';
+import { NowPlayingCard } from '../components/NowPlaying';
 import { TaskRow } from './Tasks';
 import { fmt, focus as timer, phaseLabel, useFocus } from '../focus';
 import { react, useMood } from '../mood';
@@ -123,6 +124,8 @@ function KroopyHome({ go, snap }: { go: (p: Page) => void; snap: KroopySnapshot 
           <span className="stat__sub">{f.running ? `${phaseLabel[f.phase]} · ${fmt(f.remaining)}` : 'hoy'}</span>
         </button>
       </section>
+
+      <NowPlayingCard />
 
       {gym ? (
         <GymCard h={gym} today={today} go={() => go('habits')} log={() => go('workouts')} />
@@ -327,6 +330,8 @@ function LocalHome({ go }: { go: (p: Page) => void }) {
           <span className="stat__sub">{f.running ? `${phaseLabel[f.phase]} · ${fmt(f.remaining)}` : 'hoy'}</span>
         </button>
       </section>
+
+      <NowPlayingCard />
 
       <section className="card kp-connect">
         <Link2 size={20} />

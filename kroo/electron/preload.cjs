@@ -94,6 +94,13 @@ contextBridge.exposeInMainWorld('kroo', {
     clear: () => ipcRenderer.invoke('kroo:wakeLocal:clear'),
     onChange: (cb) => on('kroo:wakeLocal:changed', cb),
   },
+  music: {
+    get: () => ipcRenderer.invoke('kroo:music:get'),
+    control: (action, value) => ipcRenderer.invoke('kroo:music:control', String(action), Number(value) || 0),
+    lyrics: (q) => ipcRenderer.invoke('kroo:music:lyrics', { title: String(q?.title ?? ''), artist: String(q?.artist ?? ''), album: String(q?.album ?? ''), dur: Number(q?.dur) || 0 }),
+    onState: (cb) => on('kroo:music:state', cb),
+    onStatus: (cb) => on('kroo:music:status', cb),
+  },
   studio: {
     list: () => ipcRenderer.invoke('kroo:studio:list'),
     pick: () => ipcRenderer.invoke('kroo:studio:pick'),

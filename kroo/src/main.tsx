@@ -11,6 +11,7 @@ import './styles/kroopy.css';
 import './styles/pc.css';
 import './styles/v14.css';
 import './styles/v15.css';
+import './styles/music.css';
 import './styles/motion.css';
 
 createRoot(document.getElementById('root')!).render(
