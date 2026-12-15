@@ -1,5 +1,6 @@
-import { CheckSquare, Clapperboard, HeartPulse, LayoutGrid, Minimize2, NotebookPen, Settings as SettingsIcon, Sparkles, Timer } from 'lucide-react';
+import { CheckSquare, Clapperboard, HeartPulse, LayoutGrid, Minimize2, Monitor, NotebookPen, Settings as SettingsIcon, Sparkles, Timer } from 'lucide-react';
 import { useEffect, useState, type ComponentType } from 'react';
+import { flushSync } from 'react-dom';
 import { useAssistant } from './assistant';
 import { BrandMark, Wordmark } from './components/Brand';
 import { CustomCursor, PointerGlow } from './components/PointerFX';
@@ -15,13 +16,14 @@ import Focus from './pages/Focus';
 import Habits from './pages/Habits';
 import Home from './pages/Home';
 import Notes from './pages/Notes';
+import Pc from './pages/Pc';
 import Onboarding from './pages/Onboarding';
 import Island from './pages/Island';
 import Settings from './pages/Settings';
 import Tasks from './pages/Tasks';
 import { useData } from './store';
 
-export type Page = 'kroo' | 'home' | 'tasks' | 'habits' | 'content' | 'focus' | 'notes' | 'settings';
+export type Page = 'kroo' | 'home' | 'pc' | 'tasks' | 'habits' | 'content' | 'focus' | 'notes' | 'settings';
 
 type Item = { id: Page; label: string; icon: ComponentType<{ size?: number }>; key: string };
 const groups: { label: string; items: Item[] }[] = [
@@ -30,20 +32,21 @@ const groups: { label: string; items: Item[] }[] = [
     items: [
       { id: 'kroo', label: 'KROO', icon: Sparkles, key: '1' },
       { id: 'home', label: 'Hoy', icon: LayoutGrid, key: '2' },
+      { id: 'pc', label: 'Tu PC', icon: Monitor, key: '3' },
     ],
   },
   {
     label: 'Tu día',
     items: [
-      { id: 'tasks', label: 'Tareas', icon: CheckSquare, key: '3' },
-      { id: 'habits', label: 'Hábitos y gym', icon: HeartPulse, key: '4' },
-      { id: 'content', label: 'Contenido', icon: Clapperboard, key: '5' },
-      { id: 'focus', label: 'Enfoque', icon: Timer, key: '6' },
-      { id: 'notes', label: 'Notas', icon: NotebookPen, key: '7' },
+      { id: 'tasks', label: 'Tareas', icon: CheckSquare, key: '4' },
+      { id: 'habits', label: 'Hábitos y gym', icon: HeartPulse, key: '5' },
+      { id: 'content', label: 'Contenido', icon: Clapperboard, key: '6' },
+      { id: 'focus', label: 'Enfoque', icon: Timer, key: '7' },
+      { id: 'notes', label: 'Notas', icon: NotebookPen, key: '8' },
     ],
   },
 ];
-const all = [...groups.flatMap((g) => g.items), { id: 'settings' as Page, label: 'Ajustes', icon: SettingsIcon, key: '8' }];
+const all = [...groups.flatMap((g) => g.items), { id: 'settings' as Page, label: 'Ajustes', icon: SettingsIcon, key: '9' }];
 
 /** Contenido necesita tu cuenta de KROOPY (es donde viven tus ideas y vídeos). */
 function ContentLocked({ go }: { go: (p: Page) => void }) {
@@ -95,22 +98,29 @@ function MainApp() {
   const kp = useKroopy();
   const focus = useFocus();
   const a = useAssistant();
-  const [page, setPage] = useState<Page>('kroo');
+  const [page, setPageRaw] = useState<Page>('kroo');
+  // Cambiar de sección con una transición: la página sale y entra suave y la «píldora» del menú se desliza
+  // hasta la sección nueva (View Transitions de Chromium).
+  const setPage = (p: Page) => {
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (!doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setPageRaw(p);
+    doc.startViewTransition(() => flushSync(() => setPageRaw(p)));
+  };
   const [keyReady, setKeyReady] = useState<boolean | null>(null);
   const [hotkey, setHotkey] = useState('Alt+K');
   const unfold = useUnfold();
   const [settingsFocus, setSettingsFocus] = useState<string | undefined>();
 
+  // Ir a una página (y, en Ajustes, a una sección concreta).
+  const go = (p: Page, section?: string) => {
+    setPage(p);
+    if (p === 'settings' && section) {
+      setSettingsFocus(undefined);
+      window.setTimeout(() => setSettingsFocus(section), 60);
+    }
+  };
   // Desde el menú de la isla: «Ajustes de la isla…».
-  useEffect(
-    () =>
-      window.kroo?.onOpenSettings((section) => {
-        setPage('settings');
-        setSettingsFocus(undefined);
-        window.setTimeout(() => setSettingsFocus(section), 60);
-      }),
-    [],
-  );
+  useEffect(() => window.kroo?.onOpenSettings((section) => go('settings', section)), []);
 
   const refreshKey = () => window.kroo?.key.status().then((s) => setKeyReady(s.configured));
   useEffect(() => {
@@ -122,7 +132,7 @@ function MainApp() {
     document.documentElement.dataset.theme = data.settings.theme;
   }, [data.settings.theme]);
 
-  // Atajos: Ctrl+1…8 para cambiar de sección.
+  // Atajos: Ctrl+1…9 para cambiar de sección.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
@@ -150,7 +160,8 @@ function MainApp() {
     : data.tasks.filter((t) => !t.done).length;
   const gymDue = !!snap?.habits.some((h) => h.gym && h.stats.scheduledToday && !h.stats.todayDone);
   const NavItem = ({ n }: { n: Item }) => (
-    <button className={`nav__item ${page === n.id ? 'nav__item--active' : ''}`} onClick={() => setPage(n.id)} title={`${n.label} (Ctrl+${n.key})`}>
+    <button className={`nav__item ${page === n.id ? 'nav__item--active' : ''}`} onClick={() => page !== n.id && setPage(n.id)} title={`${n.label} (Ctrl+${n.key})`}>
+      {page === n.id && <span className="nav__pill" aria-hidden />}
       <n.icon size={18} />
       <span>{n.label}</span>
       {n.id === 'tasks' && pending > 0 && <span className="nav__count" title={snap ? 'Para hoy' : 'Pendientes'}>{pending}</span>}
@@ -212,6 +223,7 @@ function MainApp() {
       <main className="main">
         {page === 'kroo' && <Assistant go={setPage} keyReady={keyReady} hotkey={hotkey} />}
         {page === 'home' && <Home go={setPage} />}
+        {page === 'pc' && <Pc go={go} />}
         {page === 'tasks' && (snap ? <KTasks /> : <Tasks />)}
         {page === 'habits' && (snap ? <KHabits /> : <Habits />)}
         {page === 'content' && (snap ? <Content go={setPage} /> : <ContentLocked go={setPage} />)}

@@ -140,8 +140,15 @@ export function IslandSettings({ main, setSys }: { main: KrooMainSettings | null
         </div>
       </div>
       <p className="muted small">
-        <b>Clic</b>: hablar · <b>Doble clic</b>: abrir KROO completo · <b>Clic derecho</b>: menú. Con el atajo ({main?.hotkey ?? 'Alt+K'}) también te escucha.
+        <b>Clic</b>: hablar · <b>Doble clic</b>: abrir KROO completo · <b>Clic derecho</b>: menú · <b>Arrastrar</b>: moverla a otro sitio
+        (el notch se mueve a lo largo del borde de arriba; la isla flotante, a donde quieras). Con el atajo ({main?.hotkey ?? 'Alt+K'}) también te
+        escucha.
       </p>
+      <div className="row-actions">
+        <button className="btn btn--ghost" disabled={!islandOn} onClick={() => window.kroo?.island.center()}>
+          <RotateCcw size={14} /> Volver a centrarla
+        </button>
+      </div>
 
       <div className="wake-box">
         <div className="wake-box__head">

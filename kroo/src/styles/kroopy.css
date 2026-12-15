@@ -468,6 +468,9 @@ html.has-cursor
 }
 
 /* ---------- contenido ---------- */
+.stats--4 {
+  grid-template-columns: repeat(4, 1fr);
+}
 .stats--5 {
   grid-template-columns: repeat(5, 1fr);
 }
@@ -597,8 +600,11 @@ html.has-cursor
   color: #4d6500;
 }
 
-.page--content.has-drawer {
-  padding-right: calc(var(--gutter) + 440px);
+/* El panel del proyecto flota encima; solo deja hueco si la ventana es ancha. */
+@media (min-width: 1560px) {
+  .page--content.has-drawer {
+    padding-right: calc(var(--gutter) + 440px);
+  }
 }
 .kp-drawer {
   position: fixed;
@@ -734,7 +740,45 @@ html.has-cursor
   .stats--5 {
     grid-template-columns: repeat(3, 1fr);
   }
-  .page--content.has-drawer {
-    padding-right: var(--gutter);
+}
+@media (max-width: 980px) {
+  .stats--4 {
+    grid-template-columns: repeat(2, 1fr);
   }
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Bienvenida: entrar con KROOPY o empezar sin cuenta */
+.onboarding__choices {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: min(320px, 100%);
+  animation: rise-in 420ms var(--ease-out) 80ms both;
+}
+.onboarding__choices .btn {
+  justify-content: center;
+}
+.onboarding__form .note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+}
+.onboarding__form .note svg {
+  flex: none;
+  margin-top: 2px;
+}
+.onboarding__form .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
 }

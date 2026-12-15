@@ -50,6 +50,7 @@ contextBridge.exposeInMainWorld('kroo', {
 
   mainSettings: () => ipcRenderer.invoke('kroo:main-settings'),
   setMainSettings: (patch) => ipcRenderer.invoke('kroo:main-settings:set', patch),
+  onMainSettings: (cb) => on('kroo:main-settings', cb),
 
   summon: () => ipcRenderer.send('kroo:summon'),
   reportStatus: (status) => ipcRenderer.send('kroo:status', String(status)),
@@ -67,6 +68,20 @@ contextBridge.exposeInMainWorld('kroo', {
     onChange: (cb) => on('kroo:kroopy:changed', cb),
   },
   onBriefing: (cb) => on('kroo:briefing', cb),
+  pc: {
+    action: (name, arg) => ipcRenderer.invoke('kroo:pc:action', String(name), arg),
+    activity: () => ipcRenderer.invoke('kroo:activity:list'),
+    clearActivity: () => ipcRenderer.invoke('kroo:activity:clear'),
+    onActivity: (cb) => on('kroo:activity:changed', cb),
+  },
+  notifs: {
+    list: () => ipcRenderer.invoke('kroo:notifs:list'),
+    clear: () => ipcRenderer.invoke('kroo:notifs:clear'),
+    open: (appId, name) => ipcRenderer.invoke('kroo:notifs:open', String(appId), String(name)),
+    mute: (app, mute) => ipcRenderer.invoke('kroo:notifs:mute', String(app), !!mute),
+    onChange: (cb) => on('kroo:notifs:changed', cb),
+    onNew: (cb) => on('kroo:notifs:new', cb),
+  },
   wake: {
     report: (state) => ipcRenderer.send('kroo:wake:state', String(state)),
     onSet: (cb) => on('kroo:wake:set', cb),
@@ -76,6 +91,9 @@ contextBridge.exposeInMainWorld('kroo', {
     hover: (over) => ipcRenderer.send('kroo:island:hover', !!over),
     open: () => ipcRenderer.send('kroo:island:open'),
     menu: () => ipcRenderer.send('kroo:island:menu'),
+    drag: (phase, dx, dy) => ipcRenderer.send('kroo:island:drag', { phase, dx, dy }),
+    layout: (notch) => ipcRenderer.send('kroo:island:layout', !!notch),
+    center: () => ipcRenderer.send('kroo:island:center'),
     onSummon: (cb) => on('kroo:island:summon', cb),
     onSay: (cb) => on('kroo:island:say', cb),
     onBusy: (cb) => on('kroo:island:busy', cb),

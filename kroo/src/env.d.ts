@@ -22,7 +22,44 @@ interface KrooMainSettings {
   briefing: 'voz' | 'texto' | 'off';
   briefingTime: string;
   nudges: 'voz' | 'texto' | 'off';
+  islandPos?: { display: number; cx: number; y: number } | null;
+  perms: KrooPerms;
+  notifsIsland: boolean;
+  notifsMuted: string[];
   platform?: string;
+}
+
+type KrooPermKey = 'notifications' | 'control' | 'files' | 'power';
+type KrooPerms = Record<KrooPermKey, boolean>;
+
+interface KrooPcResult {
+  ok: boolean;
+  error?: string;
+  [k: string]: unknown;
+}
+
+interface KrooActivity {
+  at: number;
+  action: string;
+  detail: string;
+  ok: boolean;
+  by: 'kroo' | 'tú';
+}
+
+interface KrooNotification {
+  id: string;
+  app: string;
+  appId: string;
+  title: string;
+  body: string;
+  via?: string;
+  at: number;
+}
+
+interface KrooNotifState {
+  status: { supported: boolean; running: boolean; error?: string };
+  list: KrooNotification[];
+  muted: string[];
 }
 
 interface KroopyStatus {
@@ -161,6 +198,7 @@ interface KrooBridge {
   cancelReminder(id: string): Promise<boolean>;
   onReminder(cb: (r: KrooReminder) => void): () => void;
   mainSettings(): Promise<KrooMainSettings>;
+  onMainSettings(cb: (s: KrooMainSettings) => void): () => void;
   setMainSettings(patch: Partial<KrooMainSettings>): Promise<{ settings: KrooMainSettings; hotkey: { ok: boolean; error?: string } }>;
   summon(): void;
   /** Estado del asistente de esta ventana (para que el oído de «KROO» descanse si hay otra ocupada). */
@@ -168,6 +206,20 @@ interface KrooBridge {
   onKeysChanged(cb: () => void): () => void;
   /** Desde el menú de la isla: abrir Ajustes en una sección. */
   onOpenSettings(cb: (section: string) => void): () => void;
+  pc: {
+    action(name: 'media' | 'volume' | 'brightness' | 'lock' | 'screenshot' | 'settings' | 'apps' | 'close' | 'power' | 'recent' | 'open' | 'search', arg?: unknown): Promise<KrooPcResult>;
+    activity(): Promise<KrooActivity[]>;
+    clearActivity(): Promise<void>;
+    onActivity(cb: () => void): () => void;
+  };
+  notifs: {
+    list(): Promise<KrooNotifState>;
+    clear(): Promise<void>;
+    open(appId: string, name: string): Promise<KrooPcResult>;
+    mute(app: string, mute: boolean): Promise<string[]>;
+    onChange(cb: () => void): () => void;
+    onNew(cb: (list: KrooNotification[]) => void): () => void;
+  };
   kroopy: {
     status(): Promise<KroopyStatus>;
     signIn(email: string, password: string): Promise<{ ok: boolean; error?: string; status: KroopyStatus }>;
@@ -193,6 +245,12 @@ interface KrooBridge {
     /** Abre la interfaz completa desde la isla. */
     open(): void;
     menu(): void;
+    /** Arrastrar la isla: desplazamiento (px) desde donde empezó. */
+    drag(phase: 'start' | 'move' | 'end', dx?: number, dy?: number): void;
+    /** Forma actual (notch pegado arriba o isla flotante). */
+    layout(notch: boolean): void;
+    /** Vuelve a ponerla arriba en el centro. */
+    center(): void;
     onSummon(cb: () => void): () => void;
     onSay(cb: (m: { text: string; kicker: string; speak: boolean }) => void): () => void;
     onBusy(cb: (busy: boolean) => void): () => void;

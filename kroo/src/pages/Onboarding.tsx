@@ -1,10 +1,12 @@
-import { ArrowRight, KeyRound, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ExternalLink, KeyRound, LogIn, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Wordmark } from '../components/Brand';
 import { Core } from '../components/Core';
+import { openKroopy, refreshKroopy } from '../kroopy';
 import { actions } from '../store';
 
-type Step = 0 | 1 | 2;
+// 0 bienvenida · 1 cuenta de KROOPY · 2 preséntate · 3 cerebro (OpenAI)
+type Step = 0 | 1 | 2 | 3;
 
 export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState<Step>(0);
@@ -14,6 +16,25 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [kpMsg, setKpMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const signIn = async () => {
+    if (!window.kroo || !email.trim() || !password) return;
+    setBusy(true);
+    setKpMsg(null);
+    const r = await window.kroo.kroopy.signIn(email.trim(), password);
+    setPassword('');
+    setBusy(false);
+    if (!r.ok) {
+      setKpMsg({ ok: false, text: r.error ?? 'No se pudo iniciar sesión.' });
+      return;
+    }
+    await refreshKroopy();
+    setKpMsg({ ok: true, text: `Conectado como ${email.trim()}. Ya tengo tus tareas, hábitos y proyectos.` });
+    window.setTimeout(() => setStep(2), 1100);
+  };
 
   const finish = async (withKey: boolean) => {
     setMsg('');
@@ -42,11 +63,11 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     <div className="onboarding">
       <div className="onboarding__card card">
         <div className="onboarding__core">
-          <Core size={220} status={step === 2 ? 'thinking' : 'idle'} />
+          <Core size={220} status={step === 3 || busy ? 'thinking' : 'idle'} />
         </div>
         <Wordmark height={30} />
         <div className="onboarding__steps" aria-hidden>
-          {[0, 1, 2].map((i) => (
+          {[0, 1, 2, 3].map((i) => (
             <span key={i} className={i <= step ? 'is-on' : ''} />
           ))}
         </div>
@@ -57,12 +78,17 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               A tu servicio<span className="stop" />
             </h1>
             <p className="onboarding__lead">
-              Soy KROO, tu asistente personal. Háblame o escríbeme: organizo tus tareas y hábitos, te recuerdo cosas, abro apps y webs, vigilo tu PC
-              y te ayudo a concentrarte.
+              Soy KROO, tu asistente personal. Háblame o escríbeme: llevo tus tareas, tu constancia en el gym y tu contenido de KROOPY, controlo tu PC y te
+              aviso de lo importante.
             </p>
-            <button className="btn btn--lime btn--lg" onClick={() => setStep(1)}>
-              Empezar <ArrowRight size={18} />
-            </button>
+            <div className="onboarding__choices">
+              <button className="btn btn--lime btn--lg" onClick={() => setStep(1)}>
+                <LogIn size={18} /> Entrar con KROOPY
+              </button>
+              <button className="btn btn--ghost btn--lg" onClick={() => setStep(2)}>
+                Empezar sin cuenta <ArrowRight size={18} />
+              </button>
+            </div>
           </>
         )}
 
@@ -71,7 +97,49 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             className="onboarding__form"
             onSubmit={(e) => {
               e.preventDefault();
-              setStep(2);
+              void signIn();
+            }}
+          >
+            <h2>
+              <LogIn size={18} /> Tu cuenta de KROOPY
+            </h2>
+            <p className="muted">
+              El mismo email y contraseña que en kroopy.es. Así veo y cambio tus tareas, hábitos, ideas y vídeos, y lo que hagas aquí aparece en KROOPY. La contraseña
+              no se guarda: solo una sesión cifrada en este PC.
+            </p>
+            <label className="field">
+              <span>Email</span>
+              <input type="email" autoFocus autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.com" maxLength={120} />
+            </label>
+            <label className="field">
+              <span>Contraseña</span>
+              <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={200} />
+            </label>
+            {kpMsg && (
+              <p className={`note ${kpMsg.ok ? '' : 'note--error'}`} role="status">
+                {kpMsg.ok && <CheckCircle2 size={15} />} {kpMsg.text}
+              </p>
+            )}
+            <button type="button" className="link" onClick={() => openKroopy('/')}>
+              ¿Aún no tienes cuenta? Créala en KROOPY <ExternalLink size={12} />
+            </button>
+            <div className="row-btns">
+              <button type="button" className="btn btn--ghost" onClick={() => setStep(2)} disabled={busy}>
+                Ahora no
+              </button>
+              <button className="btn btn--lime" type="submit" disabled={busy || !email.trim() || !password || !!kpMsg?.ok}>
+                <LogIn size={16} /> {busy ? 'Entrando…' : 'Iniciar sesión'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {step === 2 && (
+          <form
+            className="onboarding__form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setStep(3);
             }}
           >
             <h2>Preséntate</h2>
@@ -98,7 +166,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
           </form>
         )}
 
-        {step === 2 && (
+        {step === 3 && (
           <form
             className="onboarding__form"
             onSubmit={(e) => {

@@ -55,7 +55,10 @@ export default function Island() {
   const style = s.islandStyle === 'notch' ? 'notch' : 'island';
 
   const [hover, setHover] = useState(false);
-  const [alert, setAlert] = useState<{ text: string; kicker: string } | null>(null);
+  // Avisos en cola (recordatorios de KROOPY, notificaciones de Windows…): se enseñan de uno en uno y nunca
+  // interrumpen una conversación con KROO.
+  const [alerts, setAlerts] = useState<IsleAlert[]>([]);
+  const [alertTalking, setAlertTalking] = useState(false);
   const [hold, setHold] = useState(false);
   const [opening, setOpening] = useState(false);
   const [localError, setLocalError] = useState('');
@@ -70,6 +73,38 @@ export default function Island() {
   const holdTimer = useRef(0);
   const listener = useRef<WakeListener | null>(null);
   const model = useWakeModel();
+
+  // ---------- avisos ----------
+  const head = alerts[0] ?? null;
+  const idleNow = a.status === 'idle' || a.status === 'error';
+  const alert = head && (alertTalking || (idleNow && !hold && !opening)) ? head : null;
+  const pushAlert = (x: Omit<IsleAlert, 'id'>) => setAlerts((q) => (q.length >= 12 ? q : [...q, { ...x, id: ++alertSeq }]));
+  const dropAlert = (id: number) => setAlerts((q) => q.filter((x) => x.id !== id));
+  const spokenAlert = useRef(0);
+  useEffect(() => {
+    if (!alert?.speak || spokenAlert.current === alert.id) return;
+    spokenAlert.current = alert.id;
+    setAlertTalking(true);
+    void say(alert.text).finally(() => setAlertTalking(false));
+  }, [alert?.id]);
+  // Se va sola (antes si no tiene voz); con el ratón encima espera.
+  useEffect(() => {
+    if (!alert || hover || alertTalking) return;
+    const t = window.setTimeout(() => dropAlert(alert.id), alert.speak ? 2600 : alert.kind === 'notif' ? 6500 : 9000);
+    return () => window.clearTimeout(t);
+  }, [alert?.id, hover, alertTalking]);
+
+  // Durante una sesión de enfoque, las notificaciones esperan; al terminar, un resumen.
+  const heldNotifs = useRef<KrooNotification[]>([]);
+  const focusOn = useRef(f.running);
+  focusOn.current = f.running;
+  useEffect(() => {
+    if (f.running || !heldNotifs.current.length) return;
+    const held = heldNotifs.current;
+    heldNotifs.current = [];
+    const apps = [...new Set(held.map((n) => n.app))];
+    pushAlert({ kind: 'nudge', kicker: 'Mientras te concentrabas', text: `Te ${held.length === 1 ? 'llegó 1 notificación' : `llegaron ${held.length} notificaciones`} de ${listEs(apps.slice(0, 3))}${apps.length > 3 ? ' y más' : ''}.` });
+  }, [f.running]);
 
   // ---------- qué mostrar ----------
   const lastAnswer = [...data.chat].reverse().find((m) => m.role === 'assistant');
@@ -248,7 +283,9 @@ export default function Island() {
     const st = getAssistant().status;
     if (alert) {
       stopSpeaking();
-      setAlert(null);
+      dropAlert(alert.id);
+      // Clic en una notificación: abre la app de la que viene.
+      if (alert.kind === 'notif' && alert.appId) void window.kroo?.notifs.open(alert.appId, alert.app ?? '');
       return;
     }
     if (listener.current?.capturing) {
@@ -276,11 +313,20 @@ export default function Island() {
       window.kroo?.island.onSummon(() => toggleRef.current()),
       window.kroo?.island.onSay((m) => {
         setHold(false);
-        const a = { text: m.text, kicker: m.kicker || 'Recordatorio' };
-        setAlert(a);
-        const clear = () => window.setTimeout(() => setAlert((cur) => (cur === a ? null : cur)), m.speak ? 5000 : 9000);
-        if (m.speak) void say(m.text).then(clear);
-        else clear();
+        pushAlert({ kind: 'nudge', text: m.text, kicker: m.kicker || 'Recordatorio', speak: m.speak });
+      }),
+      window.kroo?.notifs.onNew((list) => {
+        if (focusOn.current) {
+          heldNotifs.current.push(...list);
+          return;
+        }
+        // Muchas a la vez: una sola tarjeta con el recuento.
+        if (list.length > 2) {
+          const apps = [...new Set(list.map((n) => n.app))];
+          pushAlert({ kind: 'notif', app: apps.length === 1 ? apps[0] : 'Notificaciones', appId: apps.length === 1 ? list[0].appId : undefined, kicker: apps.length === 1 ? apps[0] : 'Notificaciones', text: `${list.length} nuevas${apps.length > 1 ? ` de ${listEs(apps.slice(0, 3))}` : ''}: ${list[0].title}${list[0].body ? ` · ${list[0].body}` : ''}` });
+          return;
+        }
+        for (const n of list) pushAlert({ kind: 'notif', app: n.app, appId: n.appId, kicker: n.app, text: n.body ? `${n.title}: ${n.body}` : n.title });
       }),
       // Resumen del día: aparece como respuesta de KROO (y la dice si eliges «con voz»).
       window.kroo?.onBriefing(({ speak }) => {
@@ -301,8 +347,51 @@ export default function Island() {
     window.kroo?.island.hover(true);
   };
   const leave = () => {
+    if (dragging.current) return; // mientras la arrastras, la isla no suelta el ratón
     setHover(false);
     window.kroo?.island.hover(false);
+  };
+
+  // ---------- arrastrar ----------
+  // Pulsa y mueve (más de 5 px) para llevar la isla a otro sitio; un clic normal sigue siendo «hablar».
+  const dragging = useRef<{ x: number; y: number; on: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [lifted, setLifted] = useState(false);
+  useEffect(() => window.kroo?.island.layout(style === 'notch'), [style]);
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    dragging.current = { x: e.screenX, y: e.screenY, on: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = dragging.current;
+    if (!d) return;
+    const dx = e.screenX - d.x;
+    const dy = e.screenY - d.y;
+    if (!d.on) {
+      if (Math.hypot(dx, dy) < 5) return;
+      d.on = true;
+      setLifted(true);
+      window.clearTimeout(clickTimer.current);
+      window.kroo?.island.drag('start');
+    }
+    window.kroo?.island.drag('move', dx, dy);
+  };
+  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = dragging.current;
+    dragging.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    if (!d?.on) return;
+    suppressClick.current = true;
+    setLifted(false);
+    window.kroo?.island.drag('end', e.screenX - d.x, e.screenY - d.y);
+    // ¿Sigue el ratón encima después de soltar?
+    const r = e.currentTarget.getBoundingClientRect();
+    const over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!over) {
+      setHover(false);
+      window.kroo?.island.hover(false);
+    }
   };
 
   // ---------- contenido ----------
@@ -311,7 +400,7 @@ export default function Island() {
 
   return (
     <div className={`isle-stage isle-stage--${style}`}>
-      <div ref={isle} className={`isle-wrap isle-wrap--${mode} ${a.status === 'speaking' ? 'is-speaking' : ''}`}>
+      <div ref={isle} className={`isle-wrap isle-wrap--${mode} ${a.status === 'speaking' ? 'is-speaking' : ''} ${lifted ? 'is-lifted' : ''}`}>
         <span className="isle__glow" aria-hidden />
         {style === 'notch' && <span className="isle__ears" aria-hidden />}
         <div
@@ -322,12 +411,22 @@ export default function Island() {
           aria-label="KROO. Clic para hablar, doble clic para abrir"
           onMouseEnter={enter}
           onMouseLeave={leave}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
           onClick={(e) => {
+            if (suppressClick.current) {
+              suppressClick.current = false;
+              return;
+            }
             if (e.detail > 1) return;
             window.clearTimeout(clickTimer.current);
             clickTimer.current = window.setTimeout(() => toggleRef.current(), 230);
           }}
-          onDoubleClick={openFull}
+          onDoubleClick={() => {
+            if (!lifted) openFull();
+          }}
           onContextMenu={(e) => {
             e.preventDefault();
             window.kroo?.island.menu();
@@ -397,16 +496,25 @@ export default function Island() {
               </div>
             )}
 
-            {mode === 'alert' && (
+            {mode === 'alert' && alert && (
               <div className="isle__row isle__row--big">
-                <span className="isle-badge isle-badge--lime">
-                  <BellRing size={18} />
-                </span>
+                {alert.kind === 'notif' ? (
+                  <span className="isle-badge isle-app" style={{ '--hue': hueOf(alert.app ?? '') } as CSSProperties} aria-hidden>
+                    {(alert.app ?? '?').trim().charAt(0).toUpperCase()}
+                  </span>
+                ) : (
+                  <span className="isle-badge isle-badge--lime">
+                    <BellRing size={18} />
+                  </span>
+                )}
                 <div className="isle__text">
-                  <small className="isle__kicker">{alert?.kicker}</small>
-                  <b className="isle__clamp">{alert?.text}</b>
+                  <small className="isle__kicker">
+                    {alert.kicker}
+                    {alert.kind === 'notif' && <span className="isle__kicker-dim"> · ahora</span>}
+                  </small>
+                  <b className="isle__clamp">{alert.text}</b>
                 </div>
-                {a.status === 'speaking' && <Bars />}
+                {alertTalking ? <Bars /> : alerts.length > 1 && <span className="isle-count">+{alerts.length - 1}</span>}
               </div>
             )}
 
@@ -435,6 +543,12 @@ export default function Island() {
     </div>
   );
 }
+
+type IsleAlert = { id: number; kind: 'nudge' | 'notif'; text: string; kicker: string; app?: string; appId?: string; speak?: boolean };
+let alertSeq = 0;
+const listEs = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+/** Un color estable por app (para su inicial en la isla). */
+const hueOf = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
 /** El núcleo de KROO en miniatura: esfera con los colores de KROOPY que respira y reacciona a la voz. */
 function Orb({ live, spin, small, big }: { live?: boolean; spin?: boolean; small?: boolean; big?: boolean }) {

@@ -44,6 +44,21 @@ html.is-island body::after {
 .isle-stage--notch .isle-wrap {
   border-radius: 0 0 var(--r, 14px) var(--r, 14px);
 }
+/* Al arrastrarla, la isla «se levanta» un poco y vuelve con un rebote suave al soltarla. */
+.isle-wrap {
+  transform-origin: 50% 0;
+  transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.isle-wrap.is-lifted {
+  transform: scale(1.05) translateY(2px);
+  transition-duration: 0.22s;
+}
+.isle-wrap.is-lifted .isle {
+  cursor: grabbing;
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(212, 245, 60, 0.4);
+}
 
 .isle {
   position: absolute;
@@ -669,4 +684,35 @@ html.is-island body::after {
   100% {
     box-shadow: none;
   }
+}
+
+/* Notificaciones de Windows en la isla: la inicial de la app con su color. */
+.isle-app {
+  background: linear-gradient(145deg, hsl(var(--hue) 70% 58%), hsl(calc(var(--hue) + 40) 75% 44%));
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: 0 0 18px hsl(var(--hue) 80% 50% / 0.35);
+}
+.isle__kicker-dim {
+  color: rgba(255, 255, 255, 0.45);
+}
+.isle__kicker {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.isle-count {
+  flex: none;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font: 600 11px/1 var(--font-mono);
+  color: var(--ink);
+  background: var(--lime);
+  animation: pop 0.45s var(--ease-spring) both;
 }

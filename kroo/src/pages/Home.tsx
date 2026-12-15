@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CountUp } from '../components/CountUp';
 import type { Page } from '../App';
 import { CalendarDays, Link2, Sparkles, Target } from 'lucide-react';
 import { ask, say } from '../assistant';
@@ -91,24 +92,26 @@ function KroopyHome({ go, snap }: { go: (p: Page) => void; snap: KroopySnapshot 
         </div>
       </section>
 
-      <section className="stats">
+      <section className="stats stats--4">
         <button className="stat" onClick={() => go('tasks')}>
-          <span className="stat__value">{forToday.length}</span>
+          <span className="stat__value"><CountUp value={forToday.length} /></span>
           <span className="stat__label">tareas para hoy</span>
           <span className="stat__sub">{doneToday} hechas hoy · {open.length} abiertas</span>
         </button>
         <button className="stat" onClick={() => go('habits')}>
-          <span className="stat__value">{gym ? `${gym.stats.thisWeek}/${gym.stats.plannedThisWeek}` : `${habitsDone.length}/${habitsDue.length}`}</span>
+          <span className="stat__value">
+            <CountUp value={gym ? gym.stats.thisWeek : habitsDone.length} />/{gym ? gym.stats.plannedThisWeek : habitsDue.length}
+          </span>
           <span className="stat__label">{gym ? 'gym esta semana' : 'hábitos de hoy'}</span>
           <span className="stat__sub">{gym ? `racha: ${gym.stats.streak}` : 'constancia'}</span>
         </button>
         <button className="stat" onClick={() => go('content')}>
-          <span className="stat__value">{agenda.filter((a) => a.kind !== 'evento').length}</span>
+          <span className="stat__value"><CountUp value={agenda.filter((a) => a.kind !== 'evento').length} /></span>
           <span className="stat__label">grabar / editar / publicar</span>
           <span className="stat__sub">próximos 7 días</span>
         </button>
         <button className="stat" onClick={() => go('focus')}>
-          <span className="stat__value">{focusToday}</span>
+          <span className="stat__value"><CountUp value={focusToday} /></span>
           <span className="stat__label">minutos creando</span>
           <span className="stat__sub">{f.running ? `${phaseLabel[f.phase]} · ${fmt(f.remaining)}` : 'hoy'}</span>
         </button>
@@ -299,7 +302,7 @@ function LocalHome({ go }: { go: (p: Page) => void }) {
 
       <section className="stats">
         <button className="stat" onClick={() => go('tasks')}>
-          <span className="stat__value">{open.length}</span>
+          <span className="stat__value"><CountUp value={open.length} /></span>
           <span className="stat__label">tareas pendientes</span>
           <span className="stat__sub">{doneToday} hechas hoy</span>
         </button>
@@ -311,7 +314,7 @@ function LocalHome({ go }: { go: (p: Page) => void }) {
           <span className="stat__sub">mejor racha: {bestStreak} {bestStreak === 1 ? 'día' : 'días'}</span>
         </button>
         <button className="stat" onClick={() => go('focus')}>
-          <span className="stat__value">{focusToday}</span>
+          <span className="stat__value"><CountUp value={focusToday} /></span>
           <span className="stat__label">minutos de enfoque</span>
           <span className="stat__sub">{f.running ? `${phaseLabel[f.phase]} · ${fmt(f.remaining)}` : 'hoy'}</span>
         </button>

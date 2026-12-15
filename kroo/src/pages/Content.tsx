@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, CalendarDays, Clapperboard, ExternalLink, Lightb
 import { useState } from 'react';
 import type { Page } from '../App';
 import { ask } from '../assistant';
+import { CountUp } from '../components/CountUp';
 import { PageHead } from '../components/Brand';
 import { Icon } from '../components/Icon';
 import { celebrateAt } from '../celebrate';
@@ -215,23 +216,23 @@ export default function Content({ go }: { go: (p: Page) => void }) {
 
       <section className="stats stats--5">
         <div className="stat">
-          <span className="stat__value">{inbox.length}</span>
+          <span className="stat__value"><CountUp value={inbox.length} /></span>
           <span className="stat__label">ideas por revisar</span>
         </div>
         <div className="stat">
-          <span className="stat__value">{live.filter((p) => ['idea', 'planning', 'script', 'ready'].includes(p.stage)).length}</span>
+          <span className="stat__value"><CountUp value={live.filter((p) => ['idea', 'planning', 'script', 'ready'].includes(p.stage)).length} /></span>
           <span className="stat__label">en preproducción</span>
         </div>
         <div className="stat">
-          <span className="stat__value">{live.filter((p) => ['recording', 'editing', 'review'].includes(p.stage)).length}</span>
+          <span className="stat__value"><CountUp value={live.filter((p) => ['recording', 'editing', 'review'].includes(p.stage)).length} /></span>
           <span className="stat__label">en producción</span>
         </div>
         <div className="stat">
-          <span className="stat__value">{live.filter((p) => p.stage === 'scheduled').length}</span>
+          <span className="stat__value"><CountUp value={live.filter((p) => p.stage === 'scheduled').length} /></span>
           <span className="stat__label">programados</span>
         </div>
         <div className="stat">
-          <span className="stat__value">{published30}</span>
+          <span className="stat__value"><CountUp value={published30} /></span>
           <span className="stat__label">publicados (30 días)</span>
         </div>
       </section>

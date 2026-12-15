@@ -6,6 +6,8 @@ import { cancelChat, runChat, speak, testKey, transcribeAudio, type ChatRequest 
 import { elevenModels, elevenSpeak, elevenTest, elevenVoices } from './eleven';
 import { keyStatus, secretStatus, setKey, setSecret } from './key';
 import * as kroopy from './kroopy';
+import * as notifs from './notifications';
+import * as pc from './pc';
 import { cancelReminder, initReminders, listReminders } from './reminders';
 import { openApp, openWebsite, systemStatus } from './system';
 
@@ -29,8 +31,16 @@ interface MainSettings {
   nudges: 'voz' | 'texto' | 'off';
   /** Último día en que se dio el resumen. */
   lastBriefing: string;
+  /** Dónde has dejado la isla: pantalla, centro horizontal (0–1) y distancia al borde de arriba. Null = centrada. */
+  islandPos: { display: number; cx: number; y: number } | null;
+  /** Qué puede hacer KROO en tu PC (Ajustes → Permisos). */
+  perms: pc.Perms;
+  /** Enseñar en la isla las notificaciones que llegan. */
+  notifsIsland: boolean;
+  /** Apps cuyas notificaciones no salen en la isla. */
+  notifsMuted: string[];
 }
-const defaults: MainSettings = { hotkey: 'Alt+K', autostart: false, keepInTray: true, island: true, briefing: 'voz', briefingTime: '08:30', nudges: 'voz', lastBriefing: '' };
+const defaults: MainSettings = { hotkey: 'Alt+K', autostart: false, keepInTray: true, island: true, briefing: 'voz', briefingTime: '08:30', nudges: 'voz', lastBriefing: '', islandPos: null, perms: { ...pc.DEFAULT_PERMS }, notifsIsland: true, notifsMuted: [] };
 const settingsFile = () => join(app.getPath('userData'), 'main-settings.json');
 let settings: MainSettings = { ...defaults };
 
@@ -41,7 +51,10 @@ let quitting = false;
 
 function loadSettings() {
   try {
-    if (existsSync(settingsFile())) settings = { ...defaults, ...JSON.parse(readFileSync(settingsFile(), 'utf8')) };
+    if (existsSync(settingsFile())) {
+      const raw = JSON.parse(readFileSync(settingsFile(), 'utf8'));
+      settings = { ...defaults, ...raw, perms: { ...pc.DEFAULT_PERMS, ...(raw?.perms ?? {}) }, notifsMuted: Array.isArray(raw?.notifsMuted) ? raw.notifsMuted.map(String).slice(0, 100) : [] };
+    }
   } catch {
     settings = { ...defaults };
   }
@@ -145,10 +158,74 @@ function createMain(show: boolean) {
 const ISLAND_W = 720;
 const ISLAND_H = 400;
 
-/** Arriba y en el centro de la pantalla principal (sobre la barra de título de lo que tengas abierto). */
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+/** En modo notch la isla va pegada al borde de arriba; flotante, puede bajar. Lo dice la isla al arrancar. */
+let islandNotch = false;
+
+/** Por defecto, arriba y en el centro de la pantalla principal; o donde la dejaste (si esa pantalla sigue conectada). */
 function islandBounds() {
-  const { x, y, width } = screen.getPrimaryDisplay().bounds;
-  return { x: Math.round(x + (width - ISLAND_W) / 2), y, width: ISLAND_W, height: ISLAND_H };
+  const pos = settings.islandPos;
+  const d = (pos && screen.getAllDisplays().find((x) => x.id === pos.display)) || screen.getPrimaryDisplay();
+  const { x, y, width, height } = d.bounds;
+  const cx = pos ? clamp(pos.cx, 0, 1) : 0.5;
+  return {
+    x: clamp(Math.round(x + cx * width - ISLAND_W / 2), x, x + width - ISLAND_W),
+    y: y + (islandNotch ? 0 : clamp(Math.round(pos?.y ?? 0), 0, Math.max(0, height - 180))),
+    width: ISLAND_W,
+    height: ISLAND_H,
+  };
+}
+
+// Arrastrar la isla: la ventana sigue al ratón y, al soltar, se guarda el sitio (cerca del centro, se centra sola).
+let drag: { x: number; y: number } | null = null;
+let glide: NodeJS.Timeout | null = null;
+function glideIsland(to: { x: number; y: number }) {
+  if (!island) return;
+  if (glide) clearTimeout(glide);
+  const from = island.getBounds();
+  const t0 = Date.now();
+  const step = () => {
+    if (!island) return;
+    const k = Math.min(1, (Date.now() - t0) / 260);
+    const e = 1 - Math.pow(1 - k, 3);
+    island.setBounds({ x: Math.round(from.x + (to.x - from.x) * e), y: Math.round(from.y + (to.y - from.y) * e), width: ISLAND_W, height: ISLAND_H });
+    glide = k < 1 ? setTimeout(step, 16) : null;
+  };
+  step();
+}
+function dragIsland(phase: 'start' | 'move' | 'end', dx = 0, dy = 0) {
+  if (!island) return;
+  if (phase === 'start') {
+    if (glide) clearTimeout(glide);
+    const b = island.getBounds();
+    drag = { x: b.x, y: b.y };
+    return;
+  }
+  if (!drag) return;
+  const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).bounds;
+  const x = clamp(Math.round(drag.x + dx), d.x, d.x + d.width - ISLAND_W);
+  const y = islandNotch ? d.y : clamp(Math.round(drag.y + dy), d.y, d.y + Math.max(0, d.height - 180));
+  if (phase === 'move') {
+    island.setBounds({ x, y, width: ISLAND_W, height: ISLAND_H });
+    return;
+  }
+  drag = null;
+  const disp = screen.getDisplayNearestPoint({ x: x + ISLAND_W / 2, y: y + 20 });
+  const b = disp.bounds;
+  let cx = (x + ISLAND_W / 2 - b.x) / b.width;
+  let top = y - b.y;
+  if (Math.abs(cx - 0.5) * b.width < 36) cx = 0.5; // imán al centro
+  if (top < 14) top = 0; // imán al borde de arriba
+  settings.islandPos = cx === 0.5 && top === 0 && disp.id === screen.getPrimaryDisplay().id ? null : { display: disp.id, cx, y: top };
+  saveSettings();
+  const target = islandBounds();
+  if (target.x !== x || target.y !== y) glideIsland(target);
+}
+
+function centerIsland() {
+  settings.islandPos = null;
+  saveSettings();
+  glideIsland(islandBounds());
 }
 
 function createIsland() {
@@ -224,8 +301,10 @@ function tick() {
   if (settings.nudges !== 'off') {
     for (const n of kroopy.dueNudges()) {
       notify(n.title, n.text);
-      islandSay(n.text, { kicker: n.title.replace(/^\S+\s/, ''), speak: settings.nudges === 'voz' });
+      if (process.env.KROO_MOCK_LOG) console.log(`[nudge] ${n.title}`);
+      nudgeQueue.push(n);
     }
+    if (!nudgeTimer) pumpNudges();
   }
   // Resumen del día: una vez al día, la primera vez que KROO está encendido desde la hora elegida (hasta 4 h después).
   if (settings.briefing !== 'off') {
@@ -241,6 +320,20 @@ function tick() {
       target?.webContents.send('kroo:briefing', { speak: settings.briefing === 'voz' });
     }
   }
+}
+
+// Los avisos que coinciden se enseñan en la isla de uno en uno, para que no se pisen.
+const nudgeQueue: { title: string; text: string }[] = [];
+let nudgeTimer: NodeJS.Timeout | null = null;
+function pumpNudges() {
+  const n = nudgeQueue.shift();
+  if (!n) {
+    nudgeTimer = null;
+    return;
+  }
+  const speak = settings.nudges === 'voz';
+  islandSay(n.text, { kicker: n.title.replace(/^\S+\s/, ''), speak });
+  nudgeTimer = setTimeout(pumpNudges, speak ? 12_000 : 8_000);
 }
 
 // El estado de «KROO» (escucha en segundo plano) lo lleva la isla; aquí solo se refleja en los menús.
@@ -274,6 +367,7 @@ function islandMenu() {
     { type: 'separator' },
     ...wakeMenu(),
     { label: 'Ajustes de la isla y de «KROO»…', click: () => openSettings('island') },
+    ...(settings.islandPos ? [{ label: 'Volver a centrar la isla', click: centerIsland }] : []),
     { label: 'Ocultar la isla', click: () => setIsland(false) },
     { type: 'separator' },
     {
@@ -450,6 +544,51 @@ function registerIpc() {
   ipcMain.handle('kroo:key:test', (_e, model?: string) => testKey(model));
 
   ipcMain.handle('kroo:system', () => systemStatus());
+  // Acciones del PC desde los botones de KROO (con los mismos permisos y confirmaciones que la IA).
+  ipcMain.handle('kroo:pc:action', async (_e, action: string, arg?: unknown) => {
+    const a = arg as Record<string, unknown> | undefined;
+    switch (action) {
+      case 'media':
+        return pc.media(String(arg) as 'play_pause', 'tú');
+      case 'volume':
+        return pc.volume(String(a?.action) as pc.VolumeAction, Number(a?.level ?? 10), 'tú');
+      case 'brightness':
+        return pc.brightness(Number(arg), 'tú');
+      case 'lock':
+        return pc.lock('tú');
+      case 'screenshot':
+        return pc.screenshot('tú');
+      case 'settings':
+        return pc.openSettingsPage(String(arg), 'tú');
+      case 'apps':
+        return pc.runningApps();
+      case 'close':
+        return pc.closeApp(String(arg), 'tú');
+      case 'power':
+        return pc.power(String(arg) as pc.PowerAction, 'tú');
+      case 'recent':
+        return pc.recentFiles({ folder: String(arg ?? 'descargas') as pc.FolderKey }, 'tú');
+      case 'open':
+        return pc.openFile({ path: String(a?.path ?? ''), reveal: !!a?.reveal }, 'tú');
+      case 'search':
+        return pc.searchFiles({ query: String(arg ?? '') }, 'tú');
+      default:
+        return { ok: false, error: 'Acción desconocida.' };
+    }
+  });
+  ipcMain.handle('kroo:activity:list', () => pc.listActivity());
+  ipcMain.handle('kroo:activity:clear', () => pc.clearActivity());
+  ipcMain.handle('kroo:notifs:list', () => ({ status: notifs.notificationsStatus(), list: notifs.listNotifications(), muted: settings.notifsMuted }));
+  ipcMain.handle('kroo:notifs:clear', () => notifs.clearNotifications());
+  ipcMain.handle('kroo:notifs:open', (_e, appId: string, name: string) => pc.openFromNotification(String(appId), String(name), 'tú'));
+  ipcMain.handle('kroo:notifs:mute', (_e, appName: string, mute: boolean) => {
+    const n = String(appName).slice(0, 60);
+    settings.notifsMuted = mute ? [...new Set([...settings.notifsMuted, n])] : settings.notifsMuted.filter((x) => x !== n);
+    saveSettings();
+    broadcast('kroo:main-settings', settings);
+    broadcast('kroo:notifs:changed');
+    return settings.notifsMuted;
+  });
   ipcMain.handle('kroo:open-url', (_e, url: string) => openWebsite({ url }));
   ipcMain.handle('kroo:open-app', (_e, name: string) => openApp({ name }));
   ipcMain.handle('kroo:reminders', () => listReminders());
@@ -481,7 +620,15 @@ function registerIpc() {
   ipcMain.handle('kroo:main-settings', () => ({ ...settings, platform: process.platform }));
   ipcMain.handle('kroo:main-settings:set', (_e, patch: Partial<MainSettings>) => {
     const prevHotkey = settings.hotkey;
+    const prevPerms = settings.perms;
     settings = { ...settings, ...patch };
+    if (patch.perms) {
+      const next = { ...prevPerms };
+      for (const k of Object.keys(pc.DEFAULT_PERMS) as pc.PermKey[]) if (typeof patch.perms[k] === 'boolean') next[k] = patch.perms[k];
+      settings.perms = next;
+      if (next.notifications !== prevPerms.notifications) notifs.setNotificationsEnabled(next.notifications);
+    }
+    if (patch.notifsMuted) settings.notifsMuted = patch.notifsMuted.map(String).slice(0, 100);
     let hotkey: { ok: boolean; error?: string } = { ok: true };
     if (patch.hotkey !== undefined && patch.hotkey !== prevHotkey) {
       hotkey = applyHotkey();
@@ -494,6 +641,7 @@ function registerIpc() {
     if (patch.autostart !== undefined) applyAutostart();
     saveSettings();
     if (patch.island !== undefined) setIsland(Boolean(patch.island));
+    broadcast('kroo:main-settings', settings);
     return { settings, hotkey };
   });
 
@@ -509,6 +657,18 @@ function registerIpc() {
     if (process.platform === 'win32' || process.platform === 'darwin') island.setIgnoreMouseEvents(!over, { forward: true });
   });
   ipcMain.on('kroo:island:open', revealMain);
+  ipcMain.on('kroo:island:drag', (e, m: { phase?: string; dx?: number; dy?: number }) => {
+    if (!island || e.sender !== island.webContents) return;
+    const phase = m?.phase === 'start' || m?.phase === 'move' || m?.phase === 'end' ? m.phase : null;
+    if (phase) dragIsland(phase, Number(m.dx) || 0, Number(m.dy) || 0);
+  });
+  ipcMain.on('kroo:island:layout', (e, notch: boolean) => {
+    if (!island || e.sender !== island.webContents) return;
+    if (islandNotch === !!notch) return;
+    islandNotch = !!notch;
+    placeIsland();
+  });
+  ipcMain.on('kroo:island:center', centerIsland);
   ipcMain.on('kroo:island:menu', islandMenu);
   ipcMain.on('kroo:main:collapse', collapseMain);
 }
@@ -604,6 +764,21 @@ if (!app.requestSingleInstanceLock()) {
       islandSay(`Te recuerdo: ${r.text}`);
     });
     kroopy.initKroopy(() => broadcast('kroo:kroopy:changed'));
+    pc.initPc({
+      perms: () => settings.perms,
+      window: () => win,
+      hideIsland: (hide) => (hide ? island?.hide() : island?.showInactive()),
+      onActivity: () => broadcast('kroo:activity:changed'),
+    });
+    notifs.initNotifications({
+      onChange: () => broadcast('kroo:notifs:changed'),
+      onNew: (list) => {
+        if (!settings.notifsIsland || !island) return;
+        const show = list.filter((n) => !settings.notifsMuted.includes(n.app));
+        if (show.length) island.webContents.send('kroo:notifs:new', show);
+      },
+    });
+    notifs.setNotificationsEnabled(settings.perms.notifications);
     setInterval(tick, Number(process.env.KROO_TICK_MS) || 30_000);
     setTimeout(tick, 8_000);
   });
@@ -611,6 +786,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('before-quit', () => {
     quitting = true;
     kroopy.flush();
+    notifs.stopNotifications();
   });
   app.on('will-quit', () => globalShortcut.unregisterAll());
   app.on('window-all-closed', () => {
