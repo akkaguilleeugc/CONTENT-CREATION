@@ -19,6 +19,7 @@ import { findLyrics, type TrackQuery } from './lyrics';
 import * as pc from './pc';
 import { addReminder, cancelReminder, initReminders, listReminders } from './reminders';
 import { initForeground, setForegroundWatch } from './foreground';
+import * as clips from './clipHistory';
 import { openApp, openWebsite, systemStatus } from './system';
 
 const APP_ID = 'com.kroo.desktop';
@@ -79,8 +80,11 @@ interface MainSettings {
   lyrics: boolean;
   /** Enseñar la línea de la letra que suena en la píldora de la isla. */
   lyricsIsland: boolean;
+  /** Historial del portapapeles (solo en memoria) y su atajo. */
+  clipHistory: boolean;
+  clipHotkey: string;
 }
-const defaults: MainSettings = { hotkey: 'Alt+K', autostart: false, keepInTray: true, island: true, briefing: 'voz', briefingTime: '08:30', nudges: 'voz', lastBriefing: '', islandPos: null, perms: { ...pc.DEFAULT_PERMS }, notifsIsland: true, notifsMuted: [], ideaHotkey: 'Alt+I', ideaAI: true, review: 'texto', reviewTime: '19:00', lastReview: '', gcalRemind: 10, updateRepo: 'akkaguilleeugc/CONTENT-CREATION', updateAuto: true, updateNotified: '', exportsDir: '', exportsNotify: true, music: true, musicSource: 'any', lyrics: true, lyricsIsland: true };
+const defaults: MainSettings = { hotkey: 'Alt+K', autostart: false, keepInTray: true, island: true, briefing: 'voz', briefingTime: '08:30', nudges: 'voz', lastBriefing: '', islandPos: null, perms: { ...pc.DEFAULT_PERMS }, notifsIsland: true, notifsMuted: [], ideaHotkey: 'Alt+I', ideaAI: true, review: 'texto', reviewTime: '19:00', lastReview: '', gcalRemind: 10, updateRepo: 'akkaguilleeugc/CONTENT-CREATION', updateAuto: true, updateNotified: '', exportsDir: '', exportsNotify: true, music: true, musicSource: 'any', lyrics: true, lyricsIsland: true, clipHistory: true, clipHotkey: 'Alt+Shift+V' };
 const settingsFile = () => join(app.getPath('userData'), 'main-settings.json');
 let settings: MainSettings = { ...defaults };
 
@@ -519,7 +523,7 @@ function openSettings(section: string) {
   else send();
 }
 
-const PAGES = ['kroo', 'home', 'review', 'pc', 'tasks', 'habits', 'workouts', 'content', 'metrics', 'focus', 'notes', 'settings'];
+const PAGES = ['kroo', 'home', 'review', 'pc', 'routines', 'tasks', 'habits', 'workouts', 'content', 'metrics', 'focus', 'notes', 'settings'];
 /** Abre la ventana principal en una sección (desde la isla o una notificación). */
 function openPage(page: string) {
   if (!PAGES.includes(page.split(':')[0]) || page.length > 40) return;
@@ -603,11 +607,20 @@ function tryRegister(accel: string, fn: () => void): { ok: boolean; error?: stri
 }
 
 let ideaHotkeyResult: { ok: boolean; error?: string } = { ok: true };
+let clipHotkeyResult: { ok: boolean; error?: string } = { ok: true };
 function applyHotkey(): { ok: boolean; error?: string } {
   globalShortcut.unregisterAll();
   const main = tryRegister(settings.hotkey, summon);
   ideaHotkeyResult = settings.ideaHotkey === settings.hotkey ? { ok: false, error: 'Ese atajo ya es el de hablar con KROO.' } : tryRegister(settings.ideaHotkey, () => void saveIdea(false));
   if (ideaHotkeyResult.ok && settings.ideaHotkey) tryRegister(withShift(settings.ideaHotkey), () => void saveIdea(true));
+  // Historial del portapapeles: abre «Tu PC» en el portapapeles, con el buscador listo.
+  const taken = [settings.hotkey, settings.ideaHotkey, settings.ideaHotkey ? withShift(settings.ideaHotkey) : ''].map((x) => x.toLowerCase());
+  clipHotkeyResult =
+    !settings.clipHistory || !settings.clipHotkey
+      ? { ok: true }
+      : taken.includes(settings.clipHotkey.toLowerCase())
+        ? { ok: false, error: 'Ese atajo ya lo usa KROO para otra cosa.' }
+        : tryRegister(settings.clipHotkey, () => openPage('pc:clip'));
   return main;
 }
 
@@ -852,6 +865,8 @@ function registerIpc() {
   ipcMain.handle('kroo:main-settings:set', (_e, patch: Partial<MainSettings>) => {
     const prevHotkey = settings.hotkey;
     const prevIdea = settings.ideaHotkey;
+    const prevClip = settings.clipHotkey;
+    const prevClipOn = settings.clipHistory;
     const prevPerms = settings.perms;
     settings = { ...settings, ...patch };
     if (patch.perms) {
@@ -880,18 +895,34 @@ function registerIpc() {
       }
       rebuildTray();
     }
+    let clipHotkey: { ok: boolean; error?: string } = { ok: true };
+    if ((patch.clipHotkey !== undefined && patch.clipHotkey !== prevClip) || (patch.clipHistory !== undefined && patch.clipHistory !== prevClipOn)) {
+      applyHotkey();
+      clipHotkey = clipHotkeyResult;
+      if (!clipHotkey.ok && patch.clipHotkey !== undefined) {
+        settings.clipHotkey = prevClip;
+        applyHotkey();
+      }
+      clips.setClipWatch(settings.clipHistory);
+    }
     if (patch.autostart !== undefined) applyAutostart();
     saveSettings();
     if (patch.island !== undefined) setIsland(Boolean(patch.island));
     if (patch.music !== undefined || patch.musicSource !== undefined) media.setMediaEnabled(settings.music, settings.musicSource === 'spotify' ? 'spotify' : 'any');
     broadcast('kroo:main-settings', settings);
-    return { settings, hotkey, ideaHotkey };
+    return { settings, hotkey, ideaHotkey, clipHotkey };
   });
 
   ipcMain.on('kroo:notify', (_e, payload: { title?: string; body?: string; page?: string }) =>
     notify(String(payload?.title ?? 'KROO'), String(payload?.body ?? ''), typeof payload?.page === 'string' ? payload.page : undefined),
   );
   ipcMain.on('kroo:main:go', (_e, page: string) => openPage(String(page)));
+
+  // ---------- historial del portapapeles (solo en memoria) ----------
+  ipcMain.handle('kroo:clip:list', () => ({ items: clips.clipList(), ...clips.clipStatus(), hotkey: settings.clipHotkey, hotkeyOk: clipHotkeyResult.ok }));
+  ipcMain.handle('kroo:clip:copy', (_e, id: string) => clips.copyClip(String(id)));
+  ipcMain.handle('kroo:clip:remove', (_e, id: string) => clips.removeClip(String(id)));
+  ipcMain.handle('kroo:clip:clear', () => clips.clearClips());
 
   // ---------- estudio: vídeos exportados, subtítulos y copy ----------
   ipcMain.handle('kroo:studio:list', () => ({ dir: settings.exportsDir, watching: studio.watchingDir() === settings.exportsDir && !!settings.exportsDir, notify: settings.exportsNotify, files: studio.list() }));
@@ -1139,6 +1170,7 @@ if (!app.requestSingleInstanceLock()) {
     });
     notifs.setNotificationsEnabled(settings.perms.notifications);
     initForeground((fg) => broadcast('kroo:fg', fg));
+    clips.initClipHistory({ enabled: settings.clipHistory !== false, onChange: () => broadcast('kroo:clip') });
     media.initMedia({
       onChange: (np) => broadcast('kroo:music:state', np),
       onStatus: () => broadcast('kroo:music:status', media.mediaStatus()),

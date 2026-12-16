@@ -2,19 +2,26 @@
 // y el registro de todo lo que KROO ha hecho en tu PC. Lo que puede hacer lo decides en Ajustes → Permisos.
 import {
   Activity,
+  AtSign,
   Bell,
   BellOff,
   Bluetooth,
   Camera,
   Check,
+  ClipboardList,
+  Code2,
+  Copy,
   Cpu,
   ExternalLink,
   FileText,
   FolderOpen,
   HardDrive,
+  Lightbulb,
+  Link2,
   Lock,
   Monitor,
   Moon,
+  NotebookPen,
   Pause,
   Power,
   RotateCcw,
@@ -24,15 +31,18 @@ import {
   SkipForward,
   Sun,
   Trash2,
+  Type,
   Volume1,
   Volume2,
   VolumeX,
   Wifi,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Page } from '../App';
 import { PageHead } from '../components/Brand';
+import { kroopyOn, kroopyOp, useKroopy } from '../kroopy';
+import { actions } from '../store';
 
 export function ago(t: number) {
   const m = Math.round((Date.now() - t) / 60_000);
@@ -368,6 +378,173 @@ function Files({ perms }: { perms: KrooPerms | null }) {
   );
 }
 
+// ---------- portapapeles ----------
+
+const CLIP_ICON = { link: Link2, email: AtSign, code: Code2, text: Type } as const;
+const firstLine = (t: string) => t.trim().split('\n')[0].trim().slice(0, 90);
+
+function ClipHistory({ m }: { m: KrooMainSettings | null }) {
+  const kp = useKroopy();
+  const [st, setSt] = useState<{ items: KrooClipItem[]; on: boolean; skipped: number; hotkey: string; hotkeyOk: boolean } | null>(null);
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState(0);
+  const [flash, setFlash] = useState<{ id: string; text: string } | null>(null);
+  const card = useRef<HTMLElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const on = m ? m.clipHistory !== false : true;
+  useEffect(() => {
+    const load = () => window.kroo?.clip.list().then(setSt);
+    load();
+    return window.kroo?.clip.onChange(load);
+  }, [on]);
+  // Con el atajo (Alt+Shift+V) se abre aquí, con el buscador listo.
+  useEffect(() => {
+    const go = () => {
+      card.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      card.current?.classList.remove('is-flash');
+      void card.current?.offsetWidth;
+      card.current?.classList.add('is-flash');
+      window.setTimeout(() => input.current?.focus(), 250);
+      setQ('');
+      setSel(0);
+    };
+    const onArg = (e: Event) => (e as CustomEvent<string>).detail === 'clip' && go();
+    window.addEventListener('kroo:page-arg', onArg);
+    if (sessionStorage.getItem('kroo.pageArg') === 'pc:clip') {
+      sessionStorage.removeItem('kroo.pageArg');
+      window.setTimeout(go, 120);
+    }
+    return () => window.removeEventListener('kroo:page-arg', onArg);
+  }, []);
+  useEffect(() => {
+    if (!flash) return;
+    const t = window.setTimeout(() => setFlash(null), 1800);
+    return () => window.clearTimeout(t);
+  }, [flash]);
+  const items = useMemo(() => {
+    const n = q.trim().toLowerCase();
+    return (st?.items ?? []).filter((x) => !n || x.text.toLowerCase().includes(n));
+  }, [st, q]);
+  const copy = async (x: KrooClipItem) => {
+    const r = await window.kroo?.clip.copy(x.id);
+    setFlash({ id: x.id, text: r?.ok ? 'Copiado: pega con Ctrl+V' : (r?.error ?? 'No se pudo copiar.') });
+  };
+  const toNote = (x: KrooClipItem) => {
+    const id = actions.addNote();
+    actions.editNote(id, { title: firstLine(x.text) || 'Del portapapeles', body: x.text });
+    setFlash({ id: x.id, text: 'Guardado en Notas' });
+  };
+  const toIdea = async (x: KrooClipItem) => {
+    const link = x.kind === 'link';
+    const r = await kroopyOp('idea.add', link ? { title: `Idea de ${firstLine(x.text).replace(/^https?:\/\/(www\.)?/, '').slice(0, 60)}`, reference: x.text.trim().slice(0, 1000) } : { title: firstLine(x.text), description: x.text.slice(0, 4000) });
+    setFlash({ id: x.id, text: (r as { ok?: boolean })?.ok ? 'Idea guardada en KROOPY' : 'No se pudo guardar en KROOPY' });
+  };
+  const keys = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') setSel((i) => Math.min(items.length - 1, i + 1));
+    else if (e.key === 'ArrowUp') setSel((i) => Math.max(0, i - 1));
+    else if (e.key === 'Enter' && items[sel]) void copy(items[sel]);
+    else if (e.key === 'Escape') setQ('');
+    else return;
+    e.preventDefault();
+  };
+  const kpOn = kroopyOn() && !!kp.snap;
+  return (
+    <section className="card pc-card pc-clip" ref={card}>
+      <div className="card__head">
+        <h2>
+          <ClipboardList size={17} /> Portapapeles
+        </h2>
+        <span className="pc-clip__head">
+          {on && st?.hotkey && (
+            <kbd className="pc-kbd" title={st.hotkeyOk ? 'Atajo para abrirlo desde cualquier sitio' : 'Otra app usa este atajo'}>
+              {st.hotkey}
+            </kbd>
+          )}
+          {on && !!st?.items.length && (
+            <button className="icon-btn" title="Borrar el historial" aria-label="Borrar el historial" onClick={() => window.kroo?.clip.clear()}>
+              <Trash2 size={15} />
+            </button>
+          )}
+          <label className="switch" title={on ? 'Guardando lo que copias' : 'Apagado'}>
+            <input type="checkbox" checked={on} disabled={!m} onChange={(e) => window.kroo?.setMainSettings({ clipHistory: e.target.checked })} aria-label="Historial del portapapeles" />
+            <span className="switch__track" aria-hidden />
+          </label>
+        </span>
+      </div>
+      {!on ? (
+        <p className="empty">Apagado. Al encenderlo, KROO recuerda lo último que copies (texto) para volver a copiarlo o guardarlo como nota o idea.</p>
+      ) : (
+        <>
+          <div className="search pc-search">
+            <Search size={16} />
+            <input
+              ref={input}
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setSel(0);
+              }}
+              onKeyDown={keys}
+              placeholder="Busca en lo que has copiado…"
+              aria-label="Buscar en el portapapeles"
+            />
+          </div>
+          {!items.length ? (
+            <p className="empty">{q ? 'Nada coincide.' : 'Lo que copies aparecerá aquí (lo último, hasta 30).'}</p>
+          ) : (
+            <ul className="list pc-clist" role="listbox" aria-label="Lo que has copiado">
+              {items.slice(0, 30).map((x, i) => {
+                const I = CLIP_ICON[x.kind] ?? Type;
+                return (
+                  <li key={x.id} className={`pc-c ${i === sel && q ? 'is-sel' : ''} ${flash?.id === x.id ? 'is-done' : ''}`} role="option" aria-selected={i === sel}>
+                    <span className="pc-c__icon">
+                      <I size={15} />
+                    </span>
+                    <button className="pc-c__main" onClick={() => copy(x)} title="Copiar otra vez">
+                      <span className={`pc-c__text ${x.kind === 'code' ? 'is-code' : ''}`}>{x.text.length > 400 ? x.text.slice(0, 400) + '…' : x.text}</span>
+                      <span className="pc-c__meta">
+                        {flash?.id === x.id ? (
+                          <b className="pc-c__ok">
+                            <Check size={12} /> {flash.text}
+                          </b>
+                        ) : (
+                          <>
+                            {ago(x.at)} · {x.chars.toLocaleString('es-ES')} caracteres{x.cut ? ' (cortado)' : ''}
+                          </>
+                        )}
+                      </span>
+                    </button>
+                    <span className="pc-c__tools">
+                      <button className="icon-btn" title="Copiar" aria-label="Copiar" onClick={() => copy(x)}>
+                        <Copy size={14} />
+                      </button>
+                      <button className="icon-btn" title="Guardar en Notas" aria-label="Guardar en Notas" onClick={() => toNote(x)}>
+                        <NotebookPen size={14} />
+                      </button>
+                      {kpOn && (
+                        <button className="icon-btn" title="Guardar como idea en KROOPY" aria-label="Guardar como idea en KROOPY" onClick={() => void toIdea(x)}>
+                          <Lightbulb size={14} />
+                        </button>
+                      )}
+                      <button className="icon-btn" title="Quitar" aria-label="Quitar" onClick={() => window.kroo?.clip.remove(x.id)}>
+                        <X size={14} />
+                      </button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="muted small pc-clip__note">
+            Solo en memoria: se borra al cerrar KROO. Nunca guarda lo que copias desde un gestor de contraseñas ni lo que parece una contraseña, una clave o un número de tarjeta
+            {st?.skipped ? ` (${st.skipped} ${st.skipped === 1 ? 'cosa no se ha guardado' : 'cosas no se han guardado'} por eso)` : ''}.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
 type Sys = { cpuPercent?: number; memory?: { usedGB: number; totalGB: number; percent: number }; disk?: { freeGB: number; totalGB: number } | null; uptime?: string; computer?: string };
 
 function Meter({ label, value, pct, icon }: { label: string; value: string; pct: number; icon: ReactNode }) {
@@ -480,6 +657,7 @@ export default function Pc({ go }: { go: (p: Page, section?: string) => void }) 
       <div className="pc-grid">
         <div className="pc-col pc-col--main">
           <Notifications m={m} />
+          <ClipHistory m={m} />
           <ActivityLog />
         </div>
         <div className="pc-col">

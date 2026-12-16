@@ -35,6 +35,16 @@ interface KrooCalStatus {
   syncing: boolean;
 }
 
+/** Algo que copiaste (solo en memoria). */
+interface KrooClipItem {
+  id: string;
+  text: string;
+  at: number;
+  kind: 'link' | 'email' | 'code' | 'text';
+  cut?: boolean;
+  chars: number;
+}
+
 interface KrooMainSettings {
   hotkey: string;
   autostart: boolean;
@@ -60,6 +70,8 @@ interface KrooMainSettings {
   musicSource: 'any' | 'spotify';
   lyrics: boolean;
   lyricsIsland: boolean;
+  clipHistory: boolean;
+  clipHotkey: string;
   platform?: string;
 }
 
@@ -337,6 +349,13 @@ interface KrooBridge {
   reminders(): Promise<KrooReminder[]>;
   cancelReminder(id: string): Promise<boolean>;
   addReminder(text: string, at: number): Promise<{ ok: boolean; id?: string; error?: string }>;
+  clip: {
+    list(): Promise<{ items: KrooClipItem[]; on: boolean; skipped: number; hotkey: string; hotkeyOk: boolean }>;
+    copy(id: string): Promise<{ ok: boolean; error?: string }>;
+    remove(id: string): Promise<void>;
+    clear(): Promise<void>;
+    onChange(cb: () => void): () => void;
+  };
   fg: {
     watch(on: boolean): void;
     onChange(cb: (fg: { app: string; title: string } | null) => void): () => void;

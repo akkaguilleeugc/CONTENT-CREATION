@@ -48,6 +48,17 @@ contextBridge.exposeInMainWorld('kroo', {
   cancelReminder: (id) => ipcRenderer.invoke('kroo:reminders:cancel', id),
   addReminder: (text, at) => ipcRenderer.invoke('kroo:reminders:add', text, at),
   /** Enfoque: la ventana de delante (solo mientras lo pides). */
+  clip: {
+    list: () => ipcRenderer.invoke('kroo:clip:list'),
+    copy: (id) => ipcRenderer.invoke('kroo:clip:copy', String(id)),
+    remove: (id) => ipcRenderer.invoke('kroo:clip:remove', String(id)),
+    clear: () => ipcRenderer.invoke('kroo:clip:clear'),
+    onChange: (cb) => {
+      const h = () => cb();
+      ipcRenderer.on('kroo:clip', h);
+      return () => ipcRenderer.removeListener('kroo:clip', h);
+    },
+  },
   fg: {
     watch: (on) => ipcRenderer.send('kroo:fg:watch', !!on),
     onChange: (cb) => {
