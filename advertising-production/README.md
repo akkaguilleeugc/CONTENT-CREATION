@@ -4,7 +4,7 @@ Anuncio de **90 s** de KROO en dos formatos: 16:9 (3840×2160) y 9:16 (1080×192
 
 ## Estado (16 dic 2026)
 **Hecho:** el anuncio «un día con KROO» en diálogo (guion v4), con las voces de ElevenLabs (KROO = GUILLE, PERSONA = Álvaro, todas las tomas A),
-la canción «Ain't In LA» de ADÉLA (versión VEVO) de fondo con la mezcla v2 y la animación completa en los dos formatos.
+la canción «Ain't In LA» de ADÉLA (versión VEVO) en su parte más movida, efectos de sonido y transiciones (mezcla v3) y la animación completa en los dos formatos.
 La canción es solo para uso personal (verla tú y enseñársela a tus amigos, sin subirla a ningún sitio): no tiene licencia comercial.
 
 | Documento | Qué es |
@@ -13,7 +13,7 @@ La canción es solo para uso personal (verla tú y enseñársela a tus amigos, s
 | `animacion/README.md` | **Cómo está hecha la imagen** (HTML/CSS/JS renderizado fotograma a fotograma, sin After Effects) y cómo regenerarla |
 | `03-script/guion-v4-90s-dialogo.md` | **Guion actual**: 23 frases en diálogo entre KROO y la persona |
 | `04-voiceover/README.md` | Las voces, las tomas, el coste en créditos y el máster de voz |
-| `05-music-and-sound/README.md` | La canción, su análisis, el montaje a 90 s y la mezcla v2 (música más baja que el diálogo) |
+| `05-music-and-sound/README.md` | La canción, su análisis, el montaje «movido» a 90 s, los efectos de sonido y la mezcla v3 |
 | `02-storyboard/storyboard-v3-90s.md` + `frames/` | Storyboard de 90 s |
 | `KROO-anuncio-propuesta-v3.pdf` | La propuesta de 90 s (no se sube al repositorio) |
 | `01-research/investigacion.md` · `direccion-creativa.md` · `plan-tecnico.md` | Investigación, dirección creativa y plan técnico |

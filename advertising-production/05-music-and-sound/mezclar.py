@@ -1,6 +1,8 @@
 # Mezcla de audio del anuncio: voz (máster) + música, con la música bajando sola cuando hay voz.
-# uso: python3 -I mezclar.py <voz.wav> <musica.wav> <salida.wav> [v2|v1]
-#   v2 (por defecto): la música se coloca respecto al volumen de la voz (vale con cualquier archivo de canción),
+# uso: python3 -I mezclar.py <voz.wav> <musica.wav> <salida.wav> [v3|v2|v1] [efectos.wav]
+#   v3 (por defecto): como la v2, pero la música 2,5 dB más alta (pediste «un poquitín más alta») y con la pista de
+#        efectos de sonido (efectos.py), que también baja un poco (4 dB) cuando hay voz.
+#   v2: la música se coloca respecto al volumen de la voz (vale con cualquier archivo de canción),
 #        baja más bajo el diálogo y no vuelve a subir en las pausas cortas entre frases;
 #        bajo la voz baja sobre todo la parte media y aguda (donde está la voz) y menos el bajo y el bombo,
 #        para que se sigan notando.
@@ -10,6 +12,9 @@
 import subprocess, sys, os, numpy as np
 voz_p, mus_p, out = sys.argv[1], sys.argv[2], sys.argv[3]
 PERFILES = {
+    'v3': dict(NIVEL=('voz', -6.5), BAJADA_AGUDOS=-11.0, BAJADA_GRAVES=-6.0, CORTE=200.0,
+               ATAQUE=0.06, SUELTA=0.60, ANTICIPO=0.10, MANTENER=0.70, CLIMAX=78.42, CLIMAX_DB=3.0,
+               BAJADA_EFECTOS=-4.0, TECHO=-1.6),   # techo más bajo: los golpes hacen que AAC/MP3 se pasen un poco al codificar
     'v2': dict(NIVEL=('voz', -9.0),          # sin voz, la música queda 9 LU por debajo del volumen medio de la voz
                BAJADA_AGUDOS=-11.0,          # bajo la voz: lo que está por encima de 200 Hz baja 11 dB...
                BAJADA_GRAVES=-6.0,           # ...y el bajo y el bombo solo 6 dB
@@ -21,7 +26,8 @@ PERFILES = {
                ATAQUE=0.06, SUELTA=0.45, ANTICIPO=0.08, MANTENER=0.0,
                CLIMAX=78.45, CLIMAX_DB=2.0),
 }
-nombre = sys.argv[4] if len(sys.argv) > 4 else 'v2'
+nombre = sys.argv[4] if len(sys.argv) > 4 else 'v3'
+efx_p = sys.argv[5] if len(sys.argv) > 5 else None
 P = PERFILES[nombre]
 SR = 48000
 
@@ -72,12 +78,12 @@ if h:
 else:                                           # v1, tal cual se hizo: solo el anticipo
     activo = antes(habla)
 ka, ks = 1 - np.exp(-0.01/P['ATAQUE']), 1 - np.exp(-0.01/P['SUELTA'])
-def envolvente(bajada):
+def envolvente(bajada, con_nivel=True):
     g = np.zeros(nw); cur = 0.0
     for i, t in enumerate(np.where(activo, bajada, 0.0)):
         cur += (t - cur) * (ka if t < cur else ks); g[i] = cur
     tt = np.arange(nw) * 0.01
-    g = g + base + np.clip((tt - P['CLIMAX']) / 0.05, 0, 1) * P['CLIMAX_DB']
+    if con_nivel: g = g + base + np.clip((tt - P['CLIMAX']) / 0.05, 0, 1) * P['CLIMAX_DB']
     gan = np.repeat(10**(g/20), w); return np.pad(gan, (0, n-len(gan)), mode='edge')[:, None]
 if P['CORTE']:                                  # dos bandas (Linkwitz-Riley de 4.º orden: al sumarse, quedan planas)
     f = P['CORTE']
@@ -86,18 +92,23 @@ if P['CORTE']:                                  # dos bandas (Linkwitz-Riley de 
 else:
     musica = mus * envolvente(P['BAJADA_AGUDOS'])
 mezcla = voz + musica
+if efx_p:                                       # efectos: a su volumen (ya está ajustado respecto a la voz) y algo más bajos bajo la voz
+    efx = leer(efx_p); efx = np.pad(efx, ((0, max(0, n - len(efx))), (0, 0)))[:n]
+    efectos = efx * envolvente(P.get('BAJADA_EFECTOS', 0.0), con_nivel=False)
+    mezcla = mezcla + efectos
 
 guardar(mezcla, tmp)
 I0, tp0 = medir(tmp)
 # subida exacta hasta -14 LUFS con un limitador suave delante del pico (-1 dBTP); se repite si hace falta afinar
 subida, lim = -14.0 - I0, 0.82
+TECHO = P.get('TECHO', -1.0)
 for _ in range(4):
     subprocess.run(['ffmpeg','-v','error','-y','-i',tmp,'-af',f'volume={subida:.2f}dB,alimiter=limit={lim}:attack=4:release=80:level=false',
                     '-ar',str(SR),'-c:a','pcm_s24le',out],check=True)
     I, tp = medir(out)
-    if abs(I + 14.0) <= 0.2 and tp <= -1.0: break
+    if abs(I + 14.0) <= 0.2 and tp <= TECHO: break
     subida += -14.0 - I
-    if tp > -1.0: lim *= 10**((-1.1 - tp)/20)
+    if tp > TECHO: lim *= 10**((TECHO - 0.1 - tp)/20)
 os.remove(tmp)
 print(f"antes: {I0:.1f} LUFS, pico {tp0:.1f} dBTP → después: {I:.1f} LUFS, pico {tp:.1f} dBTP (subida {subida:+.1f} dB, limitador {20*np.log10(lim):.1f} dB)")
 
@@ -111,6 +122,10 @@ habla400 = Lv > (np.percentile(Lv[Lv > -60], 50) - 10)
 sin_voz = Lv < -60
 print(f"mientras se habla: la voz queda {np.median(Lv[habla400]-Lm[habla400]):.1f} LU por encima de la música "
       f"(10 % de los momentos: menos de {np.percentile(Lv[habla400]-Lm[habla400],10):.1f} LU)")
+if efx_p:
+    Lme, _ = sonoridad(musica + efectos)
+    print(f"mientras se habla: la voz queda {np.median(Lv[habla400]-Lme[habla400]):.1f} LU por encima de música + efectos "
+          f"(10 % de los momentos: menos de {np.percentile(Lv[habla400]-Lme[habla400],10):.1f} LU)")
 ref = np.median(Lv[habla400])
 for a_, b_, nom in [(5.9, 90, 'pausas sin voz'), (81.4, 88.8, 'logo (81,4–88,8 s)')]:
     sel = sin_voz & (t >= a_) & (t + 0.4 <= b_) & (Lm > -70)

@@ -1,6 +1,7 @@
 # Monta la pista de música de 90 s del anuncio a partir de «Ain't In LA» (ADÉLA), cortando por compases.
-# uso: python3 -I montar-musica.py "<cancion.mp3>" <salida.wav> [vevo|drive]
-#   vevo  (por defecto) archivo «AD LA - Aint In LA - AdelaMusicVEVO» que enviaste el 16 dic 2026
+# uso: python3 -I montar-musica.py "<cancion.mp3>" <salida.wav> [movida|vevo|drive]
+#   movida (por defecto) archivo VEVO, solo con las partes más movidas (estribillos), mezcla v3
+#   vevo  archivo «AD LA - Aint In LA - AdelaMusicVEVO» que enviaste el 16 dic 2026, con estrofas (mezcla v2)
 #   drive primer archivo, el de Drive (mezcla v1); se guarda para poder repetirla
 #
 # Cada versión del archivo tiene su propia rejilla de compases y su propio plan de cortes:
@@ -8,6 +9,20 @@
 import subprocess, sys, numpy as np
 
 PLANES = {
+    # Mismo archivo y misma rejilla que «vevo», pero con lo más movido de la canción (los estribillos y lo que les sigue,
+    # donde hay más golpes por compás), como pediste el 16 dic 2026. Los puntos fuertes de la imagen no se mueven:
+    #   00:05.9–47.3  compases 33–56  ESTRIBILLO 1 y post-estribillo: entra con «Soy KROO»
+    #   00:47.3–50.8  compases 69–70  respiro corto…
+    #   00:50.8–54.3  compases 71–72  …se van el bajo y el bombo (subida)
+    #   00:54.3–75.0  compases 73–84  ESTRIBILLO 2 con el gym, hábitos, mensajes y música
+    #   00:75.0–78.4  compases 71–72  se van otra vez el bajo y el bombo: «Tú pones las ganas; yo me acuerdo del resto»
+    #   00:78.4       compás 73       vuelve el estribillo 2 (clímax): «Una palabra… y todo en orden», logo
+    #   00:85.3–88.8  compases 103–104 final real de la canción, sin batería
+    # Cortes comprobados por armonía (croma por compás): 56→69 y 84→71 se parecen a lo que seguiría en la canción
+    # tanto como dos compases seguidos (0,67 y 0,88); 76→103 es el mismo corte que en «vevo».
+    'movida': dict(BPM=139.00, C0=0.968, T0=5.906,
+                   TRAMOS=[(33, 56), (69, 84), (71, 76), (103, None)],
+                   ADELANTO=[0.030, 0.030, 0.030], ENTRADA=0.005, CLIMAX=(73, 'estribillo 2, la segunda vez')),
     # 139,00 BPM, compás 1 en 2,695 s. Los golpes reales caen entre 10 y 30 ms después de la rejilla:
     # cada corte se hace justo antes del golpe.
     #   00:00.0–05.9  sin canción: gancho con efectos de sonido
@@ -28,7 +43,7 @@ PLANES = {
                   ADELANTO=[0.030, 0.100], ENTRADA=0.0, CLIMAX=(99, 'estribillo final')),
 }
 src, out = sys.argv[1], sys.argv[2]
-P = PLANES[sys.argv[3] if len(sys.argv) > 3 else 'vevo']
+P = PLANES[sys.argv[3] if len(sys.argv) > 3 else 'movida']
 SR = 48000
 BAR = 4 * 60 / P['BPM']
 compas = lambda n: P['C0'] + n * BAR    # compás n empieza en C0 + n·BAR

@@ -35,8 +35,8 @@ ffmpeg -f concat -safe 0 -i 09-renders/horizontal/tramos/lista.txt -c copy 09-re
 # 9:16
 node animacion/render.cjs v 09-renders/vertical/KROO-anuncio-9x16-video.mp4
 
-# unir con la mezcla v2 (ya está a −14 LUFS: no se vuelve a normalizar)
-ffmpeg -i 09-renders/horizontal/KROO-anuncio-16x9-video.mp4 -i 09-renders/audio/KROO-anuncio-mezcla-v2.wav \
+# unir con la mezcla v3 (ya está a −14 LUFS: no se vuelve a normalizar)
+ffmpeg -i 09-renders/horizontal/KROO-anuncio-16x9-video.mp4 -i 09-renders/audio/KROO-anuncio-mezcla-v3.wav \
   -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -ar 48000 -movflags +faststart 10-final-delivery/KROO-anuncio-16x9-4K.mp4
 ```
 

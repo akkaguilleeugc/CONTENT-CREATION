@@ -475,8 +475,8 @@ function drawIsle(t) {
     if (e.press) { const a = e.p.querySelector('.act'); const u2 = pr(t, e.press, e.press + 0.12) * (1 - pr(t, e.press + 0.12, e.press + 0.4)); a.style.transform = `scale(${(1 - 0.1 * u2).toFixed(3)})`; a.style.background = t >= e.press ? 'rgba(212,245,60,.32)' : ''; }
     if (e.k === 'resp') { const it = e.p.querySelector('.it'); const full = 'Sí, a las 10 en el gym de siempre'; const n = Math.round(full.length * pr(t, e.from, e.from + 0.8, E.lin)); it.textContent = full.slice(0, n) + (n < full.length && Math.floor(t * 4) % 2 ? '|' : '');
       const sd = e.p.querySelector('.send'); const u3 = pr(t, 66.75, 66.85) * (1 - pr(t, 66.85, 67.0)); sd.style.transform = `scale(${(1 - 0.15 * u3).toFixed(3)})`; }
-    if (e.k === 'player') { // misma canción que suena de fondo: tramo de los compases 25–40 (canción 44,133 s ↔ anuncio 40,438 s)
-      const st = 44.133 + (t - 40.438), dur = 182.3;
+    if (e.k === 'player') { // misma canción que suena de fondo (montaje «movida»): tramo de los compases 69–84 (canción 120,105 s ↔ anuncio 47,345 s)
+      const st = 120.105 + (t - 47.345), dur = 182.3;
       e.p.querySelector('.t0').textContent = `${Math.floor(st / 60)}:${String(Math.floor(st % 60)).padStart(2, '0')}`;
       const rm = dur - st; e.p.querySelector('.t1').textContent = `-${Math.floor(rm / 60)}:${String(Math.floor(rm % 60)).padStart(2, '0')}`;
       e.p.querySelector('.bar b').style.width = ((st / dur) * 100).toFixed(2) + '%';
