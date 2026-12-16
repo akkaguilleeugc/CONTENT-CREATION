@@ -1,6 +1,48 @@
-# Dirección de voz · anuncio de 90 s (guion v3)
+# Dirección de voz · anuncio de 90 s
 
-## Voces y modelo (16 dic 2026)
+## Versión actual: guion v4 en diálogo (16 dic 2026)
+Primero se grabó la v3 (abajo). Al escucharla comentaste dos cosas:
+- GUILLE sonaba **a veces sensual**. Lo causaban las indicaciones *softly*, *warmly*, *sincere*, *chuckles softly* y las pausas largas.
+- Álvaro **hablaba muy poco**.
+
+**Qué se hizo:**
+- **Guion v4 en diálogo** (`03-script/guion-v4-90s-dialogo.md`): Álvaro le pide cosas a KROO en cada momento del día. Pasa de 4 a 10 frases.
+- **GUILLE** con indicaciones de amigo con energía: *cheerful*, *upbeat*, *friendly*, *confident*, *energetic*, *happy*, *excited*. Ninguna íntima y sin pausas largas.
+- **Álvaro:** *casually*, *excited*, *determined*, *breathless* (gym) y *relaxed*.
+- **Se reutilizan** sus tomas de la v3 para las frases 1, 2, 12 («Vale, vale») y 22.
+
+| # | Voz | Lo que recibe ElevenLabs |
+|---|---|---|
+| 3 | GUILLE | `[cheerful] ¿Sí? Dame unas cuantas.` |
+| 4 | GUILLE | `[friendly] Soy /ˈkɾu/. Vivo arriba de tu pantalla: solo tienes que decir mi nombre.` |
+| 5 | Álvaro | `[casually] /ˈkɾu/, ¿qué tengo hoy?` |
+| 6 | GUILLE | `[upbeat] Te lo cuento: miro tu calendario y te organizo el día en bloques.` |
+| 7 | Álvaro | `[excited] /ˈkɾu/, apunta esta idea.` |
+| 8 | GUILLE | `[excited] ¡Guardada! [friendly] Luego te escribo el guion con tu estilo y, mientras grabas, no te interrumpo.` |
+| 9 | GUILLE | `[upbeat] Después, subtítulos y copy: te digo qué te funciona y cuándo publicar, y te aviso antes.` |
+| 10 | Álvaro | `[determined] /ˈkɾu/, modo estudio.` |
+| 11 | GUILLE | `[confident] Hecho: cierro distracciones, pongo tu música y empieza el enfoque.` |
+| 13 | Álvaro | `[casually] /ˈkɾu/, busca la factura de marzo.` |
+| 14 | GUILLE | `[cheerful] Aquí la tienes. [confident] Archivos, volumen, capturas: lo que me pidas. Lo delicado, con tu permiso.` |
+| 15 | Álvaro | `[breathless] Press banca: cuatro series de ocho.` |
+| 16 | GUILLE | `[energetic] Anotado. Te cuento el descanso y lo que toca la próxima vez.` |
+| 17 | GUILLE | `[cheerful] Hábitos, agua, sueño, peso: me lo dices y lo apunto.` |
+| 18 | GUILLE | `[friendly] Tus mensajes, con la respuesta lista. [happy] Tu música, con la letra.` |
+| 19 | GUILLE | `[upbeat] Y fuera del PC, me tienes en el móvil.` |
+| 20 | Álvaro | `[relaxed] /ˈkɾu/, ¿qué tal la semana?` |
+| 21 | GUILLE | `[happy] Lo repasamos juntos. [confident] Tú pones las ganas; yo me acuerdo del resto.` |
+| 23 | GUILLE | `[confident] …y todo en orden.` |
+
+- **Tomas:** 19 frases nuevas × 2 tomas = 38, sin fallos. Están en `originales-v4/`, junto con las copias de las 4 frases de Álvaro reutilizadas (46 archivos).
+- **Coste:** 1.186 créditos. La cuenta tiene usados 7.278 de 131.000.
+- **Escuchas:** `escuchas/KROO-anuncio-dialogo-tomasA.mp3` y `…tomasB.mp3`, con sus tiempos en `escuchas/v4-todasA.tsv` y `v4-todasB.tsv`.
+- **Máster:** `python3 -I 04-voiceover/colocar.py 04-voiceover/originales-v4 <23 letras A/B> 04-voiceover/kroo-anuncio-voz-master.wav`
+
+---
+
+## Primera versión: guion v3 (grabada, sustituida por la v4)
+
+### Voces y modelo
 | Papel | Voz de ElevenLabs | voice_id | Notas |
 |---|---|---|---|
 | **KROO** | **GUILLE**: tu clon profesional, castellano | `FlzIUXBUk0AteLf7qBH9` | KROO siempre usa esta voz |

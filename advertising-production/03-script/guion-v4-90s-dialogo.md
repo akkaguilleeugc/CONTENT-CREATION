@@ -1,4 +1,9 @@
-# Guion v4 · 90 s · «Un día con KROO», en diálogo (propuesta)
+# Guion v4 · 90 s · «Un día con KROO», en diálogo
+
+**Aprobado y grabado el 16 dic 2026.** Sustituye a la v3.
+
+- Tomas en `04-voiceover/originales-v4/`.
+- Tiempos reales de la voz en «Montaje: tiempos reales», al final de este documento.
 
 ## Qué cambia respecto a la v3
 Cambia por lo que comentaste después de escuchar las voces del 16 dic:
@@ -58,3 +63,27 @@ Los supers de pantalla y el cierre (kroopy.es, Windows, móvil) son los mismos q
 - **Se reutilizan** las tomas de Álvaro de las frases 1, 2, 12 y 22, que no cambian.
 - **Se generan de nuevo** las 13 frases de KROO y las 6 frases nuevas de Álvaro: 1.198 caracteres con indicaciones, unos **1.200 créditos** con 2 tomas de cada una.
 - **Plan B**, si a GUILLE aún se le escapa ese tono: las frases de KROO con **Multilingual v2**, el modelo de tu app, con un poco más de estilo.
+
+## Montaje: tiempos reales con la voz grabada
+Los tiempos de la tabla de arriba eran estimaciones. La voz real deja este mapa; las tomas B, en `04-voiceover/escuchas/v4-todasB.tsv`, son casi iguales.
+- Hasta las 16:00, todo cae en su sitio.
+- Desde «Vale, vale», el diálogo va seguido y el domingo acaba unos 2 s más tarde. Por eso el **clímax de la música pasa de 01:15.5 a ≈ 01:17.9**,
+  justo en «yo me acuerdo del resto», y desde ahí se corta al cierre.
+- No se recorta ninguna palabra ni se acelera la voz: los cortes del vídeo siguen a la voz.
+
+| Momento | Voz (toma A) | Plano |
+|---|---|---|
+| Gancho y llamada | 00:00.2–05.7 | 00:00–06.0 |
+| Revelación | 00:06.0–10.1 | 00:06.0–11.8 |
+| 08:30 | 00:12.0–17.5 | 00:11.8–19.0 |
+| 10:00 | 00:19.2–26.4 | 00:19.0–26.8 |
+| 12:00 | 00:27.0–32.9 | 00:26.8–33.4 |
+| 16:00 | 00:33.6–40.0 | 00:33.4–40.4 |
+| 16:20 (el aviso) | 00:40.6–43.2 | 00:40.4–43.4 |
+| En tu PC | 00:43.6–52.6 | 00:43.4–52.8 |
+| 19:00 gym | 00:53.0–59.4 | 00:52.8–59.6 |
+| Todos los días (trackers) | 00:59.7–64.3 | 00:59.6–64.4 |
+| Todo el día | 01:04.6–08.7 | 01:04.4–08.9 |
+| Fuera de casa | 01:09.0–11.4 | 01:08.9–11.6 |
+| Domingo | 01:11.7–18.4 | 01:11.6–18.6 · clímax ≈ 01:17.9 |
+| Cierre | 01:18.9–21.3 | 01:18.6–30.0 (logo, kroopy.es, Windows y móvil) |

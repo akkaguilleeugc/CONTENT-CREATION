@@ -1,0 +1,24 @@
+linea	voz	toma	guion	empieza	acaba	desfase
+1	ALVARO	A	0.20	0.20	3.14	+0.00
+2	ALVARO	A	2.80	3.26	3.71	+0.46
+3	GUILLE	A	3.80	3.83	5.74	+0.03
+4	GUILLE	A	6.00	6.04	10.06	+0.04
+5	ALVARO	A	12.00	12.00	13.38	+0.00
+6	GUILLE	A	respuesta	13.63	17.50	
+7	ALVARO	A	19.20	19.20	20.91	+0.00
+8	GUILLE	A	respuesta	21.16	26.38	
+9	GUILLE	A	27.00	27.00	32.89	+0.00
+10	ALVARO	A	33.60	33.60	35.17	+0.00
+11	GUILLE	A	respuesta	35.42	40.00	
+12	ALVARO	A	respuesta	40.60	43.22	
+13	ALVARO	A	respuesta	43.57	45.51	
+14	GUILLE	A	respuesta	45.76	52.60	
+15	ALVARO	A	respuesta	52.95	55.70	
+16	GUILLE	A	respuesta	55.95	59.36	
+17	GUILLE	A	respuesta	59.71	64.28	
+18	GUILLE	A	respuesta	64.58	68.72	
+19	GUILLE	A	respuesta	69.02	71.37	
+20	ALVARO	A	respuesta	71.72	73.41	
+21	GUILLE	A	respuesta	73.66	78.36	
+22	ALVARO	A	78.00	78.86	79.84	+0.86
+23	GUILLE	A	respuesta	79.96	81.30	
