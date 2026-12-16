@@ -17,3 +17,4 @@ motion/out/kroopy-showreel-parts.txt
 
 # Local Netlify folder
 .netlify
+motion/out/*-prores4444.mov

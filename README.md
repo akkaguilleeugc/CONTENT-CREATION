@@ -80,7 +80,7 @@ netlify/functions/                  la nube de KROOPY: api.mts (/api/*) y push-c
 netlify/server/                     cuentas, almacenamiento (Netlify Blobs), Web Push
 supabase/migrations/0001_init.sql   esquema relacional + RLS + bucket privado (alternativa opcional)
 landing/ (public/landing)           landing page de marca
-motion/                             vídeo de 15 s y vídeo de lanzamiento de 80 s (fuente HTML + render)
+motion/                             vídeo de 15 s, vídeos de lanzamiento y overlay de Instagram (fuente HTML + render)
 ```
 
 ### Persistencia
@@ -215,6 +215,97 @@ node render.cjs video 4     # 4 procesos en paralelo → ../out/kroopy-launch-80
 
 ```bash
 cd motion/kroopy-devices && node build.cjs && node render.cjs audio && node render.cjs video 4
+```
+
+## Overlay «Sígueme en Instagram» (7 s, 4K, fondo transparente) — `motion/ig-follow/`
+
+Horizontal 16:9, 3840×2160 a 60 fps, para meterlo encima del vídeo de YouTube cuando digas «sígueme en Instagram». La secuencia:
+
+1. El logo de Instagram aparece con rebote, se estira en una barra y se abre en la tarjeta del perfil de @akkaguillee (con inclinación 3D).
+2. Entran la foto con el anillo de historia, el usuario con el verificado, los contadores subiendo (72 publicaciones · 14.999 seguidores · 948 seguidos) y la bio.
+3. La cámara hace zoom al botón, el cursor pasa a mano y hace clic: «Follow» → «Following», el contador pasa a 15.000 y salen corazones.
+4. La cámara se aleja y la tarjeta vuelve a convertirse en el logo.
+
+Sin música, solo efectos: pop, whooshes, tics del contador, clic de ratón y campanita de éxito.
+
+Hay dos versiones con la misma animación:
+
+- **Pantalla completa** (`instagram-follow-overlay-4k60-*`): la tarjeta es grande y el zoom llega casi hasta los bordes. Úsala a tamaño completo.
+- **Compacta** (`instagram-follow-overlay-compact-4k60-*`): la tarjeta es algo más pequeña y el zoom más suave. Nada (tarjeta, sombra, corazones, cursor) se acerca nunca a menos de ~80 px (en 1080p) de ningún borde. Puedes reducirla y colocarla en cualquier esquina o lado sin que se corte.
+
+| Archivo | Qué es |
+|---|---|
+| `motion/out/instagram-follow-overlay[-compact]-4k60-iphone-hevc-alpha.mov` | **Para CapCut en iPhone.** HEVC con canal alfa: se pone encima y ya es transparente, sin croma. El color va premultiplicado por el alfa, que es como lo mezcla iOS; así los brillos suaves no salen con bordes duros |
+| `motion/out/instagram-follow-overlay-4k60-prores4444.mov` | **Principal.** ProRes 4444 con canal alfa + audio PCM 24 bit (Premiere, DaVinci, Final Cut, After Effects, CapCut PC). No está en git (pesa demasiado para GitHub) |
+| `motion/out/instagram-follow-overlay-4k60-alpha.webm` | VP9 con alfa + Opus (ligero; OBS, navegadores, Kdenlive, Shotcut) |
+| `motion/out/instagram-follow-overlay-4k60-greenscreen.mp4` | Fondo verde #00FF00 para editores sin alfa (CapCut móvil, InShot…): aplicar «croma» |
+| `motion/out/instagram-follow-overlay-4k60-preview.mp4` | Solo para verlo, sobre un fondo oscuro |
+| `motion/out/ig-follow-sfx.wav` | Los efectos de sonido por separado (48 kHz · 24 bit) |
+| `motion/ig-follow/profile.json` | Usuario, nombre, bio, enlace y números: cámbialos aquí y vuelve a renderizar |
+| `motion/ig-follow/src.html` | Composición `window.seek(t)` (abre `ig-follow.html?preview#t=3.3` para ver un instante) |
+| `motion/ig-follow/sfx.py` | Efectos sintetizados, colocados en los tiempos que exporta la propia animación |
+| `motion/ig-follow/render.cjs` | Fotogramas 4K RGBA a 60 fps (3 subfotogramas mezclados en alfa premultiplicado = desenfoque de movimiento sin bordes oscuros) y codificación |
+
+```bash
+cd motion/ig-follow && node build.cjs && cd .. && node ig-follow/render.cjs cues \
+  && python3 ig-follow/sfx.py out/ig-follow-cues.json out/ig-follow-sfx.wav \
+  && node ig-follow/render.cjs frames 4 && node ig-follow/render.cjs encode \
+  && FFMPEG_HEVC=/ruta/a/ffmpeg-7.1-o-superior node ig-follow/render.cjs hevc
+# versión compacta: lo mismo con VARIANT=compact delante de frames, encode y hevc
+```
+
+## Overlay «Suscríbete en YouTube» (7 s, 4K, fondo transparente) — `motion/yt-subscribe/`
+
+Igual que el de Instagram, pero con tu canal de YouTube (★AKKAGUILLEE★ · @akkaguillee). La secuencia:
+
+1. El logo de YouTube aparece con rebote y se abre en la tarjeta del canal, con la interfaz en español.
+2. Entran el banner (redibujado en vectorial: papel crema, garabatos amarillos y «akkaguillee» en negro), la foto, el nombre con el verificado, los contadores (9.999 suscriptores · 120 vídeos), la descripción, el enlace y los botones «Suscribirse» y «Comunidad».
+3. Un brillo de colores recorre el botón. La cámara se acerca, el cursor hace clic: «Suscribirse» → «Suscrito», el contador pasa a 10.000, salen iconos de play y la campana se agita.
+4. La cámara se aleja y la tarjeta vuelve a convertirse en el logo.
+
+Sonido: pop, whooshes, garabatos, tics del contador, clic, campanita de éxito y la campana de notificación.
+
+| Archivo | Qué es |
+|---|---|
+| `motion/out/youtube-subscribe-overlay-compact-4k60-iphone-hevc-alpha.mov` | **Para esquinas y laterales, en CapCut iPhone.** HEVC con alfa (color premultiplicado). Nada se acerca a menos de ~67 px (en 1080p) de ningún borde |
+| `motion/out/youtube-subscribe-overlay-4k60-iphone-hevc-alpha.mov` | Lo mismo a pantalla completa (el zoom llega a los bordes) |
+| `motion/out/youtube-subscribe-overlay[-compact]-4k60-prores4444.mov` | ProRes 4444 con alfa para editores de escritorio. No está en git (pesa demasiado) |
+| `motion/out/youtube-subscribe-overlay[-compact]-4k60-alpha.webm` · `-greenscreen.mp4` · `-preview.mp4` | WebM con alfa, fondo verde y vista previa |
+| `motion/yt-subscribe/channel.json` | Nombre, usuario, números, descripción, enlace, texto del banner y textos de los botones |
+
+```bash
+cd motion && node yt-subscribe/build.cjs && node yt-subscribe/render.cjs cues \
+  && python3 yt-subscribe/sfx.py out/yt-subscribe-cues.json out/yt-subscribe-sfx.wav \
+  && node yt-subscribe/render.cjs frames 4 && node yt-subscribe/render.cjs encode \
+  && FFMPEG_HEVC=/ruta/a/ffmpeg-7.1-o-superior node yt-subscribe/render.cjs hevc
+# versión compacta: lo mismo con VARIANT=compact delante de frames, encode y hevc
+```
+
+## Overlay «Sígueme en TikTok» (7 s, 4K, fondo transparente) — `motion/tt-follow/`
+
+Lo mismo con tu perfil de TikTok (GUILLE★ · @akkaguillee), con la interfaz en inglés como en tu app. La secuencia:
+
+1. El logo de TikTok entra con el glitch cian/rojo típico de la marca y se abre en la tarjeta del perfil, con un brillo morado arriba.
+2. Entran el nombre con el verificado, el usuario, la foto, los contadores subiendo (948 Following · 14,999 Followers · 1.2M Likes), la bio y los botones «Follow» y «Message».
+3. Un anillo rojo con su sombra cian late alrededor de «Follow». La cámara se acerca, el cursor hace clic: «Follow» → «Following», Followers pasa a 15K y salen corazones rojos y cian.
+4. La cámara se aleja y la tarjeta vuelve a ser el logo, con otro glitch.
+
+Sonido: pop, glitch digital, whooshes, tics del contador, clic, campanita de éxito y burbujas de los corazones.
+
+| Archivo | Qué es |
+|---|---|
+| `motion/out/tiktok-follow-overlay-compact-4k60-iphone-hevc-alpha.mov` | **Para esquinas y laterales, en CapCut iPhone.** HEVC con alfa (color premultiplicado). Nada se acerca a menos de ~57 px (en 1080p) de ningún borde |
+| `motion/out/tiktok-follow-overlay-4k60-iphone-hevc-alpha.mov` | Lo mismo a pantalla completa (el zoom llega a los bordes) |
+| `motion/out/tiktok-follow-overlay[-compact]-4k60-prores4444.mov` | ProRes 4444 con alfa para editores de escritorio. No está en git (pesa demasiado) |
+| `motion/out/tiktok-follow-overlay[-compact]-4k60-alpha.webm` · `-greenscreen.mp4` · `-preview.mp4` | WebM con alfa, fondo verde y vista previa |
+| `motion/tt-follow/profile.json` | Nombre, usuario, números, bio, enlace y textos de los botones |
+
+```bash
+cd motion && node tt-follow/build.cjs && node tt-follow/render.cjs cues \
+  && python3 tt-follow/sfx.py out/tt-follow-cues.json out/tt-follow-sfx.wav \
+  && node tt-follow/render.cjs frames 4 && node tt-follow/render.cjs encode \
+  && FFMPEG_HEVC=/ruta/a/ffmpeg-7.1-o-superior node tt-follow/render.cjs hevc
+# versión compacta: lo mismo con VARIANT=compact delante de frames, encode y hevc
 ```
 
 ## Atajos
