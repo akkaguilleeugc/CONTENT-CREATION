@@ -34,6 +34,7 @@ export const pushStore = () => open('kroopy-push');
 export const aiStore = () => open('kroopy-ai');
 export const metricsStore = () => open('kroopy-metrics');
 export const socialStore = () => open('kroopy-social');
+export const krooStore = () => open('kroopy-kroo');
 
 /* ── one person's synced records ── */
 export interface StoredRow {

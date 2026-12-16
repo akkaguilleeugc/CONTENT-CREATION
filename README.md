@@ -25,7 +25,7 @@ La primera vez aparece una bienvenida: empieza con el espacio vacío o carga **d
 | **Calendar** | Mes / Semana / Día / Agenda, filtros por plataforma y tipo de actividad, arrastrar para reprogramar (fechas y horas), crear desde cualquier día u hora, línea de "ahora", experiencia propia en móvil. |
 | **Tasks** | My Day, Upcoming, All Tasks (reordenable por arrastre), Completed; subtareas, recurrencia (diaria, laborables, semanal, mensual), recordatorios, categorías, prioridad, vínculo a vídeos. |
 | **Trackers** | Hábitos configurables (diario, laborables, días concretos, X por semana) con racha, % de cumplimiento y mapa de calor de 26 semanas; objetivos diarios → anuales con progreso **automático** (vídeos publicados/producidos, tareas, ideas, check-ins, horas, seguidores) o manual; productividad con temporizador de foco, horas, días productivos. |
-| **Analytics** | Registro manual por publicación (views, likes, comentarios, compartidos, guardados, alcance, seguidores), engagement calculado, evolución temporal, por plataforma, mensual, formatos, top posts, comparador de hasta 3 publicaciones, filtros por plataforma/fecha/categoría/formato, comparación con el periodo anterior. |
+| **Analytics** | Importación del archivo de métricas de TikTok Studio, YouTube Studio o Meta Business Suite, registro manual por publicación (views, likes, comentarios, compartidos, guardados, alcance, seguidores), engagement calculado, evolución temporal, por plataforma, mensual, formatos, top posts, comparador de hasta 3 publicaciones, filtros por plataforma/fecha/categoría/formato, comparación con el periodo anterior. |
 | **Brand Kit** | **Tu marca, no la de la app**: empieza vacío y se construye con lo que subes. Asistente de 4 pasos (nombre e historia, logo, colores, tipografías), logo principal + símbolo + variantes (vista previa sobre tus colores), gestor de paletas y colores (copiar HEX/RGB, contraste WCAG), combinaciones, **tipografías propias** (subes .otf/.ttf/.woff/.woff2 y se renderizan de verdad con la API FontFace, o usas una instalada), jerarquía tipográfica, reglas *do / don't* editables, moodboard de referencias y assets de marca. |
 | **Asset Library** | Subida por arrastre a cualquier parte de la página, carpetas, etiquetas, tipos, grid/lista, previsualización (imagen, vídeo, audio, PDF), descarga, renombrar, vincular a vídeos manteniendo las relaciones. |
 | **Global** | Command palette (`⌘/Ctrl K`), creación rápida (`N`), atajos `G + letra`, notificaciones calculadas, recordatorios (toast + notificación del navegador), tema claro/oscuro/sistema, toasts con *deshacer*, confirmaciones, estados vacíos, skeletons, `prefers-reduced-motion`. |
@@ -137,6 +137,25 @@ Chat en `/ai` (menú lateral y Kroo en el Overview): respuestas en streaming, de
 - **Vistas previas aisladas:** los despliegues de rama usan almacenes `*-preview`, separados de las cuentas reales de kroopy.es.
 
 Auditoría, decisiones y etapas: [`docs/KROOPY_AI_PLAN.md`](docs/KROOPY_AI_PLAN.md).
+
+## KROO dentro de KROOPY (web y móvil)
+
+Lo que hace KROO en el PC (`kroo/`), en kroopy.es, con la misma cuenta. Código en `src/features/kroo/` (el motor de voz se carga aparte y solo con la sesión iniciada).
+
+- **Isla de KROO en todas las páginas** (`Island.tsx`): Kroo abajo a la derecha; tócalo o pulsa **Alt+K** y habla. Con *manos libres* activado, basta decir «KROO» en cualquier página. Muestra lo que oyó, la respuesta, las acciones con **Deshacer** y el temporizador de enfoque. No sale en `/kroo` ni en `/ai`; en el móvil queda encima de la barra de abajo.
+- **Resumen de la mañana** (`briefing.ts`, `layer.tsx`): tareas, calendario (también el de Google), contenido del día, gym, hábitos e ideas en la bandeja. Llega como notificación push a la hora elegida (08:30 por defecto, también con KROOPY cerrado) y en la isla al abrir KROOPY; si lo activas, KROO lo lee en voz alta al primer toque.
+- **«Tu semana»**: el último día de la semana a las 19:00 (push) y en la isla, con tareas, días de gym, vídeos, minutos creando, ideas y hábitos frente a la semana anterior, récords del gym, objetivos, lo atrasado y lo de la semana que viene. `/?review=week` la abre.
+- **Rutinas por frase** (`routines.ts`, `RoutinesEditor.tsx`): «modo grabación», «me voy al gym», «a trabajar», «fin del día»… y las tuyas. Se reconocen en el dispositivo (al instante y gratis) solo si dices la frase sola; en una frase más larga va a la IA. Pasos: abrir una sección o una web, enfoque, entreno, tarea, hábito, recordatorio en N minutos, organizar el día, resumen y decir algo.
+- **Tiempo y búsqueda web**: herramientas `get_weather` (Open-Meteo, sin clave; tu ciudad en *Ajustes → KROO*) y `web_search` (búsqueda web del proveedor de IA, unos 0,01 $ por búsqueda, se suma al gasto del mes).
+- **Google Calendar (u Outlook, iCloud), solo lectura** (`netlify/server/calendar.ts`, `netlify/functions/kroo.mts`): pegas la *dirección secreta en formato iCal*; se guarda **cifrada** (AES-256-GCM) en tu cuenta y no se vuelve a mostrar ni se registra. Solo se aceptan direcciones de Google, Outlook e iCloud por https (también tras redirecciones). Los eventos salen en el Calendario (borde discontinuo, no se arrastran), en *Hoy*, en el resumen y en las respuestas de KROO. Se borran del dispositivo al cerrar sesión.
+- **Estudio → Publicación**: **Escríbelo con Kroo** (texto y hashtags con el estilo de tus otros textos, `/api/ai/caption`) y **Subtítulos (.srt)**: el audio se saca del vídeo en el navegador (el vídeo no sale del dispositivo), se envía en trozos de menos de un minuto a 16 kHz (`/api/ai/subtitles`, ~0,006 $/min, hasta 20 min) y el .srt, con líneas cortas para vertical, se descarga y se guarda en los archivos del vídeo.
+- **Analítica → Importar archivo** (`src/lib/metricsImport.ts`): CSV/Excel de TikTok Studio, el .zip de YouTube Studio o el CSV de Meta Business Suite. Adivina las columnas (es/en), la red y el formato de fechas; importar otra vez actualiza en vez de duplicar y enlaza con tus vídeos por título.
+- **Pegar como idea** (Ideas y creación rápida): lo que has copiado (texto o enlace) pasa a la bandeja; el portapapeles solo se lee al tocar el botón.
+- **Gasto del mes** en *Ajustes → KROO*, junto a todo lo anterior.
+
+Lo que la web no puede hacer (los navegadores no lo permiten) y sigue siendo del KROO del PC: notificaciones del sistema, controlar el PC o el móvil, la isla por encima de otras apps, atajos globales y escuchar «KROO» con la página cerrada o la pantalla apagada. Spotify necesitaría una app de desarrollador de Spotify propia.
+
+Pruebas: `KROOPY_AI_MOCK=1 netlify dev` ensaya también `get_weather` (di «qué tiempo…»).
 
 ## Idiomas
 

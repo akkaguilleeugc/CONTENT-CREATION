@@ -23,6 +23,8 @@
     "ai": "^7.0.181",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
+    "fflate": "^0.8.4",
+    "ical.js": "^2.2.1",
     "idb-keyval": "^6.3.0",
     "liquid-glass-react": "^1.1.1",
     "lucide-react": "^1.78.0",

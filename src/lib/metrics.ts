@@ -39,7 +39,7 @@ export function kpis(db: DB, now = new Date()) {
   };
 }
 
-export type AgendaKind = 'task' | 'publish' | 'recording' | 'editing' | 'event' | 'habit';
+export type AgendaKind = 'task' | 'publish' | 'recording' | 'editing' | 'event' | 'habit' | 'google';
 export interface AgendaItem {
   key: string;
   kind: AgendaKind;

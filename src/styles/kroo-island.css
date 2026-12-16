@@ -1,0 +1,613 @@
+/* ─────────────── KROO island (every page) ─────────────── */
+.kisland {
+  --kisland-b: 20px;
+  position: fixed;
+  z-index: 75;
+  right: 20px;
+  bottom: var(--kisland-b);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+  transition: bottom var(--dur-3, 320ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.kisland > * {
+  pointer-events: auto;
+}
+/* The gym rest timer sits at the bottom centre: on narrow screens KROO moves up above it. */
+@media (max-width: 1100px) {
+  .app:has(.restbar) .kisland {
+    --kisland-b: 88px;
+  }
+}
+@media (max-width: 767px) {
+  .kisland {
+    --kisland-b: calc(var(--bottomnav-h) + 22px + env(safe-area-inset-bottom));
+    right: 12px;
+  }
+  .app:has(.restbar) .kisland {
+    --kisland-b: calc(var(--bottomnav-h) + 86px + env(safe-area-inset-bottom));
+  }
+  body.kb-open .kisland {
+    display: none;
+  }
+}
+
+.kisland__dock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kisland__orb {
+  --lvl: 0;
+  position: relative;
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--glass, rgba(20, 24, 30, 0.72));
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  animation: kisland-in 420ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+.kisland__orb::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--lime);
+  opacity: 0;
+  transform: scale(calc(1 + var(--lvl) * 0.22));
+  transition: opacity 200ms ease;
+  pointer-events: none;
+}
+.kisland--listening .kisland__orb::before,
+.kisland--hearing .kisland__orb::before {
+  opacity: 0.85;
+}
+.kisland--speaking .kisland__orb::before {
+  opacity: 0.55;
+  border-color: var(--text-2);
+}
+.kisland__orb .mascot {
+  cursor: pointer;
+}
+/* hands-free on: a small dot says «I'm listening for KROO» */
+.kisland__ear {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 2px var(--surface);
+  animation: kisland-breathe 2.4s ease-in-out infinite;
+}
+.kisland__mic {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--lime);
+  color: #0b0f14;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  animation: kisland-pop 220ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+.kisland__mic--idle {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.kisland__mic svg {
+  width: 18px;
+  height: 18px;
+}
+.kisland__mic:active {
+  transform: scale(0.94);
+}
+.kisland__timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--r-pill);
+  background: var(--glass, rgba(20, 24, 30, 0.72));
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  text-decoration: none;
+}
+.kisland__timer svg {
+  width: 14px;
+  height: 14px;
+  color: var(--lime);
+}
+
+/* the card */
+.kisland__card {
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(440px, calc(100dvh - 200px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  background: var(--glass-strong, var(--surface));
+  backdrop-filter: blur(26px) saturate(170%);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.55);
+  transform-origin: bottom right;
+  animation: kisland-card 240ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  overflow: hidden;
+}
+.kisland__head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px 6px 16px;
+}
+.kisland__status {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kisland__icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.kisland__icon:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.kisland__icon svg {
+  width: 16px;
+  height: 16px;
+}
+.kisland__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.kisland__you {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 6px 11px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--surface-2);
+  font-size: 13.5px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.kisland__reply {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.kisland__reply p {
+  margin: 0;
+}
+.kisland__text {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.kisland__hint {
+  margin: 0;
+  font-size: 13px;
+}
+.kisland__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kisland__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.kisland__chip svg {
+  width: 14px;
+  height: 14px;
+}
+.kisland__chip--lime {
+  background: var(--lime);
+  border-color: transparent;
+  color: #0b0f14;
+  align-self: flex-start;
+}
+.kisland__link {
+  color: var(--lime-ink, var(--text));
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+@keyframes kisland-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.85);
+  }
+}
+@keyframes kisland-card {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+@keyframes kisland-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes kisland-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kisland__orb,
+  .kisland__card,
+  .kisland__mic,
+  .kisland__ear {
+    animation: none;
+  }
+  .kisland__orb::before {
+    transform: none;
+  }
+}
+
+/* ─────────────── routines editor ─────────────── */
+.kroutines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kroutine {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.kroutine--off {
+  opacity: 0.6;
+}
+.kroutine__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.kroutine__phrases {
+  margin: 0;
+  font-size: 13px;
+}
+.kroutine__steps {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.kroutine__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+.kroutine__chip button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.kroutine__chip svg,
+.kstep__tools svg {
+  width: 14px;
+  height: 14px;
+}
+.kstep {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 8px;
+  align-items: center;
+  padding: 10px 10px 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+}
+.kstep__type {
+  font-size: 13px;
+  font-weight: 600;
+}
+.kstep__fields {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.kstep__fields > * {
+  flex: 1 1 160px;
+}
+.kstep__min {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 110px !important;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.kstep__tools {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  gap: 2px;
+}
+.kstep__tools button {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.kstep__tools button:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* ─────────────── «Your week» ─────────────── */
+.kweek {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.kweek__lead {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.kweek__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+.kweek__stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.kweek__stat > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-2);
+}
+.kweek__stat b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.kweek__stat span {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.kweek__stat small {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-3, var(--text-2));
+  font-variant-numeric: tabular-nums;
+}
+.kweek__stat small.up {
+  color: var(--success, #3ecf8e);
+}
+.kweek__stat small.down {
+  color: var(--danger, #ff6b6b);
+}
+.kweek section h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.kweek section h4 svg {
+  width: 15px;
+  height: 15px;
+}
+.kweek section ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+.kweek section p {
+  margin: 0;
+  font-size: 14px;
+}
+ul.kweek__habits,
+ul.kweek__next {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kweek__habits li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px auto;
+  align-items: center;
+  gap: 10px;
+}
+.kweek__habits li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kweek__bar {
+  --p: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--lime) calc(var(--p) * 100%), var(--surface-3, var(--border)) 0);
+}
+.kweek__next li {
+  display: grid;
+  grid-template-columns: 64px auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+}
+.kweek__day {
+  font-size: 12.5px;
+  color: var(--text-2);
+  text-transform: capitalize;
+}
+.kweek__kind {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.kweek__kind--publish,
+.kweek__kind--record {
+  background: var(--lime);
+  border-color: transparent;
+  color: #0b0f14;
+}
+
+/* Settings → KROO */
+.setting-row--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+/* in a column, the row's «flex-basis: 260px» would become a height */
+.setting-row--stack > div:first-child {
+  flex: none;
+}
+.setting-row--stack > form,
+.setting-row--stack > .row {
+  justify-content: flex-end;
+}
+.kcal-help {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.kspend {
+  display: block;
+  width: 100%;
+}
+
+/* Read-only events from the linked calendar (Calendar page) */
+.cal-chip--google {
+  cursor: pointer;
+  background: transparent;
+  box-shadow: none;
+  border: 1px dashed color-mix(in srgb, var(--text-3) 60%, transparent);
+}
+.cal-chip--google:hover {
+  background: color-mix(in srgb, var(--text-3) 12%, transparent);
+}
+.agenda__kind--google {
+  color: var(--text-2);
+}
+
+/* Content Studio → Publish: caption with Kroo + subtitles */
+.pub-ai {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Analytics → import a metrics file */
+.mimport__facts,
+.mimport__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mimport__cols {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mimport__chip {
+  font-size: 11.5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mimport__chip b {
+  color: var(--text);
+  font-weight: 600;
+}

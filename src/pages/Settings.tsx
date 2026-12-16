@@ -1,4 +1,4 @@
-import { Cloud, Languages, ShieldCheck, Smartphone, Bell, Database, Download, Keyboard, Layers, ListChecks, MessageSquareHeart, Palette, Plug, Plus, RotateCcw, Sparkles, Trash2, Upload, User, Wand2, X } from 'lucide-react';
+import { AudioLines, Cloud, Languages, ShieldCheck, Smartphone, Bell, Database, Download, Keyboard, Layers, ListChecks, MessageSquareHeart, Palette, Plug, Plus, RotateCcw, Sparkles, Trash2, Upload, User, Wand2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BrandMark, Wordmark } from '@/components/brand';
 import { InstallGuide } from '@/components/Install';
@@ -8,6 +8,7 @@ import { uploadFiles } from '@/features/assets';
 import { openPlanner } from '@/features/planner';
 import { openFeedback } from '@/features/review';
 import { SocialConnections } from '@/features/social';
+import { KrooSettingsSection } from '@/features/kroo/KrooSettings';
 import { BRAND, DEFAULT_EDITING, DEFAULT_PRODUCTION } from '@/lib/constants';
 import { migrate } from '@/lib/factories';
 import { localFiles } from '@/lib/persistence';
@@ -30,6 +31,7 @@ const SECTIONS = [
   { id: 'creator', label: $t('Your content & Kroo'), icon: Wand2 },
   { id: 'appearance', label: $t("Appearance"), icon: Palette },
   { id: 'notifications', label: $t("Notifications"), icon: Bell },
+  { id: 'kroo', label: 'KROO', icon: AudioLines },
   { id: 'platforms', label: $t("Platforms"), icon: Layers },
   { id: 'content', label: $t("Categories & checklists"), icon: ListChecks },
   { id: 'weekly', label: $t('Monday plan'), icon: Sparkles },
@@ -341,6 +343,10 @@ export default function SettingsPage() {
                 <Button size="sm" onClick={requestNotifications} disabled={perm === 'denied' || perm === 'unsupported'}>{$t("Enable")}</Button>
               )}
             </div>
+          </Section>
+
+          <Section id="kroo" title="KROO" desc={$t('Your assistant on every page: the island, the morning summary, «Your week», routines, weather and Google Calendar.')}>
+            <KrooSettingsSection />
           </Section>
 
           <Section id="weekly" title={$t('Monday plan')} desc={$t('Every Monday at 9:30, a notification to plan the week with Kroo in one tap.')}>

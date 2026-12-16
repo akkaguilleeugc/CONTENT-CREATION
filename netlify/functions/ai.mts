@@ -13,6 +13,10 @@
                                          else OpenAI text-to-speech)
    POST   /api/ai/script                 { projectId, project, notes, lang } → a script in the
                                          creator's own style (from their previous scripts)
+   POST   /api/ai/subtitles?lang=&offset= audio (16 kHz WAV, ≤ 1 min) → { segments } with times,
+                                         for a video's .srt subtitles
+   POST   /api/ai/caption                { projectId, title, script, platform, lang } → the post's
+                                         caption and hashtags, in the style of the creator's captions
 
    The provider key lives only in Netlify's environment (OPENAI_API_KEY, Functions scope); the
    browser never sees it. Every request is tied to the signed-in account; the account's own
@@ -28,6 +32,7 @@ import { apiKey, configured, costOf, modelFor, provider, roleFor } from '../serv
 import { checkPlanRequest, makePlan, mockPlan, type PlanRequest } from '../server/ai/plan';
 import { checkScriptRequest, makeScript, mockScript, styleSamples } from '../server/ai/script';
 import { buildTools } from '../server/ai/tools';
+import { cachedCalendar } from '../server/calendar';
 import { entitlement, limitsFor } from '../server/entitlements';
 import { workspaceSnapshot } from '../server/ai/workspace';
 import { HttpError, body, fail, json } from '../server/http';
@@ -53,7 +58,9 @@ How you work:
 
 Your tools (use them, don't guess):
 - search_kroopy — whenever they mention something from before or ask you to find their ideas, scripts, decisions or past conversations. Search with several phrasings at once. Then get_details for the full content.
-- get_schedule — before organising their week or placing anything in the calendar.
+- get_schedule — before organising their week or placing anything in the calendar. It includes their Google Calendar when connected (those events are read-only: work around them).
+- get_weather — weather now and the next days (their city from Settings when they don't say where).
+- web_search — for anything outside KROOPY that needs current information (news, a fact, a trend, a product, a place). Keep it to what they asked, and say where it came from in a few words.
 - "Organise my day" ("organízame el día", "plan my day", "¿cómo me organizo hoy?"): call get_schedule for today first (and get_gym if they train). Keep fixed events where they are. From now (never earlier) until about 21:00, place their most important open tasks — overdue and high priority first, then what is due today — as focus blocks of 45–90 minutes, the hardest one first, with 10–15 minutes of gap between blocks and a meal break; add their workout at their usual time if they train today. Leave buffer: don't fill every minute, and at most 6 blocks. Propose everything in a single add_events call for today (type recording/editing when the task is that, personal for the workout, other for the rest; put the task in notes). Then sum up the day in 2–4 lines: the order, and what you left for another day and why. If there is nothing to place, say so and suggest one useful thing.
 - get_stats — for performance questions ("what worked best this month?").
 - get_accounts — for followers, audience growth and which accounts are connected.
@@ -117,9 +124,14 @@ async function chat(req: Request, ctx: Context) {
 
   const local = localClock(input.now, input.tz);
   const today = local?.date ?? new Date().toISOString().slice(0, 10);
-  const [state, memories, convs] = await Promise.all([readState(session.uid), listMemories(session.uid), listConversations(session.uid)]);
-  const tools = buildTools({ uid: session.uid, state: state?.state ?? null, memories, convs: convs.filter((c) => c.id !== id), today });
+  const [state, memories, convs, calendar] = await Promise.all([readState(session.uid), listMemories(session.uid), listConversations(session.uid), cachedCalendar(session.uid)]);
   const lang = typeof input.lang === 'string' ? input.lang : 'es';
+  const settings = (state?.state.rows['_single/settings']?.d ?? {}) as { kroo?: { city?: string } };
+  const tools = {
+    ...buildTools({ uid: session.uid, state: state?.state ?? null, memories, convs: convs.filter((c) => c.id !== id), today, calendar, city: settings.kroo?.city, lang }),
+    // Searching the web is done by the provider itself (news, facts, trends, anything outside KROOPY).
+    ...(mock ? {} : { web_search: provider().tools.webSearch({ searchContextSize: 'low' }) }),
+  };
   const role = roleFor(!!input.deep && !voice);
   const modelId = mock ? 'mock' : await modelFor(role);
   const model: LanguageModel = mock ? await mockModel() : provider()(modelId);
@@ -147,6 +159,10 @@ async function chat(req: Request, ctx: Context) {
     messageMetadata: ({ part }) => (part.type === 'finish' ? { model: modelId, role } : undefined),
     onEnd: async ({ messages: all }) => {
       ctx.waitUntil(saveConversation(session.uid, id, all, firstText).catch((e) => console.error('[kroopy-ai] save', e)));
+      // Each web search has its own price (about a cent): count it in the month's spend.
+      const lastMsg = all[all.length - 1];
+      const searches = lastMsg?.role === 'assistant' ? lastMsg.parts.filter((p) => p.type === 'tool-web_search').length : 0;
+      if (searches) ctx.waitUntil(recordUsage(session.uid, 'web_search', 0, 0, searches * 0.01).catch(() => undefined));
     },
     onError: (e) => {
       console.error('[kroopy-ai] stream error', e);
@@ -202,6 +218,77 @@ async function script(req: Request, ctx: Context) {
   const outTok = usage.outputTokens ?? 0;
   ctx.waitUntil(recordUsage(session.uid, modelId, inTok, outTok, costOf(modelId, inTok, outTok)).catch((e) => console.error('[kroopy-ai] usage', e)));
   return json({ script: out, style, samples: samples.map((x) => x.title) });
+}
+
+/* ── subtitles: one piece of a video's audio (the app cuts it in minutes) → timed segments ── */
+async function subtitles(req: Request, ctx: Context, url: URL) {
+  const session = await authenticate(req);
+  limitIp(ctx.ip, 200, 10 * 60_000);
+  const mock = testMode();
+  if (!configured() && !mock) throw new HttpError(503, 'ai_unavailable', 'KROOPY AI is not connected to an AI provider yet.');
+  await guard(session.uid);
+  const audio = new Uint8Array(await req.arrayBuffer());
+  if (!audio.byteLength) throw new HttpError(400, 'bad_request', 'The audio is empty.');
+  if (audio.byteLength > 2_500_000) throw new HttpError(413, 'too_large', 'Send the audio in pieces of a minute at most.');
+  const offset = Math.max(0, Math.min(36_000, Number(url.searchParams.get('offset')) || 0));
+  if (mock) return json({ segments: [{ start: offset, end: offset + 2.4, text: 'Hoy te enseño cómo organizo mi semana.' }, { start: offset + 2.4, end: offset + 5, text: 'Spoiler: empieza el domingo por la noche.' }] });
+  const lang = (url.searchParams.get('lang') || 'es').slice(0, 2);
+  const t = await transcribe({
+    model: provider().transcription('whisper-1'),
+    audio,
+    abortSignal: req.signal,
+    providerOptions: { openai: { language: lang, timestampGranularities: ['segment'], prompt: 'KROOPY, Kroo, TikTok, Reels, YouTube Shorts.' } },
+  });
+  const seconds = t.durationInSeconds ?? audio.byteLength / 32_000;
+  ctx.waitUntil(recordUsage(session.uid, 'whisper-1', 0, 0, (Math.max(1, seconds) / 60) * 0.006).catch(() => undefined));
+  const segments = (t.segments ?? [])
+    .map((x) => ({ start: Math.round((offset + x.startSecond) * 1000) / 1000, end: Math.round((offset + x.endSecond) * 1000) / 1000, text: x.text.trim() }))
+    .filter((x) => x.text && x.end > x.start);
+  if (!segments.length && t.text.trim()) segments.push({ start: offset, end: offset + Math.max(1, seconds), text: t.text.trim() });
+  return json({ segments: segments.slice(0, 400) });
+}
+
+/* ── the post's caption, in the creator's own style (from the captions of their other videos) ── */
+const captionSchema = z.object({
+  caption: z.string().describe('The caption, ready to paste: a strong first line, short paragraphs, a question or call to action at the end. No hashtags here.'),
+  hashtags: z.string().describe('5–8 relevant hashtags separated by spaces, mixing broad and niche'),
+});
+async function caption(req: Request, ctx: Context) {
+  const session = await authenticate(req);
+  limitIp(ctx.ip, 40, 10 * 60_000);
+  const mock = testMode();
+  if (!configured() && !mock) throw new HttpError(503, 'ai_unavailable', 'KROOPY AI is not connected to an AI provider yet.');
+  await guard(session.uid);
+  const input = await body<{ projectId?: string; title?: string; script?: string; platform?: string; lang?: string; notes?: string }>(req, 40_000);
+  const clip = (v: unknown, n: number) => String(v ?? '').replace(/\s+\n/g, '\n').trim().slice(0, n);
+  const title = clip(input.title, 200);
+  const scriptText = clip(input.script, 6000);
+  if (!title && !scriptText) throw new HttpError(400, 'bad_request', 'Write the title or the script first.');
+  const lang = LANG_NAME[String(input.lang)] ?? LANG_NAME.es;
+  const state = await readState(session.uid);
+  const samples: string[] = [];
+  for (const [k, r] of Object.entries(state?.state.rows ?? {})) {
+    if (!k.startsWith('projects/') || r.x || !r.d) continue;
+    const p = r.d as { id?: string; demo?: boolean; publication?: { caption?: string; hashtags?: string } };
+    const c = clip(p.publication?.caption, 900);
+    if (!p.demo && p.id !== input.projectId && c.length > 40) samples.push(c + (p.publication?.hashtags ? `\n${clip(p.publication.hashtags, 200)}` : ''));
+  }
+  if (mock) return json({ caption: `${title || 'Mi semana'}: lo que nadie te cuenta.\n\n¿Tú cómo lo haces? Te leo en comentarios.`, hashtags: '#creadores #contenido #productividad #vlog #tiktok', samples: samples.length });
+  const modelId = await modelFor('chat');
+  const r = await generateText({
+    model: provider()(modelId),
+    output: Output.object({ schema: captionSchema }),
+    instructions: `You write social media captions for a content creator, in ${lang}. Write in THEIR voice: match the length, tone, emoji use, line breaks and the way they address their audience in the examples (if there are any). Never invent facts that are not in the script. Platform: ${clip(input.platform, 40) || 'TikTok / Instagram Reels'}.`,
+    prompt: `${samples.length ? `<their_previous_captions>\n${samples.slice(0, 5).join('\n---\n')}\n</their_previous_captions>\n\n` : ''}<video>\nTitle: ${title}\n${input.notes ? `Notes: ${clip(input.notes, 600)}\n` : ''}Script:\n${scriptText}\n</video>`,
+    maxOutputTokens: 900,
+    abortSignal: req.signal,
+    providerOptions: { openai: { store: false, reasoningEffort: 'low' } },
+  });
+  const inTok = r.totalUsage.inputTokens ?? 0;
+  const outTok = r.totalUsage.outputTokens ?? 0;
+  ctx.waitUntil(recordUsage(session.uid, modelId, inTok, outTok, costOf(modelId, inTok, outTok)).catch(() => undefined));
+  const o = r.output as z.infer<typeof captionSchema>;
+  return json({ caption: o.caption.slice(0, 2200), hashtags: o.hashtags.slice(0, 300), samples: samples.length });
 }
 
 /* ── voice note → idea: transcribe, then shape it into an idea the person reviews before saving ── */
@@ -409,6 +496,7 @@ async function mockModel(): Promise<LanguageModel> {
       if (userText.includes('tarea')) return { stream: toolStream('create_tasks', { tasks: [{ title: 'Grabar el hook del vlog', dueDate: today, dueTime: '18:00', priority: 'high' }] }) };
       if (userText.includes('organ')) return { stream: toolStream('add_events', { events: [{ title: 'Guion del vlog', date: today, startTime: '10:00', endTime: '11:30', type: 'other', notes: 'Tarea: escribir el guion' }, { title: 'Grabar el hook', date: today, startTime: '11:45', endTime: '12:45', type: 'recording' }, { title: 'Gym', date: today, startTime: '19:00', endTime: '20:15', type: 'personal' }] }) };
       if (userText.includes('calendario')) return { stream: toolStream('add_events', { events: [{ title: 'Grabar vlog de jornada', date: today, startTime: '10:00', endTime: '12:00', type: 'recording' }] }) };
+      if (userText.includes('qué tiempo')) return { stream: toolStream('get_weather', { place: 'Madrid', days: 1 }) };
       if (userText.includes('entrenos')) return { stream: toolStream('get_gym', { weeks: 4 }) };
       if (userText.includes('hice')) return { stream: toolStream('log_workout', { exercises: [{ name: 'press banca', sets: [{ reps: 8, kg: 62.5 }, { reps: 8, kg: 62.5 }, { reps: 7, kg: 62.5 }] }, { name: 'dominadas', sets: [{ reps: 10, kg: 0 }, { reps: 9, kg: 0 }] }] }) };
       if (userText.includes('agua')) return { stream: toolStream('log_body', { entries: [{ metric: 'water', value: 500, mode: 'add' }, { metric: 'weight', value: 74.2 }] }) };
@@ -432,6 +520,8 @@ export default async (req: Request, ctx: Context) => {
     if (path === '/voice' && m === 'POST') return await voice(req, ctx, url);
     if (path === '/transcribe' && m === 'POST') return await transcribeVoice(req, ctx, url);
     if (path === '/speak' && m === 'POST') return await speak(req, ctx);
+    if (path === '/subtitles' && m === 'POST') return await subtitles(req, ctx, url);
+    if (path === '/caption' && m === 'POST') return await caption(req, ctx);
     const s = await authenticate(req);
     if (path === '/status' && m === 'GET') {
       const [used, ent] = await Promise.all([usageNow(s.uid), entitlement(s.uid)]);

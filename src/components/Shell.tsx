@@ -12,7 +12,7 @@ import {
   Search,
   Sun,
 } from 'lucide-react';
-import { useMemo, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAsset, useAssetUrl, useNow } from '@/lib/hooks';
 import { notices } from '@/lib/metrics';
@@ -309,8 +309,12 @@ function MoreSheet() {
   );
 }
 
+/* KROO on every page (engine, island, morning summary, «Your week»): loaded after the app, signed in only. */
+const KrooLayer = lazy(() => import('@/features/kroo/layer'));
+
 export function Shell({ children }: { children: ReactNode }) {
   const collapsed = useStore((s) => s.settings.sidebarCollapsed);
+  const signedIn = useSync((s) => !!s.user);
   return (
     <div className={cn('app', collapsed && 'app--collapsed')}>
       <PointerGlow />
@@ -320,6 +324,11 @@ export function Shell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <RestBar />
+      {signedIn && (
+        <Suspense fallback={null}>
+          <KrooLayer />
+        </Suspense>
+      )}
       <BottomNav />
       <MoreSheet />
       <CustomCursor />

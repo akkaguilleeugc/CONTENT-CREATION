@@ -30,6 +30,7 @@ import { ProgressBar, ProgressRing } from '@/components/charts';
 import { EmptyState, Menu } from '@/components/overlay';
 import { Button, Checkbox, ChipToggle, Field, Input, PriorityTag, Segmented, Select, TagInput, Tabs, Textarea } from '@/components/ui';
 import { AssetThumb, Dropzone, uploadFiles } from '@/features/assets';
+import { CaptionWithKroo, SubtitlesButton } from '@/features/publishAi';
 import { StyleScript } from '@/features/styleScript';
 import { Teleprompter } from '@/features/teleprompter';
 import { FORMATS, PRIORITIES, SHOT_TYPES, STAGES, stageIndex } from '@/lib/constants';
@@ -525,6 +526,10 @@ function PublishTab({ p, patch, onPublish }: TabProps & { onPublish: () => void 
   const limit = Math.min(...p.platformIds.map((id) => CAPTION_LIMITS[id] ?? 2200), 2200);
   return (
     <div className="form">
+      <div className="pub-ai">
+        <CaptionWithKroo p={p} onUse={(x) => set(x, true)} />
+        <SubtitlesButton p={p} />
+      </div>
       <Field label={$t("Caption")} aside={<span className={cn('tnum', pub.caption.length > limit ? 'field__error' : 'subtle')} style={{ fontSize: 11.5 }}>{pub.caption.length}/{limit}</span>}>
         <Textarea autoGrow value={pub.caption} onChange={(e) => set({ caption: e.target.value })} placeholder={$t("Write the caption…")} style={{ minHeight: 110 }} />
       </Field>
