@@ -11,7 +11,8 @@
   - Coste: **1.186 créditos**.
   - La v3 (`originales/`, 1.304 créditos) queda guardada como primera versión.
   - Cuenta: usados 7.278 de 131.000.
-- **Siguiente paso:** eliges la toma A o B de cada frase. Después monto `kroo-anuncio-voz-master.wav`.
+- **Tomas elegidas: todas A** («la versión A está mucho mejor»). Máster hecho: `kroo-anuncio-voz-master.wav` (90 s, 48 kHz, 24 bits),
+  con los tiempos de cada frase en `kroo-anuncio-voz-master.tsv`.
 
 Todos los detalles, frase por frase, están en **[direccion-de-voz.md](direccion-de-voz.md)**.
 
@@ -32,6 +33,6 @@ python3 -I 04-voiceover/colocar.py 04-voiceover/originales-v4 AAAAAAAAAAAAAAAAAA
 Las 23 letras son la toma elegida para cada frase, en orden (A o B). Con 17 letras y `originales/` monta la v3.
 
 ## Entrega de la voz
-- Cada frase por separado y con su original intacto (`originales/`).
+- Cada frase por separado y con su original intacto (`originales-v4/`; la primera versión en `originales/`).
 - Un máster de voz completo ya colocado en sus tiempos (`kroo-anuncio-voz-master.wav`).
 - El audio no se sube a git (`.gitignore`): se queda en esta carpeta y en tu proyecto de ElevenLabs «KROO — Anuncio 90 s (voces)».
