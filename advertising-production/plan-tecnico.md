@@ -32,7 +32,7 @@ Recomendación: **B** si añades el conector completo y tu plan lo permite; si n
 | Extras | Subtítulos `.srt` (la gente ve muchos anuncios sin sonido) | `.srt` + versión con subtítulos quemados |
 
 ## Pasos después de tu aprobación
-1. **ElevenLabs:** conectas tu cuenta → te enseño las voces de tu cuenta con sus muestras → eliges voz para CREADOR/A y para KROO → prueba corta → me confirmas el gasto.
+1. **ElevenLabs:** conectas tu cuenta → te enseño las voces de tu cuenta con sus muestras → KROO usa la misma voz que tu app y eliges la de la persona → prueba corta → me confirmas el gasto.
 2. **Voz final** por frases (para sincronizar mejor), en la mejor calidad de tu plan; se guardan los originales y un máster.
 3. **Animatic:** una primera versión en baja resolución con la voz y la música provisional, para aprobar ritmo y planos.
 4. **Capturas reales a 3×** de KROO con datos de demostración que cuadren con el guion.

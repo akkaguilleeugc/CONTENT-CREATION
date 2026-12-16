@@ -4,6 +4,14 @@
 El día de un creador es ruido: decenas de cosas abiertas a la vez. **KROO convierte todo ese ruido en una sola palabra.** Dices «KROO»,
 el caos entra en la píldora negra de arriba de tu pantalla y sale ordenado.
 
+## v2: un día con KROO (narrado por KROO)
+- En la v2 **KROO narra todo el anuncio** en primera persona, con la misma voz de ElevenLabs que usa la app. Una persona solo dice
+  cuatro frases: lo llama («KROO.»), se despista («Vale, vale.») y cierra («Una palabra…»).
+- Tras el gancho y la revelación (10 s), el anuncio recorre **un día**: 08:30 la mañana, 10:00 si creas contenido, 16:00 si estudias o
+  trabajas, 19:00 el gym, tus trackers, todo el día (mensajes y música), fuera de casa (móvil) y el domingo (tu semana).
+- Cada parte lleva un **reloj** arriba a la izquierda (píldora negra con punto lima) y una **lista corta** de lo que hace KROO,
+  para que cada persona vea para qué lo usaría ella. Guion en `03-script/guion-v2.md`, tiempos en `02-storyboard/storyboard-v2.md`.
+
 ## Protagonista visual: la píldora
 La isla de KROO es la forma héroe y el hilo de todo el anuncio. **Todo pasa por la píldora:**
 - En el gancho, las «pestañas abiertas» flotan sin orden.
@@ -33,7 +41,7 @@ y saluda en el cierre. Sus estados reales (escuchando, contento, orgulloso) guí
 
 ## Tono
 Seguro, cercano y con un punto de humor (el «Vale, vale» cuando KROO te pilla en YouTube). Nada de «inteligencia artificial que
-revoluciona tu vida» ni hologramas azules: el lado J.A.R.V.I.S. se nota en cómo responde, no en efectos futuristas.
+revoluciona tu vida» ni hologramas azules: el lado de asistente personal se nota en cómo responde, no en efectos futuristas.
 
 ## Sonido
 - **Logo sonoro:** el aviso real de KROO (tres notas, 660 → 880 → 1320 Hz). Suena cuando KROO despierta y en el logotipo final.

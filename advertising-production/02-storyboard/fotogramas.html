@@ -53,6 +53,11 @@
   .safe::before { content: ''; position: absolute; left: 60px; right: 150px; top: 240px; bottom: 440px; border: 3px dashed rgba(255, 0, 85, .6); border-radius: 12px; }
   .safe span { position: absolute; left: 70px; top: 200px; font: 600 22px Inter; color: rgba(255, 0, 85, .8); }
   .ghost { color: rgba(255, 255, 255, .12); }
+  .chip { position: absolute; left: 120px; top: 96px; display: inline-flex; align-items: center; gap: 14px; font: 600 30px Inter; font-variant-numeric: tabular-nums;
+    padding: 12px 26px 12px 20px; border-radius: 999px; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); color: #fff; }
+  .chip::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 14px var(--lime); }
+  .list { font: 500 27px/1.5 Inter; color: var(--text2); margin-top: 22px; }
+  .list b { color: #fff; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -106,7 +111,8 @@
 <section class="f h bg-navy" id="F05">
   <div class="card abs glow-l" style="width:1060px;left:760px;top:170px;transform:rotateY(-14deg) rotateX(5deg)"><img src="../06-assets/screens/escritorio/tu-dia.png" /></div>
   <div class="pill" style="left:900px;top:56px;height:70px;font-size:24px;font-weight:500"><img src="../06-assets/brand/kroo-mascot-happy.png" style="width:48px;height:48px" />Hecho. Empiezas a las 10:10 con la voz en off.</div>
-  <div class="abs super" style="left:120px;top:400px">Tu día,<br />en bloques<span class="dot-l">.</span><small>«Organízame el día» y KROO lo reparte:<br />agenda, tareas, grabaciones y gym.</small></div>
+  <div class="abs super" style="left:120px;top:400px">Tu día,<br />en bloques<span class="dot-l">.</span><small>Agenda, tareas, grabaciones y gym,<br />con aviso al empezar cada bloque.</small></div>
+  <div class="chip">08:30</div>
   <div class="tc">F05 · 00:23</div>
 </section>
 
@@ -115,7 +121,8 @@
   <div class="card abs blur1" style="width:1180px;left:700px;top:430px;transform:rotateY(-12deg) rotateX(10deg)"><img src="../06-assets/screens/escritorio/teleprompter.png" /></div>
   <img class="island-img abs" src="../06-assets/screens/isla/isla-idea-guardada.png" style="width:900px;left:800px;top:110px" />
   <img class="island-img abs" src="../06-assets/screens/isla/isla-grabando.png" style="width:420px;left:1380px;top:860px" />
-  <div class="abs super" style="left:120px;top:380px">Tus ideas,<br />tu guion<span class="dot-l">.</span><small>Apunta una idea al vuelo y lee tu guion<br />mientras grabas: el teleprompter sigue tu voz.</small></div>
+  <div class="abs super" style="left:120px;top:360px">Si creas<br />contenido<span class="dot-l">.</span><div class="list"><b>Ideas</b> al vuelo · <b>Guion</b> con tu estilo<br /><b>Teleprompter</b> · <b>Grabar</b><br />Aviso antes de <b>publicar</b></div></div>
+  <div class="chip">10:00</div>
   <div class="tc">F06 · 00:27</div>
 </section>
 
@@ -123,7 +130,8 @@
 <section class="f h bg-navy" id="F07">
   <div class="card abs" style="width:1080px;left:760px;top:250px;transform:rotateY(-15deg) rotateX(5deg)"><img src="../06-assets/screens/escritorio/entrenos.png" /></div>
   <img class="island-img abs" src="../06-assets/screens/isla/isla-descanso-gym.png" style="width:700px;left:960px;top:70px" />
-  <div class="abs super" style="left:120px;top:380px">Constancia,<br />también<br />en el gym<span class="dot-l">.</span><small>«He ido al gym», tu racha, tus series<br />y el descanso, en la isla.</small></div>
+  <div class="abs super" style="left:120px;top:400px">En el gym<span class="dot-l">.</span><div class="list"><b>Series</b> y kilos · <b>Objetivo</b> de cada serie<br /><b>Descanso</b> en la isla · «He ido al gym»</div></div>
+  <div class="chip">19:00</div>
   <div class="tc">F07 · 00:32</div>
 </section>
 
@@ -132,6 +140,7 @@
   <img class="island-img abs" src="../06-assets/screens/isla/isla-responder.png" style="width:820px;left:140px;top:170px;transform:rotateY(10deg)" />
   <img class="island-img abs" src="../06-assets/screens/isla/isla-musica-reproductor.png" style="width:720px;left:1060px;top:130px;transform:rotateY(-10deg)" />
   <div class="abs super" style="left:0;right:0;top:820px;text-align:center;font-size:64px">Tus mensajes y tu música<span class="dot-l">.</span><small>Sin cambiar de ventana.</small></div>
+  <div class="chip">Todo el día</div>
   <div class="tc">F08 · 00:37</div>
 </section>
 
@@ -140,6 +149,7 @@
   <div id="grid" class="abs" style="left:160px;top:250px;width:1600px;display:grid;grid-template-columns:repeat(4,1fr);gap:28px;filter:blur(5px) brightness(.45)"></div>
   <img class="island-img abs" src="../06-assets/screens/isla/isla-enfoque-youtube.png" style="width:1100px;left:410px;top:70px" />
   <div class="abs super" style="left:0;right:0;top:830px;text-align:center;font-size:64px">Y si te despistas, te lo dice<span class="dot-l">.</span></div>
+  <div class="chip">16:20</div>
   <div class="tc">F09 · 00:41</div>
 </section>
 
@@ -148,13 +158,15 @@
   <div class="phone" style="width:440px;left:1180px;top:200px;transform:rotateY(-20deg) rotateZ(4deg);filter:blur(2px) brightness(.7)"><div class="sb"></div><img src="../06-assets/screens/movil/gym-entreno-en-curso.png" /></div>
   <div class="phone" style="width:470px;left:880px;top:110px;transform:rotateY(-14deg) rotateZ(-3deg)"><div class="sb"></div><img src="../06-assets/screens/movil/kroo-voz-3-apuntado.png" /></div>
   <div class="abs super" style="left:120px;top:380px">En tu PC<span class="dot-l">.</span><br />Y en tu móvil<span class="dot-l">.</span><small>Dentro de KROOPY: le hablas y lo apunta.</small></div>
+  <div class="chip">Fuera de casa</div>
   <div class="tc">F10 · 00:44</div>
 </section>
 
 <!-- F11 · 0:48 · TRANSFORMACIÓN: tu semana -->
 <section class="f h bg-lime" id="F11">
-  <div class="card abs glow-l" style="width:1240px;left:340px;top:300px;transform:rotateX(18deg)"><img src="../06-assets/screens/escritorio/tu-semana.png" /></div>
-  <div class="abs disp" style="left:0;right:0;top:90px;text-align:center;font-size:110px">Por fin mi día se parece<br />a mi plan<span class="dot-l">.</span></div>
+  <div class="card abs glow-l" style="width:1240px;left:340px;top:420px;transform:rotateX(22deg)"><img src="../06-assets/screens/escritorio/tu-semana.png" /></div>
+  <div class="abs disp" style="left:0;right:0;top:160px;text-align:center;font-size:100px">Tú pones las ganas<span class="dot-l">.</span><br /><span style="color:var(--lime)">Yo me acuerdo del resto.</span></div>
+  <div class="chip">Domingo</div>
   <div class="tc">F11 · 00:48</div>
 </section>
 
@@ -166,6 +178,35 @@
   <div class="abs" style="left:0;right:0;top:790px;text-align:center;font:600 34px Inter;color:var(--lime)">Pruébalo en kroopy.es</div>
   <div class="abs" style="left:0;right:0;top:850px;text-align:center;font:450 24px Inter;color:var(--text2)">KROO para Windows · y en el móvil, dentro de KROOPY</div>
   <div class="tc">F12 · 00:56</div>
+</section>
+
+
+<!-- N01 · 0:11 · 08:30 · LA MAÑANA (v2) -->
+<section class="f h bg-navy" id="N01">
+  <div class="card abs blur2" style="width:1100px;left:760px;top:330px;transform:rotateY(-16deg) rotateX(6deg)"><img src="../06-assets/screens/escritorio/hoy.png" /></div>
+  <img class="island-img abs" src="../06-assets/screens/isla/isla-resumen-del-dia.png" style="width:900px;left:820px;top:150px" />
+  <div class="chip">08:30</div>
+  <div class="abs super" style="left:120px;top:400px">Tu mañana,<br />contada<span class="dot-l">.</span><div class="list"><b>Resumen del día</b> en voz o en la isla<br />Tareas · Calendario · Lo que toca grabar</div></div>
+  <div class="tc">N01 · 00:11</div>
+</section>
+
+<!-- N02 · 0:25 · 16:00 · SI ESTUDIAS O TRABAJAS (v2) -->
+<section class="f h bg-navy" id="N02">
+  <div class="card abs blur1" style="width:900px;left:1020px;top:300px;transform:rotateY(-18deg) rotateX(5deg)"><img src="../06-assets/screens/escritorio/rutinas.png" /></div>
+  <div class="card abs glow-l" style="width:880px;left:760px;top:190px;transform:rotateY(-12deg) rotateX(4deg)"><img src="../06-assets/screens/escritorio/enfoque.png" /></div>
+  <div class="pill" style="left:900px;top:70px;height:72px;font-size:25px;font-weight:500"><img src="../06-assets/brand/kroo-mascot-happy.png" style="width:50px;height:50px" />«Modo estudio» · enfoque de 50 min</div>
+  <div class="chip">16:00</div>
+  <div class="abs super" style="left:120px;top:380px">Si estudias<br />o trabajas<span class="dot-l">.</span><div class="list">Crea tus <b>modos</b> con una frase<br /><b>Enfoque</b> · tu <b>música</b> · cero distracciones</div></div>
+  <div class="tc">N02 · 00:25</div>
+</section>
+
+<!-- N03 · 0:35 · TUS TRACKERS (v2) -->
+<section class="f h bg-navy" id="N03">
+  <div class="card abs" style="width:860px;left:1000px;top:420px;transform:rotateY(-16deg) rotateX(5deg);filter:brightness(.8)"><img src="../06-assets/screens/escritorio/cuerpo-agua-sueno.png" /></div>
+  <div class="card abs glow-l" style="width:880px;left:760px;top:150px;transform:rotateY(-12deg) rotateX(4deg)"><img src="../06-assets/screens/escritorio/habitos.png" /></div>
+  <div class="chip">Todos los días</div>
+  <div class="abs super" style="left:120px;top:380px">Tus trackers<span class="dot-l">.</span><div class="list"><b>Hábitos</b> y rachas · <b>Agua</b> · <b>Sueño</b><br /><b>Peso</b> · tus <b>objetivos</b> de KROOPY<br />Se lo dices y lo apunta</div></div>
+  <div class="tc">N03 · 00:35</div>
 </section>
 
 <!-- V04 · vertical · revelación recompuesta -->

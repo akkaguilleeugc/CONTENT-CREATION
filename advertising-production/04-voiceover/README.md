@@ -8,27 +8,44 @@
   Por eso **todavía no sé qué cuenta ni qué workspace están conectados**, ni si es tu cuenta de pago (que está en otro Gmail).
 - No se ha generado nada ni se ha gastado ningún crédito.
 
-## Lo que tienes que hacer tú (2 minutos)
+## Conectar tu cuenta de pago: dos opciones
+### Opción 1 · recomendada: iniciar sesión en el conector
 1. Abre **claude.ai/customize/connectors** → **ElevenLabs** → desconéctalo y vuelve a conectarlo.
-2. En la ventana de ElevenLabs que se abre en tu navegador, **entra con el Gmail de tu cuenta de pago**, elige el **workspace** y acepta los permisos.
-3. (Solo si eliges la música B) **Añadir conector personalizado** con `https://api.elevenlabs.io/v1/mcp` (el conector completo, con música).
-4. Los conectores se cargan al empezar una sesión: si después no veo el cambio, abre una sesión nueva. Todo el trabajo está guardado en esta carpeta del repositorio, así que se continúa sin perder nada.
+2. En la ventana de ElevenLabs, **entra con el Gmail de tu cuenta de pago**. Si entra sola con la otra cuenta, antes cierra sesión en
+   elevenlabs.io (o elige la otra cuenta de Google en la ventana).
+3. Elige el **workspace** y acepta los permisos.
+4. Los conectores se cargan al empezar una sesión: si después no veo el cambio, abre una sesión nueva. Todo está guardado en esta carpeta del repositorio.
+5. (Solo si eliges la música B) **Añadir conector personalizado** con `https://api.elevenlabs.io/v1/mcp` (el conector completo, con música).
 
-Nunca te pediré tu contraseña ni una clave de API en el chat. El repositorio `elevenlabs/plugin` es para Claude Code instalado en tu ordenador;
-en esta sesión en la nube, el camino oficial es el conector.
+### Opción 2: clave de API en un formulario seguro
+- Te abro un **formulario seguro** (no el chat) para guardar una clave de API de tu cuenta de pago, solo para `api.elevenlabs.io`.
+  Yo no veo la clave: la red de la sesión la añade a las peticiones a ElevenLabs. Funciona en esta misma sesión.
+- Crea la clave en elevenlabs.io → Developers → API keys con estos permisos: **Text to Speech**, **Voices: leer**, **Models: leer**
+  y **User: leer** (para ver plan y créditos). Puedes borrarla al terminar.
+- Nunca la pegues en el chat.
+
+Nunca te pediré tu contraseña ni una clave en el chat. El repositorio `elevenlabs/plugin` es para Claude Code instalado en tu ordenador;
+en esta sesión en la nube, los caminos son el conector o el formulario seguro.
+
+## ¿Cuál es tu cuenta de pago?
+- Busca «ElevenLabs» en cada Gmail: el recibo dice a qué cuenta va el pago.
+- En elevenlabs.io → tu perfil → Suscripción: la de pago no pone «Free».
+- La clave que usa tu KROO es casi seguro de esa cuenta. En KROO → Ajustes → Gasto del mes se ve el plan si la clave tiene permiso «User: leer».
+
+## La voz: la misma que tu KROO
+- En KROO → Ajustes → Voz → «Voz de ElevenLabs» está el nombre de la voz que usas. Dímelo.
+- Con tu cuenta conectada la busco en tus voces, te paso una muestra y confirmas. No elijo ninguna voz por mi cuenta.
+- La voz de la persona (4 frases cortas): otra voz de tu cuenta o la tuya si la tienes clonada.
 
 ## Cuando esté conectado
 1. Compruebo **qué cuenta y qué workspace** son, el plan y los créditos que quedan, y te lo enseño.
-2. Te enseño las voces de **tu** cuenta (nombre, ID, idioma, acento, género, carácter y **muestra para escuchar**) para dos papeles:
-   - **CREADOR/A:** natural, cercana, 25–35 años, castellano peninsular.
-   - **KROO:** tranquila, cálida y segura. Si ya usas una voz en los ajustes de KROO, lo coherente es la misma.
-3. Eliges también el **modelo**: Eleven v3 (el más expresivo; admite indicaciones como susurro o risa, útil para «KROO.» y «Vale, vale») o
-   Multilingual v2 (más estable). Te digo cuáles ofrece tu plan.
+2. Busco la voz de tu KROO y te enseño las demás voces de tu cuenta (nombre, idioma, acento y **muestra**) para la persona.
+3. Eliges el **modelo**: Eleven v3 (el más expresivo; admite indicaciones como susurro o risa) o Multilingual v2 (el que usa KROO por defecto, más estable).
 4. **Prueba corta** antes de gastar: una frase por voz.
 
-## Coste estimado
-- Una toma completa del guion: **364 caracteres** (280 de CREADOR/A y 84 de KROO).
-- Con pruebas de voz, una toma completa y repetir solo las frases que no queden bien: **unos 1.500–2.000 créditos como máximo**,
+## Coste estimado (guion v2)
+- Una toma completa: **713 caracteres** (650 de KROO y 63 de la persona).
+- Con una prueba corta, una toma completa y repetir solo las frases que no queden bien: **unos 2.500–3.500 créditos como máximo**,
   si cada carácter cuesta 1 crédito, como en los modelos de más calidad. Antes de generar te confirmo el precio real de tu plan y modelo y espero tu «sí».
 - Si eliges música con Eleven Music, su coste va aparte y también te lo confirmo antes.
 
