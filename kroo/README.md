@@ -35,11 +35,20 @@ Tu asistente personal de escritorio para Windows, al estilo J.A.R.V.I.S., con la
 - **Teleprompter** para leer tus guiones mientras grabas (sigue tu voz si quieres).
 - **Métricas de tus redes:** importa lo que exportan TikTok, Instagram y YouTube y mira qué funciona mejor.
 - **Responder desde la isla** a WhatsApp, Instagram y otros mensajes con respuestas sugeridas.
+- **Organízame el día:** tu agenda, tareas importantes, grabaciones y gym en bloques desde ahora, con aviso al empezar cada uno.
+- **Rutinas por frase:** «modo grabar», «me voy al gym»… hacen varias cosas seguidas al instante, sin gastar IA.
+- **Música en la isla:** lo que suena en Spotify (o cualquier app), con controles y la letra en tiempo real
+  (letras de lrclib.net: solo se envía título, artista, álbum y duración; se puede apagar).
+- **Portapapeles:** **Alt+Mayús+V** enseña lo último que has copiado (solo en memoria, sin contraseñas ni claves).
+- **Enfoque sin distracciones:** si te vas a YouTube o Instagram durante el enfoque, la isla te lo pregunta.
+- **Estudio:** modo grabación, aviso al exportar un vídeo, subtítulos .srt y copy con tu estilo.
+- **Gasto del mes** de OpenAI (estimado) y ElevenLabs, con límite y avisos.
+- **Copias de seguridad automáticas** una vez al día, con restaurar en un clic.
 - **Se actualiza sola** desde las Releases de tu repositorio de GitHub.
 - **Arranca con Windows** en segundo plano (opcional) y vive en la bandeja del sistema.
 
 ## Instalar
-Ejecuta `KROO-Setup-1.4.0.exe` (si ya tienes KROO, instálalo encima: tus datos se conservan). Desde la 1.4.0,
+Ejecuta `KROO-Setup-1.5.0.exe` (si ya tienes KROO, instálalo encima: tus datos se conservan). Desde la 1.4.0,
 las siguientes versiones se instalan solas desde **Ajustes → Actualizaciones**. Como no está firmado digitalmente, Windows puede mostrar
 «Windows protegió tu PC»: pulsa **Más información → Ejecutar de todas formas**.
 
@@ -93,6 +102,15 @@ eventos con recordatorio, y 30 minutos antes de cada publicación.
 | Pensar y usar herramientas | El `gpt-*-terra` más nuevo de tu cuenta (como KROOPY); se puede fijar otro en Ajustes |
 | Entender tu voz | `gpt-4o-mini-transcribe` |
 | Su voz | `gpt-4o-mini-tts` (voz «Onyx» por defecto, cambiable en Ajustes) |
+
+### Gasto del mes
+En **Ajustes → Gasto del mes** ves cuánto lleva KROO gastado de OpenAI este mes (conversaciones, búsquedas web,
+voz a texto, subtítulos y voz), por día y los meses anteriores. Es una **estimación** hecha en tu PC con precios
+aproximados que puedes cambiar; lo que te cobran de verdad está en platform.openai.com/usage. Puedes poner un
+**límite al mes**: KROO te avisa en la isla al 80 % y al 100 % y, si quieres, deja de usar OpenAI hasta el día 1
+(habla con la voz de Windows). También muestra los caracteres de ElevenLabs que ha usado y, si tu clave tiene el
+permiso «User: Read», cuánto te queda del plan. KROO en el móvil (KROOPY) usa la clave del servidor y no cuenta aquí.
+Solo se guardan cuentas (tokens, segundos, caracteres), nunca lo que dices.
 
 ### Voz con ElevenLabs (opcional)
 1. En elevenlabs.io (con la cuenta de pago) → tu perfil → **API Keys** → **Create API Key**
@@ -199,10 +217,21 @@ Las notificaciones y los archivos se leen en tu PC; solo se envían a OpenAI cua
 - **Métricas:** los archivos se leen en tu PC; las cifras se guardan en KROOPY (o en tu PC sin KROOPY) y solo se
   envían a OpenAI si pulsas «Coméntamelas» o preguntas por ellas.
 - **Actualizaciones:** KROO consulta `api.github.com` (sin datos tuyos) y descarga el instalador de GitHub.
+- **Música:** lo que suena se lee de Windows, sin conectarte a Spotify. Para la letra se envía a lrclib.net solo el
+  título, el artista, el álbum y la duración (se guarda en caché en tu PC y se puede apagar en Ajustes).
+- **Portapapeles:** el historial vive solo en memoria (se borra al cerrar KROO o al apagarlo) y no guarda lo que los
+  gestores de contraseñas marcan como privado ni lo que parece una contraseña, una clave, un token, una tarjeta o un IBAN.
+  Solo se envía a OpenAI si le preguntas a KROO por algo que copiaste.
+- **Enfoque sin distracciones:** durante el enfoque KROO mira qué ventana tienes delante; no se guarda ni sale del PC.
+- **Gasto del mes:** se guardan solo cuentas (tokens, segundos, caracteres) en `%APPDATA%\KROO\usage.json`.
+- **Copias de seguridad:** una vez al día (y cuando pulses «Hacer copia ahora») KROO guarda tus datos en
+  `Documentos\KROO\Copias` (las 14 últimas automáticas). Incluyen tareas, notas, hábitos, rutinas, memoria,
+  conversación, ajustes y recordatorios; **no** incluyen tus claves. Al restaurar una, antes guarda otra de lo que
+  tienes ahora, por si quieres deshacerlo. Si tu carpeta Documentos se sincroniza con OneDrive, las copias también.
 
 ## Atajos
 **Alt+K** (desde cualquier sitio): hablar con KROO · **Alt+I**: guardar lo copiado como idea · **Alt+Mayús+I**:
-guardar una captura como idea · **Ctrl+1 … Ctrl+9**: KROO, Hoy, Tu PC, Tareas, Hábitos, Contenido, Enfoque, Notas y
+guardar una captura como idea · **Alt+Mayús+V**: lo último que has copiado · **Ctrl+1 … Ctrl+9**: KROO, Hoy, Tu PC, Tareas, Hábitos, Contenido, Enfoque, Notas y
 Ajustes · **Ctrl+0**: Entrenos.
 
 ## Desarrollo
@@ -220,6 +249,22 @@ KROOPY_API=http://localhost:8787/api npx electron .   # usar otro servidor de KR
 - **En Windows:** `npm run build && npx electron-builder --win nsis` (instalador en `release/`).
 - **En Linux (como se generó esta versión):** necesita `makensis` (paquete `nsis`).
   `npm run installer:win` → `release/KROO-Setup-<versión>.exe`.
+
+### Firma digital (opcional)
+Sin firma, Windows SmartScreen avisa al instalar. Para quitar el aviso hace falta **tu propio certificado de firma de
+código** (de una autoridad como Sectigo, DigiCert o SSL.com, o el servicio Trusted Signing de Azure); KROO no trae
+ninguno. Con el certificado `.pfx`:
+
+```bash
+CSC_LINK=/ruta/al/certificado.pfx CSC_KEY_PASSWORD='…' npm run installer:win
+```
+
+electron-builder firma `KROO.exe` y `installer/sign.mjs` firma el instalador (con `signtool` en Windows u
+`osslsigncode` en Linux). La contraseña va en una variable de entorno: no la escribas en el repositorio. Sin
+`CSC_LINK`, el instalador sale sin firmar, como hasta ahora. Para que las versiones que publica GitHub salgan
+firmadas, añade en el repositorio (Settings → Secrets and variables → Actions) los secretos `KROO_CERT_PFX_BASE64`
+(tu `.pfx` en base64) y `KROO_CERT_PASSWORD`. Con un certificado normal (OV), SmartScreen deja de
+avisar cuando el certificado gana reputación con las descargas; con uno EV, desde el principio.
 
 ## Estructura
 | Ruta | Qué es |
@@ -253,6 +298,16 @@ KROOPY_API=http://localhost:8787/api npx electron .   # usar otro servidor de KR
 | `electron/replies.ts` | Respuestas sugeridas a notificaciones |
 | `src/workouts.ts`, `src/review.ts`, `src/metrics*.ts` | Entrenos, Tu semana y métricas de redes (importación y análisis) |
 | `src/pages/` (1.4) | `Workouts.tsx`, `Review.tsx`, `Metrics.tsx`, `Prompter.tsx`, `CalendarSettings.tsx`, `UpdateSettings.tsx` |
+| `src/gym.ts`, `src/rest.ts` | Entrenos en tu cuenta de KROOPY (objetivo de cada serie) y descanso entre series |
+| `src/dayplan.ts`, `src/components/DayPlan.tsx` | «Organízame el día» |
+| `src/routines.ts`, `src/pages/Routines.tsx` | Rutinas por frase |
+| `src/focusGuard.ts`, `electron/foreground.ts` | Avisos si te distraes durante el enfoque |
+| `electron/clipHistory.ts` | Historial del portapapeles (solo en memoria, sin contraseñas) |
+| `electron/media.ts`, `electron/lyrics.ts`, `src/music.ts`, `src/island/MusicIsle.tsx` | Música en la isla y letra sincronizada |
+| `electron/studio.ts`, `electron/captions.ts`, `src/recording.ts`, `src/subtitles.ts` | Modo grabación, carpeta de exportados y subtítulos |
+| `src/whatWorks.ts`, `src/content.ts` | Qué te funciona y plan de publicaciones |
+| `electron/usage.ts`, `electron/backup.ts`, `src/pages/CareSettings.tsx` | Gasto del mes y copias de seguridad |
+| `installer/sign.mjs` | Firma digital opcional del instalador |
 | `NOVEDADES.md` | Novedades de cada versión (las notas de las Releases salen de aquí) |
 | `.github/workflows/kroo-release.yml` | Flujo que publica una versión (va en la raíz del repositorio) |
 | `src/styles/` | Tokens y estilos con la identidad KROOPY (`motion.css`: transiciones entre páginas y animaciones) |

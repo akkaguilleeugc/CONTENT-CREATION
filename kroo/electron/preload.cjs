@@ -59,6 +59,26 @@ contextBridge.exposeInMainWorld('kroo', {
       return () => ipcRenderer.removeListener('kroo:clip', h);
     },
   },
+  usage: {
+    get: () => ipcRenderer.invoke('kroo:usage:get'),
+    eleven: () => ipcRenderer.invoke('kroo:usage:eleven'),
+    onChange: (cb) => {
+      const h = () => cb();
+      ipcRenderer.on('kroo:usage', h);
+      return () => ipcRenderer.removeListener('kroo:usage', h);
+    },
+  },
+  backup: {
+    list: () => ipcRenderer.invoke('kroo:backup:list'),
+    now: () => ipcRenderer.invoke('kroo:backup:now'),
+    open: () => ipcRenderer.invoke('kroo:backup:open'),
+    restore: (name) => ipcRenderer.invoke('kroo:backup:restore', String(name)),
+    onChange: (cb) => {
+      const h = () => cb();
+      ipcRenderer.on('kroo:backup', h);
+      return () => ipcRenderer.removeListener('kroo:backup', h);
+    },
+  },
   fg: {
     watch: (on) => ipcRenderer.send('kroo:fg:watch', !!on),
     onChange: (cb) => {

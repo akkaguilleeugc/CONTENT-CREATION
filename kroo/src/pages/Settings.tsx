@@ -1,4 +1,4 @@
-import { Brain, CalendarDays, Database, Download, Info, Keyboard, KeyRound, Palette, Timer, Trash2, User, Volume2, BellRing, Sparkles, Link2, Sunrise, ShieldCheck } from 'lucide-react';
+import { Brain, CalendarDays, Database, Wallet, Download, Info, Keyboard, KeyRound, Palette, Timer, Trash2, User, Volume2, BellRing, Sparkles, Link2, Sunrise, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PageHead } from '../components/Brand';
 import { Icon } from '../components/Icon';
@@ -10,6 +10,7 @@ import { CalendarSettings } from './CalendarSettings';
 import { UpdateSettings } from './UpdateSettings';
 import { PermSettings } from './PermSettings';
 import { VoiceSettings } from './VoiceSettings';
+import { BackupSettings, SpendSettings } from './CareSettings';
 
 const HOTKEYS = ['Alt+K', 'Ctrl+Alt+K', 'Ctrl+Shift+Space', 'Alt+Space', 'Ctrl+Alt+J', 'F9'];
 const IDEA_HOTKEYS = ['Alt+I', 'Ctrl+Alt+I', 'Alt+N', 'F8'];
@@ -248,6 +249,10 @@ export default function Settings({ onKeyChange, onHotkey, focusSection }: { onKe
           </label>
         </Section>
 
+        <Section icon={<Wallet size={16} />} title="Gasto del mes" id="ajustes-gasto">
+          <SpendSettings main={main} setSys={(p) => void setSys(p)} />
+        </Section>
+
         <Section icon={<Volume2 size={16} />} title="Voz">
           <VoiceSettings />
         </Section>
@@ -409,6 +414,7 @@ export default function Settings({ onKeyChange, onHotkey, focusSection }: { onKe
             </button>
           </div>
           {msg && <p className="note">{msg}</p>}
+          <BackupSettings main={main} setSys={(p) => void setSys(p)} />
         </Section>
 
         <Section icon={<Info size={16} />} title="Acerca de" wide>

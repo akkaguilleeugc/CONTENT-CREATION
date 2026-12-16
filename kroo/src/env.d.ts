@@ -72,7 +72,52 @@ interface KrooMainSettings {
   lyricsIsland: boolean;
   clipHistory: boolean;
   clipHotkey: string;
+  spendLimit: number;
+  spendStop: boolean;
+  prices: KrooPrices;
+  backupAuto: boolean;
+  lastBackup: string;
   platform?: string;
+}
+
+/** Precios de la estimación de gasto (dólares). */
+interface KrooPrices {
+  chatIn: number;
+  chatOut: number;
+  sttMin: number;
+  whisperMin: number;
+  ttsMChars: number;
+  web: number;
+}
+interface KrooUsageMonth {
+  chatIn: number;
+  chatOut: number;
+  chatCalls: number;
+  web: number;
+  sttSec: number;
+  whisperSec: number;
+  ttsChars: number;
+  elevenChars: number;
+  byDay: Record<string, number>;
+}
+interface KrooUsage {
+  month: string;
+  est: number;
+  limit: number;
+  stop: boolean;
+  blocked: boolean;
+  counters: KrooUsageMonth;
+  /** $ por día con los precios de ahora. */
+  byDay: Record<string, number>;
+  history: { month: string; est: number; elevenChars: number }[];
+  prices: KrooPrices;
+  defaults: KrooPrices;
+}
+interface KrooBackupInfo {
+  name: string;
+  at: number;
+  size: number;
+  reason: 'auto' | 'manual' | 'restore';
 }
 
 type KrooPermKey = 'notifications' | 'control' | 'files' | 'power';
@@ -354,6 +399,18 @@ interface KrooBridge {
     copy(id: string): Promise<{ ok: boolean; error?: string }>;
     remove(id: string): Promise<void>;
     clear(): Promise<void>;
+    onChange(cb: () => void): () => void;
+  };
+  usage: {
+    get(): Promise<KrooUsage>;
+    eleven(): Promise<{ ok: boolean; used?: number; limit?: number; resetAt?: number; tier?: string; error?: string }>;
+    onChange(cb: () => void): () => void;
+  };
+  backup: {
+    list(): Promise<{ dir: string; items: KrooBackupInfo[]; auto: boolean; last: string }>;
+    now(): Promise<{ ok: boolean; info?: KrooBackupInfo; error?: string }>;
+    open(): Promise<{ ok: boolean; error?: string }>;
+    restore(name: string): Promise<{ ok: boolean; error?: string; reminders?: number }>;
     onChange(cb: () => void): () => void;
   };
   fg: {

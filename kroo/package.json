@@ -1,7 +1,7 @@
 {
   "name": "kroo",
   "productName": "KROO",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "KROO — tu asistente personal de escritorio al estilo J.A.R.V.I.S., con la identidad de KROOPY.",
   "author": "KROO",
   "private": true,
@@ -13,7 +13,7 @@
     "build": "tsc --noEmit && vite build && npm run build:main",
     "start": "electron .",
     "pack:win": "npm run build && electron-builder --win dir --x64",
-    "installer:win": "npm run pack:win && makensis -DVERSION=$npm_package_version installer/kroo.nsi"
+    "installer:win": "npm run pack:win && makensis -DVERSION=$npm_package_version installer/kroo.nsi && node installer/sign.mjs release/KROO-Setup-$npm_package_version.exe"
   },
   "devDependencies": {
     "@ai-sdk/openai": "^4.0.123",

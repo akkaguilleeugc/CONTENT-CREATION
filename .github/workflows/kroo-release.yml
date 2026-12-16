@@ -28,13 +28,32 @@ jobs:
           if ("kroo-v$v" -ne "${{ github.ref_name }}") { throw "La etiqueta ${{ github.ref_name }} no coincide con la versión $v de package.json" }
           "VERSION=$v" >> $env:GITHUB_ENV
       - run: npm ci
+      # Firma (opcional): con los secretos KROO_CERT_PFX_BASE64 (tu .pfx en base64) y KROO_CERT_PASSWORD
+      # se firman KROO.exe y el instalador. Sin ellos, la versión sale sin firmar como siempre.
+      - name: Certificado de firma (opcional)
+        env:
+          PFX: ${{ secrets.KROO_CERT_PFX_BASE64 }}
+        run: |
+          if ($env:PFX) {
+            [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\kroo.pfx", [Convert]::FromBase64String($env:PFX))
+            "CSC_LINK=$env:RUNNER_TEMP\kroo.pfx" >> $env:GITHUB_ENV
+          } else { "Sin certificado: la versión sale sin firmar." }
       - run: npm run pack:win
+        env:
+          CSC_KEY_PASSWORD: ${{ secrets.KROO_CERT_PASSWORD }}
       - name: Instalador (NSIS)
         run: |
           $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (-not (Test-Path $nsis)) { choco install nsis -y --no-progress }
           & $nsis "-DVERSION=$env:VERSION" installer\kroo.nsi
           if ($LASTEXITCODE -ne 0) { throw "makensis falló" }
+      - name: Firmar el instalador (opcional)
+        env:
+          CSC_KEY_PASSWORD: ${{ secrets.KROO_CERT_PASSWORD }}
+        run: node installer/sign.mjs "release/KROO-Setup-$env:VERSION.exe"
+      - name: Borrar el certificado del equipo de compilación
+        if: always()
+        run: Remove-Item "$env:RUNNER_TEMP\kroo.pfx" -ErrorAction SilentlyContinue
       - name: Huella SHA-256
         run: |
           $exe = "release\KROO-Setup-$env:VERSION.exe"

@@ -1,6 +1,7 @@
 // La voz de KROO con ElevenLabs: lista de voces y modelos de tu cuenta y síntesis de voz (mp3).
 // La clave va cifrada en tu PC y solo se envía a api.elevenlabs.io.
 import { getSecret } from './key';
+import { track } from './usage';
 
 const BASE = () => process.env.KROO_ELEVEN_BASE || 'https://api.elevenlabs.io';
 export const DEFAULT_ELEVEN_MODEL = 'eleven_multilingual_v2';
@@ -118,8 +119,22 @@ export async function elevenSpeak(text: string, voiceId: string, model?: string)
       },
       45_000,
     );
-    return { audio: new Uint8Array(await res.arrayBuffer()) };
+    const audio = new Uint8Array(await res.arrayBuffer());
+    track({ kind: 'eleven', chars: Math.min(text.length, 4500) });
+    return { audio };
   } catch (e) {
     return { audio: null, error: (e as Error).message };
+  }
+}
+
+/** Lo que llevas gastado de tu plan de ElevenLabs (los datos de verdad, de su API). */
+export async function elevenSubscription(): Promise<{ ok: boolean; used?: number; limit?: number; resetAt?: number; tier?: string; error?: string }> {
+  if (!getSecret('elevenlabs')) return { ok: false, error: 'Sin clave de ElevenLabs.' };
+  try {
+    const j = (await (await call('/v1/user/subscription')).json()) as { character_count?: number; character_limit?: number; next_character_count_reset_unix?: number; tier?: string };
+    return { ok: true, used: Number(j.character_count ?? 0), limit: Number(j.character_limit ?? 0), resetAt: j.next_character_count_reset_unix ? j.next_character_count_reset_unix * 1000 : undefined, tier: j.tier ? String(j.tier) : undefined };
+  } catch (e) {
+    const m = (e as Error).message;
+    return { ok: false, error: /permis/i.test(m) ? 'Tu clave de ElevenLabs no tiene permiso para leer el uso («User: Read»). El gasto de KROO se sigue contando aquí.' : m };
   }
 }

@@ -1,6 +1,6 @@
 // KROO — proceso principal de Electron.
 import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, session, shell, Tray } from 'electron';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { appHooks, cancelChat, runChat, speak, testKey, transcribeAudio, transcribeTimed, type ChatRequest } from './ai';
 import { writeCaption, type CaptionInput } from './captions';
@@ -10,16 +10,18 @@ import * as gcal from './gcal';
 import * as updater from './updater';
 import * as wakelocal from './wakelocal';
 import * as replies from './replies';
-import { elevenModels, elevenSpeak, elevenTest, elevenVoices } from './eleven';
+import { elevenModels, elevenSpeak, elevenSubscription, elevenTest, elevenVoices } from './eleven';
 import { getKey, keyStatus, secretStatus, setKey, setSecret } from './key';
 import * as kroopy from './kroopy';
 import * as notifs from './notifications';
 import * as media from './media';
 import { findLyrics, type TrackQuery } from './lyrics';
 import * as pc from './pc';
+import * as backup from './backup';
 import { addReminder, cancelReminder, initReminders, listReminders } from './reminders';
 import { initForeground, setForegroundWatch } from './foreground';
 import * as clips from './clipHistory';
+import * as usage from './usage';
 import { openApp, openWebsite, systemStatus } from './system';
 
 const APP_ID = 'com.kroo.desktop';
@@ -83,8 +85,15 @@ interface MainSettings {
   /** Historial del portapapeles (solo en memoria) y su atajo. */
   clipHistory: boolean;
   clipHotkey: string;
+  /** Límite de gasto de OpenAI al mes en $ (0 = sin límite), si al llegar se para, y los precios de la estimación. */
+  spendLimit: number;
+  spendStop: boolean;
+  prices: usage.Prices;
+  /** Copia de seguridad automática una vez al día (Documentos/KROO/Copias) y el día de la última. */
+  backupAuto: boolean;
+  lastBackup: string;
 }
-const defaults: MainSettings = { hotkey: 'Alt+K', autostart: false, keepInTray: true, island: true, briefing: 'voz', briefingTime: '08:30', nudges: 'voz', lastBriefing: '', islandPos: null, perms: { ...pc.DEFAULT_PERMS }, notifsIsland: true, notifsMuted: [], ideaHotkey: 'Alt+I', ideaAI: true, review: 'texto', reviewTime: '19:00', lastReview: '', gcalRemind: 10, updateRepo: 'akkaguilleeugc/CONTENT-CREATION', updateAuto: true, updateNotified: '', exportsDir: '', exportsNotify: true, music: true, musicSource: 'any', lyrics: true, lyricsIsland: true, clipHistory: true, clipHotkey: 'Alt+Shift+V' };
+const defaults: MainSettings = { hotkey: 'Alt+K', autostart: false, keepInTray: true, island: true, briefing: 'voz', briefingTime: '08:30', nudges: 'voz', lastBriefing: '', islandPos: null, perms: { ...pc.DEFAULT_PERMS }, notifsIsland: true, notifsMuted: [], ideaHotkey: 'Alt+I', ideaAI: true, review: 'texto', reviewTime: '19:00', lastReview: '', gcalRemind: 10, updateRepo: 'akkaguilleeugc/CONTENT-CREATION', updateAuto: true, updateNotified: '', exportsDir: '', exportsNotify: true, music: true, musicSource: 'any', lyrics: true, lyricsIsland: true, clipHistory: true, clipHotkey: 'Alt+Shift+V', spendLimit: 0, spendStop: true, prices: { ...usage.DEFAULT_PRICES }, backupAuto: true, lastBackup: '' };
 const settingsFile = () => join(app.getPath('userData'), 'main-settings.json');
 let settings: MainSettings = { ...defaults };
 
@@ -95,11 +104,25 @@ let quitting = false;
 let prompter: BrowserWindow | null = null;
 let prompterScript: { title: string; sections: { label: string; text: string }[] } | null = null;
 
+const cleanMoney = (x: unknown) => Math.min(10_000, Math.max(0, Math.round((Number(x) || 0) * 100) / 100));
+function cleanPrices(raw: unknown): usage.Prices {
+  const p = { ...usage.DEFAULT_PRICES };
+  if (raw && typeof raw === 'object') for (const k of Object.keys(p) as (keyof usage.Prices)[]) if (Number.isFinite(Number((raw as Record<string, unknown>)[k]))) p[k] = Math.min(10_000, Math.max(0, Number((raw as Record<string, unknown>)[k])));
+  return p;
+}
+
 function loadSettings() {
   try {
     if (existsSync(settingsFile())) {
       const raw = JSON.parse(readFileSync(settingsFile(), 'utf8'));
-      settings = { ...defaults, ...raw, perms: { ...pc.DEFAULT_PERMS, ...(raw?.perms ?? {}) }, notifsMuted: Array.isArray(raw?.notifsMuted) ? raw.notifsMuted.map(String).slice(0, 100) : [] };
+      settings = {
+        ...defaults,
+        ...raw,
+        perms: { ...pc.DEFAULT_PERMS, ...(raw?.perms ?? {}) },
+        notifsMuted: Array.isArray(raw?.notifsMuted) ? raw.notifsMuted.map(String).slice(0, 100) : [],
+        prices: cleanPrices(raw?.prices),
+        spendLimit: cleanMoney(raw?.spendLimit),
+      };
     }
   } catch {
     settings = { ...defaults };
@@ -426,6 +449,8 @@ function tick() {
       if (!nudgeTimer) pumpNudges();
     }
   }
+  // Copia de seguridad: una al día, la primera vez que KROO está encendido (y sin estar ocupado).
+  if (settings.backupAuto && settings.lastBackup !== kroopy.dayStr() && !lastBusy && !backingUp) void autoBackup();
   // Revisión semanal: el domingo, una vez, la primera vez que KROO está encendido desde la hora elegida (hasta 5 h después).
   if (settings.review !== 'off') {
     const now = new Date();
@@ -444,6 +469,23 @@ function tick() {
 }
 
 const gcalReminded = new Set<string>();
+
+let backingUp = false;
+async function autoBackup() {
+  backingUp = true;
+  try {
+    const r = await backup.makeBackup(win, 'auto');
+    // «Aún no hay datos» también cuenta como hecho: no hay nada que copiar hoy.
+    if (r.ok || r.error === 'Aún no hay datos que copiar.') {
+      settings.lastBackup = kroopy.dayStr();
+      saveSettings();
+      broadcast('kroo:backup');
+    }
+    if (process.env.KROO_MOCK_LOG) console.log(`[backup] auto: ${r.ok ? r.info?.name : r.error}`);
+  } finally {
+    backingUp = false;
+  }
+}
 
 // Los avisos que coinciden se enseñan en la isla de uno en uno, para que no se pisen.
 const nudgeQueue: { title: string; text: string }[] = [];
@@ -868,7 +910,11 @@ function registerIpc() {
     const prevClip = settings.clipHotkey;
     const prevClipOn = settings.clipHistory;
     const prevPerms = settings.perms;
+    const prevLimit = settings.spendLimit;
     settings = { ...settings, ...patch };
+    if (patch.prices !== undefined) settings.prices = cleanPrices({ ...settings.prices, ...patch.prices });
+    if (patch.spendLimit !== undefined) settings.spendLimit = cleanMoney(patch.spendLimit);
+    if (settings.spendLimit !== prevLimit) usage.resetWarnings();
     if (patch.perms) {
       const next = { ...prevPerms };
       for (const k of Object.keys(pc.DEFAULT_PERMS) as pc.PermKey[]) if (typeof patch.perms[k] === 'boolean') next[k] = patch.perms[k];
@@ -917,6 +963,29 @@ function registerIpc() {
     notify(String(payload?.title ?? 'KROO'), String(payload?.body ?? ''), typeof payload?.page === 'string' ? payload.page : undefined),
   );
   ipcMain.on('kroo:main:go', (_e, page: string) => openPage(String(page)));
+
+  // ---------- gasto del mes ----------
+  ipcMain.handle('kroo:usage:get', () => ({ ...usage.usageSummary(), prices: settings.prices, defaults: usage.DEFAULT_PRICES }));
+  ipcMain.handle('kroo:usage:eleven', () => elevenSubscription());
+
+  // ---------- copias de seguridad ----------
+  ipcMain.handle('kroo:backup:list', () => ({ dir: backup.backupDir(), items: backup.listBackups(), auto: settings.backupAuto, last: settings.lastBackup }));
+  ipcMain.handle('kroo:backup:now', async () => {
+    const r = await backup.makeBackup(win, 'manual');
+    if (r.ok) broadcast('kroo:backup');
+    return r;
+  });
+  ipcMain.handle('kroo:backup:open', async () => {
+    mkdirSync(backup.backupDir(), { recursive: true });
+    const err = await shell.openPath(backup.backupDir());
+    return { ok: !err, error: err || undefined };
+  });
+  ipcMain.handle('kroo:backup:restore', async (_e, name: string) => {
+    const all = [win, island, prompter].filter((w): w is BrowserWindow => !!w && !w.isDestroyed());
+    const r = await backup.restoreBackup(String(name), win, all);
+    if (process.env.KROO_MOCK_LOG) console.log(`[backup] restaurar ${name}: ${r.ok ? `ok (${r.reminders} recordatorios)` : r.error}`);
+    return r;
+  });
 
   // ---------- historial del portapapeles (solo en memoria) ----------
   ipcMain.handle('kroo:clip:list', () => ({ items: clips.clipList(), ...clips.clipStatus(), hotkey: settings.clipHotkey, hotkeyOk: clipHotkeyResult.ok }));
@@ -1171,6 +1240,24 @@ if (!app.requestSingleInstanceLock()) {
     notifs.setNotificationsEnabled(settings.perms.notifications);
     initForeground((fg) => broadcast('kroo:fg', fg));
     clips.initClipHistory({ enabled: settings.clipHistory !== false, onChange: () => broadcast('kroo:clip') });
+    usage.initUsage({
+      prices: () => settings.prices,
+      limit: () => settings.spendLimit,
+      stop: () => settings.spendStop,
+      onAlert: (level, est, limit) => {
+        const $ = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+        const text =
+          level === 100
+            ? settings.spendStop
+              ? `Has llegado a tu límite de ${$(limit)} de OpenAI. Hasta el día 1 KROO no lo usa y habla con la voz de Windows.`
+              : `Has llegado a tu límite de ${$(limit)} de OpenAI este mes (llevas unos ${$(est)}).`
+            : `Llevas unos ${$(est)} de OpenAI este mes: el 80 % de tu límite de ${$(limit)}.`;
+        if (process.env.KROO_MOCK_LOG) console.log(`[usage] aviso ${level}: ${text}`);
+        islandSay(text, { kicker: 'Gasto del mes', speak: false, key: `spend-${level}` });
+        if (!island) notify('Gasto del mes', text, 'settings');
+        broadcast('kroo:usage');
+      },
+    });
     media.initMedia({
       onChange: (np) => broadcast('kroo:music:state', np),
       onStatus: () => broadcast('kroo:music:status', media.mediaStatus()),
@@ -1212,6 +1299,7 @@ if (!app.requestSingleInstanceLock()) {
     setForegroundWatch(false);
     quitting = true;
     kroopy.flush();
+    usage.flushUsage();
     notifs.stopNotifications();
     media.stopMedia();
   });

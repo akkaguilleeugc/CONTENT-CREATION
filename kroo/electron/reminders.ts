@@ -70,3 +70,17 @@ export function cancelReminder(idOrText: string): Reminder | null {
   save();
   return r;
 }
+
+/** Al restaurar una copia: los recordatorios de la copia (solo los que aún no han pasado) sustituyen a los de ahora. */
+export function replaceReminders(next: unknown): number {
+  for (const t of timers.values()) clearTimeout(t);
+  timers.clear();
+  const now = Date.now();
+  list = (Array.isArray(next) ? next : [])
+    .filter((r): r is Reminder => !!r && typeof r.id === 'string' && typeof r.text === 'string' && typeof r.at === 'number' && r.at > now)
+    .map((r) => ({ id: r.id.slice(0, 20), text: r.text.slice(0, 500), at: r.at }))
+    .slice(0, 500);
+  save();
+  list.forEach(arm);
+  return list.length;
+}

@@ -2,6 +2,21 @@
 
 Cada versión tiene su sección `## x.y.z`: es el texto que aparece en Ajustes → Actualizaciones al haber una nueva.
 
+## 1.5.0
+
+- **KROO también en el móvil:** dentro de KROOPY (kroopy.es) puedes hablar con Kroo por voz y pedirle «Organízame el día».
+- **Gym en tu cuenta de KROOPY:** los entrenos se guardan en tu cuenta (los del PC se suben una vez). Cada ejercicio te propone el objetivo de hoy («3 × 9 · 80 kg») y el descanso entre series se ve en la isla. Apunta también peso, agua y sueño.
+- **Organízame el día:** Hoy → «Tu día» pone tu agenda, tus tareas importantes, lo que toca grabar o editar y el gym en bloques desde ahora, y te avisa al empezar cada uno.
+- **Rutinas por frase:** di «modo grabar» o «me voy al gym» y KROO hace varias cosas seguidas (música, volumen, apps, enfoque, avisos, bloquear el PC…). Al instante y sin gastar IA. Crea las tuyas en la página Rutinas.
+- **Música en la isla:** lo que suena en Spotify (o en cualquier app), con carátula, controles y la letra en tiempo real. Pídele «¿qué canción es esta?».
+- **Portapapeles:** con **Alt+Mayús+V**, lo último que has copiado, para volver a copiarlo o guardarlo como nota o idea. No guarda contraseñas ni claves, y se borra al cerrar KROO.
+- **Enfoque sin distracciones:** si te vas a YouTube o Instagram durante el enfoque, la isla te pregunta si vuelves a lo tuyo.
+- **Estudio:** modo grabación (KROO se calla y guarda los avisos), aviso cuando exportas un vídeo nuevo, subtítulos .srt y copy con tu estilo.
+- **Contenido:** «Qué te funciona» (día, hora, formato y tema) y plan de publicaciones en tus mejores huecos, con Google Calendar.
+- **Voz más natural:** KROO empieza a hablar en cuanto tiene la primera frase y, si te pregunta algo, te escucha sin que digas «KROO».
+- **Gasto del mes:** en Ajustes ves cuánto lleva KROO gastado de OpenAI (es una estimación) y lo que ha usado de ElevenLabs. Pon un límite: te avisa al 80 % y al 100 % y, si quieres, deja de usar OpenAI hasta el mes siguiente.
+- **Copias de seguridad automáticas:** una al día en Documentos\KROO\Copias (sin tus claves). Restaurar es un clic, y antes guarda una copia de lo que tienes, por si quieres deshacerlo.
+
 ## 1.4.0
 
 - **Se actualiza sola:** Ajustes → Actualizaciones busca versiones nuevas cada 6 horas. Con un clic las descarga, comprueba su huella SHA-256 y se reinstala sin perder nada.
