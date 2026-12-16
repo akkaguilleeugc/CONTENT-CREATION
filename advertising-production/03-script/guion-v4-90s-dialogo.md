@@ -1,0 +1,60 @@
+# Guion v4 · 90 s · «Un día con KROO», en diálogo (propuesta)
+
+## Qué cambia respecto a la v3
+Cambia por lo que comentaste después de escuchar las voces del 16 dic:
+
+1. **Álvaro habla más.** Antes tenía 4 frases (13 palabras); ahora tiene **10 frases (37 palabras)**.
+   En cada momento del día le **pide algo a KROO en voz alta**, como se usa la app de verdad, y KROO responde y lo hace.
+   Las peticiones son funciones reales de la app:
+
+   | Petición | Función |
+   |---|---|
+   | ¿qué tengo hoy? | resumen del día y calendario |
+   | apunta esta idea | `save_idea` |
+   | modo estudio | rutina tuya: cerrar apps, música, enfoque |
+   | busca la factura de marzo | `files_search` |
+   | press banca: cuatro series de ocho | `log_workout` y `rest_timer` |
+   | ¿qué tal la semana? | `weekly_review` |
+
+2. **GUILLE, sin tono sensual.** Fuera las indicaciones íntimas que lo provocaban: *suave*, *cálido*, *sincero*, *risita* y las pausas largas («…»).
+   Ahora todas son de **amigo con energía que te ayuda**: *alegre*, *animado*, *cercano*, *seguro*, *con energía*.
+3. Las líneas de KROO se acortan un poco para que quepan las de Álvaro sin pasar de 90 s.
+4. Los cortes del storyboard v3 se mantienen. En los momentos con petición, el plano empieza con Álvaro hablando y la isla escuchando.
+
+## Guion
+| # | Tiempo | Momento | Voz | Texto |
+|---|---|---|---|---|
+| 1 | 00:00.2 | Gancho | ÁLVARO | Tengo demasiadas pestañas abiertas… |
+| 2 | 00:02.8 | La llamada | ÁLVARO | KROO. |
+| 3 | 00:03.8 | | KROO | ¿Sí? Dame unas cuantas. |
+| 4 | 00:06.0 | Revelación | KROO | Soy KROO. Vivo arriba de tu pantalla: solo tienes que decir mi nombre. |
+| 5 | 00:12.0 | 08:30 | ÁLVARO | KROO, ¿qué tengo hoy? |
+| 6 | 00:13.6 | | KROO | Te lo cuento: miro tu calendario y te organizo el día en bloques. |
+| 7 | 00:19.2 | 10:00 | ÁLVARO | KROO, apunta esta idea. |
+| 8 | 00:20.8 | | KROO | ¡Guardada! Luego te escribo el guion con tu estilo y, mientras grabas, no te interrumpo. |
+| 9 | 00:27.0 | 12:00 | KROO | Después, subtítulos y copy: te digo qué te funciona y cuándo publicar, y te aviso antes. |
+| 10 | 00:33.6 | 16:00 | ÁLVARO | KROO, modo estudio. |
+| 11 | 00:35.1 | | KROO | Hecho: cierro distracciones, pongo tu música y empieza el enfoque. |
+| 12 | 00:41.2 | 16:20 | ÁLVARO | Vale, vale. |
+| 13 | 00:43.0 | En tu PC | ÁLVARO | KROO, busca la factura de marzo. |
+| 14 | 00:45.2 | | KROO | Aquí la tienes. Archivos, volumen, capturas: lo que me pidas. Lo delicado, con tu permiso. |
+| 15 | 00:50.8 | 19:00 | ÁLVARO | Press banca: cuatro series de ocho. |
+| 16 | 00:53.1 | | KROO | Anotado. Te cuento el descanso y lo que toca la próxima vez. |
+| 17 | 00:57.0 | Todos los días | KROO | Hábitos, agua, sueño, peso: me lo dices y lo apunto. |
+| 18 | 01:01.6 | Todo el día | KROO | Tus mensajes, con la respuesta lista. Tu música, con la letra. |
+| 19 | 01:06.2 | Fuera de casa | KROO | Y fuera del PC, me tienes en el móvil. |
+| 20 | 01:10.0 | Domingo | ÁLVARO | KROO, ¿qué tal la semana? |
+| 21 | 01:11.6 | | KROO | Lo repasamos juntos. Tú pones las ganas; yo me acuerdo del resto. *(clímax 01:15.5)* |
+| 22 | 01:18.0 | Cierre | ÁLVARO | Una palabra… |
+| 23 | 01:19.4 | | KROO | …y todo en orden. |
+
+Los supers de pantalla y el cierre (kroopy.es, Windows, móvil) son los mismos que en la v3.
+
+## Dirección de voz (Eleven v4)
+- **GUILLE:** amigo resolutivo, sonriente y con energía. **Prohibido:** *softly*, *warmly*, *whispers*, *sincere*, *chuckles* y pausas largas.
+  Usa: *cheerful*, *upbeat*, *friendly*, *confident*, *energetic*, *happy*, *excited*.
+- **Álvaro:** natural, como quien habla con su asistente mientras hace otra cosa. Usa: *casually*, *excited*, *determined*, *breathless* (en el gym) y *relaxed*.
+- «KROO» se escribe como **/ˈkɾu/** para que diga «kru».
+- **Se reutilizan** las tomas de Álvaro de las frases 1, 2, 12 y 22, que no cambian.
+- **Se generan de nuevo** las 13 frases de KROO y las 6 frases nuevas de Álvaro: 1.198 caracteres con indicaciones, unos **1.200 créditos** con 2 tomas de cada una.
+- **Plan B**, si a GUILLE aún se le escapa ese tono: las frases de KROO con **Multilingual v2**, el modelo de tu app, con un poco más de estilo.
