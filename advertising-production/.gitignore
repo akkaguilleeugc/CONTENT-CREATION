@@ -4,5 +4,9 @@
 *.wav
 *.aiff
 *.flac
+*.mp3
+*.m4a
+*.aac
+*.ogg
 09-renders/**/frames/
 KROO-anuncio-propuesta-*.pdf

@@ -9,7 +9,9 @@
 - No se ha generado nada ni se ha gastado ningún crédito.
 
 ## Conectar tu cuenta de pago: dos opciones
-### Opción 1 · recomendada: iniciar sesión en el conector
+**Elegida: opción 1 (iniciar sesión).** Después abre una sesión nueva y escribe «sigue con el anuncio de KROO».
+
+### Opción 1 · recomendada y elegida: iniciar sesión en el conector
 1. Abre **claude.ai/customize/connectors** → **ElevenLabs** → desconéctalo y vuelve a conectarlo.
 2. En la ventana de ElevenLabs, **entra con el Gmail de tu cuenta de pago**. Si entra sola con la otra cuenta, antes cierra sesión en
    elevenlabs.io (o elige la otra cuenta de Google en la ventana).
@@ -40,14 +42,16 @@ en esta sesión en la nube, los caminos son el conector o el formulario seguro.
 ## Cuando esté conectado
 1. Compruebo **qué cuenta y qué workspace** son, el plan y los créditos que quedan, y te lo enseño.
 2. Busco la voz de tu KROO y te enseño las demás voces de tu cuenta (nombre, idioma, acento y **muestra**) para la persona.
-3. Eliges el **modelo**: Eleven v3 (el más expresivo; admite indicaciones como susurro o risa) o Multilingual v2 (el que usa KROO por defecto, más estable).
+3. Eliges el **modelo**: el mismo que tiene tu KROO en Ajustes → Voz (por defecto Multilingual v2), para que suene igual que la app,
+   u otro más expresivo que ofrezca tu cuenta (Eleven v3 o v4, que admiten indicaciones como susurro o risa).
 4. **Prueba corta** antes de gastar: una frase por voz.
 
-## Coste estimado (guion v2)
-- Una toma completa: **713 caracteres** (650 de KROO y 63 de la persona).
-- Con una prueba corta, una toma completa y repetir solo las frases que no queden bien: **unos 2.500–3.500 créditos como máximo**,
-  si cada carácter cuesta 1 crédito, como en los modelos de más calidad. Antes de generar te confirmo el precio real de tu plan y modelo y espero tu «sí».
-- Si eliges música con Eleven Music, su coste va aparte y también te lo confirmo antes.
+## Coste estimado (guion v3 · 90 s)
+- Una toma completa: **987 caracteres** (924 de KROO y 63 de la persona).
+- El conector genera **2 tomas de cada frase** para que elijas, y cobra las dos: una toma completa con sus dos variantes son unos 2.000 créditos
+  si cada carácter cuesta 1 crédito.
+- Con una prueba corta y repetir solo las frases que no queden bien: **unos 3.000–4.000 créditos como máximo**.
+- Antes de generar, ElevenLabs me da el **precio exacto sin gastar nada**; te lo enseño y espero tu «sí».
 
 ## Entrega de la voz
 - Cada frase por separado, en la mejor calidad de tu plan, con su original intacto (`originales/`).

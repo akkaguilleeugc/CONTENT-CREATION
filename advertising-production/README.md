@@ -3,36 +3,37 @@
 Anuncio de ~60 s de KROO en dos formatos: 16:9 (3840×2160) y 9:16 (1080×1920). Esta carpeta no toca la app.
 
 ## Estado
-**Propuesta v2: hecha, pendiente de tu aprobación.** La v2 responde a «quiero un anuncio muy completo»: KROO narra un día entero
-(mañana, contenido, estudio o trabajo, gym, trackers, mensajes y música, móvil, domingo) con la voz que usas en tu KROO.
-No se ha generado audio ni se ha gastado ningún crédito de ElevenLabs.
+**Aprobado:** el concepto «un día con KROO» narrado por KROO, en **versión larga de 90 s**. Música: **tu canción** (me la mandas).
+ElevenLabs: vas a **iniciar sesión con tu cuenta de pago** y eliges las dos voces. No se ha generado audio ni gastado ningún crédito.
 
 | Documento | Qué es |
 |---|---|
-| `KROO-anuncio-propuesta-v2.pdf` | **La propuesta actual** (20 páginas, con los fotogramas). Se genera con `propuesta/render-propuesta.cjs v2` y no se sube al repositorio |
-| `03-script/guion-v2.md` | **Guion v2**: narración completa «un día con KROO», 13 frases, 713 caracteres |
-| `02-storyboard/storyboard-v2.md` + `frames/` | **Storyboard v2** con tiempos y 14 fotogramas clave (F01, F03–F12, N01–N03) + 3 verticales |
-| `04-voiceover/README.md` | Cómo conectar tu cuenta de pago de ElevenLabs (dos opciones), la voz de tu KROO y coste estimado |
+| `KROO-anuncio-propuesta-v3.pdf` | **La propuesta actual, 90 s** (22 páginas). Se genera con `propuesta/render-propuesta.cjs v3` y no se sube al repositorio |
+| `03-script/guion-v3-90s.md` | **Guion de 90 s**: 17 frases, 181 palabras, 987 caracteres. Es lo que se va a grabar |
+| `02-storyboard/storyboard-v3-90s.md` + `frames/` | **Storyboard de 90 s** con 16 fotogramas clave (F01, F03–F12, N01–N05) + 3 verticales |
+| `04-voiceover/README.md` | Cómo iniciar sesión en ElevenLabs con tu cuenta de pago, la voz de tu KROO y coste estimado |
+| `05-music-and-sound/README.md` | Tu canción (licencia comercial) y los efectos |
 | `01-research/investigacion.md` | Qué es KROO, a quién va, funciones reales, identidad visual |
 | `direccion-creativa.md` | Concepto, reglas de color, cámara, tono, sonido y adaptación vertical |
-| `plan-tecnico.md` | Herramientas (lo que hay y lo que no), música, especificaciones y pasos |
-| `03-script/guion-v1.md`, `02-storyboard/storyboard.md`, `propuesta/propuesta.html` | La v1 (dos voces, poca narración), como referencia |
+| `plan-tecnico.md` | Herramientas (lo que hay y lo que no), especificaciones y pasos |
+| `guion-v2.md`, `storyboard-v2.md`, `propuesta-v2.html` · `guion-v1.md`, `storyboard.md`, `propuesta.html` | Versiones anteriores (60 s), como referencia |
 
-## Decisiones que necesito de ti
-1. **Guion v2 y storyboard:** ¿aprobados o con cambios?
-2. **ElevenLabs:** opción 1 (iniciar sesión en el conector con tu cuenta de pago) u opción 2 (clave de API en un formulario seguro). Ver `04-voiceover/README.md`.
-3. **Voces:** el nombre de la voz de tu KROO (Ajustes → Voz → «Voz de ElevenLabs») para el narrador, y para la persona otra voz de tu cuenta o la tuya clonada.
-4. **Llamada a la acción:** «Pruébalo en kroopy.es», o «Muy pronto» / lista de espera si aún no está abierto al público.
-5. **Tableros de visión:** KROO no los tiene (KROOPY tiene un moodboard de marca y objetivos). Fuera del anuncio, o primero se crean en la app.
-6. **Música:** A (original hecha aquí), B (Eleven Music, conector completo) o C (una pista con licencia que ya tengas).
-7. **After Effects:** ¿quieres también el script `.jsx` que monta el proyecto en tu AE (sin poder probarlo aquí)?
-8. **Versión larga de ~90 s:** ¿también, o solo la de 60 s?
+## Lo que falta de ti
+1. **Texto del guion v3:** ¿vale tal cual o cambias alguna frase? Es lo que se va a grabar.
+2. **ElevenLabs:** inicia sesión con tu cuenta de pago (pasos en `04-voiceover/README.md`) y abre una sesión nueva.
+3. **Voces:** KROO (la de tu app) y la persona; las eliges al verlas con sus muestras. **Modelo:** el mismo que tu KROO u otro más expresivo.
+4. **Tu canción:** mándamela y dime de dónde es y qué licencia comercial tiene.
+5. **Llamada a la acción:** «Pruébalo en kroopy.es», o «Muy pronto» si aún no está abierto al público.
+6. **After Effects:** ¿quieres también el script `.jsx` (sin probar)?
+7. **Corte corto para redes** (unos 70 s, mismas grabaciones): ¿también?
 
 Marcas de terceros: sin logos; los nombres (WhatsApp, Spotify, YouTube) solo como texto donde la app los muestra.
+Tableros de visión: KROO no los tiene, así que no salen.
 
 ## Regenerar los fotogramas y el PDF
 ```bash
 node 02-storyboard/render-fotogramas.cjs     # → 02-storyboard/frames/*.jpg
+node propuesta/render-propuesta.cjs v3       # → KROO-anuncio-propuesta-v3.pdf (90 s)
 node propuesta/render-propuesta.cjs v2       # → KROO-anuncio-propuesta-v2.pdf
 node propuesta/render-propuesta.cjs          # → KROO-anuncio-propuesta-v1.pdf (con los fotogramas actuales)
 ```
