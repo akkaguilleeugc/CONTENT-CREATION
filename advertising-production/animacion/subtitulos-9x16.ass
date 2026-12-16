@@ -1,0 +1,36 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Inter,44,&H00FFFFFF,&H00FFFFFF,&H33140F0B,&H00000000,-1,0,0,0,100,100,0,0,3,12,0,2,110,110,300,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.20,0:00:03.22,Sub,,0,0,0,,Tengo demasiadas pestañas abiertas…
+Dialogue: 0,0:00:03.26,0:00:03.79,Sub,,0,0,0,,KROO.
+Dialogue: 0,0:00:03.83,0:00:05.99,Sub,,0,0,0,,¿Sí? Dame unas cuantas.
+Dialogue: 0,0:00:06.04,0:00:10.31,Sub,,0,0,0,,Soy KROO. Vivo arriba de tu pantalla: solo tienes que decir mi nombre.
+Dialogue: 0,0:00:12.00,0:00:13.59,Sub,,0,0,0,,KROO, ¿qué tengo hoy?
+Dialogue: 0,0:00:13.63,0:00:17.75,Sub,,0,0,0,,Te lo cuento: miro tu calendario y te organizo el día en bloques.
+Dialogue: 0,0:00:19.20,0:00:21.12,Sub,,0,0,0,,KROO, apunta esta idea.
+Dialogue: 0,0:00:21.16,0:00:26.63,Sub,,0,0,0,,¡Guardada! Luego te escribo el guion con tu estilo y, mientras grabas, no te interrumpo.
+Dialogue: 0,0:00:27.00,0:00:33.14,Sub,,0,0,0,,Después, subtítulos y copy: te digo qué te funciona y cuándo publicar, y te aviso antes.
+Dialogue: 0,0:00:33.60,0:00:35.38,Sub,,0,0,0,,KROO, modo estudio.
+Dialogue: 0,0:00:35.42,0:00:40.25,Sub,,0,0,0,,Hecho: cierro distracciones, pongo tu música y empieza el enfoque.
+Dialogue: 0,0:00:40.60,0:00:43.47,Sub,,0,0,0,,Vale, vale.
+Dialogue: 0,0:00:43.57,0:00:45.72,Sub,,0,0,0,,KROO, busca la factura de marzo.
+Dialogue: 0,0:00:45.76,0:00:52.85,Sub,,0,0,0,,Aquí la tienes. Archivos, volumen, capturas: lo que me pidas. Lo delicado, con tu permiso.
+Dialogue: 0,0:00:52.95,0:00:55.91,Sub,,0,0,0,,Press banca: cuatro series de ocho.
+Dialogue: 0,0:00:55.95,0:00:59.61,Sub,,0,0,0,,Anotado. Te cuento el descanso y lo que toca la próxima vez.
+Dialogue: 0,0:00:59.71,0:01:04.53,Sub,,0,0,0,,Hábitos, agua, sueño, peso: me lo dices y lo apunto.
+Dialogue: 0,0:01:04.58,0:01:08.97,Sub,,0,0,0,,Tus mensajes, con la respuesta lista. Tu música, con la letra.
+Dialogue: 0,0:01:09.02,0:01:11.62,Sub,,0,0,0,,Y fuera del PC, me tienes en el móvil.
+Dialogue: 0,0:01:11.72,0:01:13.62,Sub,,0,0,0,,KROO, ¿qué tal la semana?
+Dialogue: 0,0:01:13.66,0:01:18.61,Sub,,0,0,0,,Lo repasamos juntos. Tú pones las ganas; yo me acuerdo del resto.
+Dialogue: 0,0:01:18.86,0:01:19.92,Sub,,0,0,0,,Una palabra…
+Dialogue: 0,0:01:19.96,0:01:22.10,Sub,,0,0,0,,…y todo en orden.

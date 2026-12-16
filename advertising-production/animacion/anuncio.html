@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>KROO — Anuncio 90 s · animación</title>
+<!--
+  Animación del anuncio de KROO (90 s, 30 fps), hecha en código (HTML/CSS) en lugar de After Effects.
+  ?f=h → 1920×1080 (se renderiza al doble: 3840×2160)   ?f=v → 1080×1920 (recompuesto, no recortado)
+  window.render(t) dibuja el fotograma del segundo t. Los tiempos salen del máster de voz (datos.js) y de los compases de la canción.
+  La isla de KROO está rehecha en vectorial a partir de la app real (src/pages/Island.tsx y styles/island.css), con sus textos reales;
+  los paneles grandes son capturas reales de la app (06-assets/screens) con datos de demostración.
+-->
+<style>
+  @font-face { font-family: 'Coolvetica'; src: url('../06-assets/fonts/Coolvetica-Regular.otf'); }
+  @font-face { font-family: '212 Baby Girl'; src: url('../06-assets/fonts/212-Baby-Girl.otf'); }
+  @font-face { font-family: 'Inter'; src: url('../06-assets/fonts/Inter-Variable-latin.woff2') format('woff2'); font-weight: 100 900; }
+  :root { --ink: #0b0f14; --navy: #0b1a5c; --royal: #2f5bff; --lime: #d4f53c; --pink: #ff0055; --amber: #ffc857;
+    --t2: rgba(229, 237, 248, .68); --t3: rgba(229, 237, 248, .45); --t4: rgba(229, 237, 248, .26);
+    --surface: #11171f; --surface2: #161d27; --border: rgba(255, 255, 255, .07); --border2: rgba(255, 255, 255, .12);
+    --mono: 'JetBrains Mono', 'DejaVu Sans Mono', monospace; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; overflow: hidden; }
+  #stage { position: relative; overflow: hidden; background: #05070a; font-family: Inter, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+  .a { position: absolute; left: 0; top: 0; }
+  .layer { position: absolute; inset: 0; }
+  #world { perspective: 2300px; transform-style: preserve-3d; }
+  .scene { position: absolute; inset: 0; transform-style: preserve-3d; perspective: 2300px; }
+  .glowbg { position: absolute; border-radius: 50%; filter: blur(60px); }
+  .card { border-radius: 22px; overflow: hidden; background: var(--surface); box-shadow: 0 60px 140px -30px rgba(0, 0, 0, .9), 0 0 0 1px rgba(255, 255, 255, .08); }
+  .card img { display: block; width: 100%; height: 100%; }
+  .glow-l { box-shadow: 0 0 0 1.5px rgba(212, 245, 60, .45), 0 0 90px rgba(212, 245, 60, .28), 0 60px 140px -30px rgba(0, 0, 0, .9); }
+  .disp { font-family: 'Coolvetica', sans-serif; letter-spacing: -.01em; line-height: .95; white-space: nowrap; }
+  .dot { color: var(--lime); }
+  .super .h { font-family: 'Coolvetica'; font-size: 84px; line-height: .98; letter-spacing: -.005em; }
+  .super .s { font: 450 30px/1.4 Inter; color: var(--t2); margin-top: 22px; }
+  .super .s b { color: #fff; font-weight: 600; }
+  .super .ln { display: block; }
+  .chip { display: inline-flex; align-items: center; gap: 14px; font: 600 30px Inter; font-variant-numeric: tabular-nums; white-space: nowrap;
+    padding: 12px 26px 12px 20px; border-radius: 999px; background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+  .chip i { width: 12px; height: 12px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 14px var(--lime); }
+  svg.ic { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- la isla de KROO (vectorial, como en la app) ---------- */
+  #isleWrap { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #isle { position: absolute; top: 0; }
+  #isle .glow { position: absolute; inset: -3px; border-radius: inherit; }
+  #isle .shape { position: absolute; inset: 0; border-radius: inherit; background: #000; overflow: hidden;
+    box-shadow: 0 12px 34px -8px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .07); }
+  .pn { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; }
+  .pn.top { top: 0; }
+  .row { display: flex; align-items: center; gap: 10px; height: 100%; padding: 0 14px 0 10px; }
+  .fill { flex: 1; }
+  .orb { position: relative; flex: none; border-radius: 50%; width: 18px; height: 18px;
+    background: radial-gradient(circle at 34% 30%, #fff 0, var(--lime) 20%, var(--royal) 64%, var(--navy) 100%); box-shadow: 0 0 12px rgba(47, 91, 255, .65); }
+  .orb::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from var(--a, 0deg), transparent 0 60%, rgba(255, 255, 255, .55) 75%, transparent 90%); mix-blend-mode: screen; }
+  .ear { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 8px rgba(212, 245, 60, .45); flex: none; }
+  .bars { display: flex; align-items: center; gap: 3px; height: 28px; flex: none; }
+  .bars i { display: block; width: 4px; border-radius: 3px; background: var(--lime); }
+  .bars.sm { height: 16px; gap: 2px; }
+  .bars.sm i { width: 3px; }
+  .txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+  .txt b { font-weight: 600; font-size: 15px; line-height: 1.25; white-space: nowrap; overflow: hidden; }
+  .txt small { font-size: 11.5px; color: rgba(255, 255, 255, .55); white-space: nowrap; }
+  .kick { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .55); white-space: nowrap; }
+  .time { font-family: var(--mono); font-size: 13px; letter-spacing: .02em; color: var(--lime); font-variant-numeric: tabular-nums; }
+  .lbl { font-family: 'Coolvetica'; font-size: 15px; letter-spacing: .01em; white-space: nowrap; }
+  .reply { display: flex; flex-direction: column; gap: 6px; padding: 13px 22px 16px; }
+  .reply .head { display: flex; align-items: center; gap: 9px; height: 22px; }
+  .reply .head img { height: 12px; display: block; }
+  .reply .heard { font-size: 12px; color: rgba(255, 255, 255, .5); white-space: nowrap; overflow: hidden; margin-top: 2px; }
+  .reply .ans { font-size: 14.5px; line-height: 1.42; color: #fff; }
+  .w { transition: none; }
+  .alert { gap: 14px; padding: 0 18px 0 16px; height: 100%; }
+  .badge { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--lime); color: var(--ink);
+    box-shadow: 0 0 18px rgba(212, 245, 60, .45); }
+  .badge.app { color: #fff; font: 700 18px Inter; background: radial-gradient(circle at 35% 30%, #7ee08b, #1f9d4a 70%); box-shadow: 0 0 16px rgba(80, 200, 110, .4); }
+  .alert .t { font-weight: 600; font-size: 14px; line-height: 1.3; white-space: normal; }
+  .act { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; font: 600 12.5px Inter; color: var(--lime);
+    background: rgba(212, 245, 60, .1); box-shadow: inset 0 0 0 1px rgba(212, 245, 60, .35); white-space: nowrap; }
+  .ring { width: 24px; height: 24px; border-radius: 50%; flex: none; display: grid; place-items: center; color: #8aa4ff;
+    background: conic-gradient(var(--royal) calc(var(--p) * 1turn), rgba(255, 255, 255, .12) 0); }
+  .ring > span { width: 18px; height: 18px; border-radius: 50%; background: #000; display: grid; place-items: center; }
+  .recdot { width: 12px; height: 12px; border-radius: 50%; background: #ff3b5c; box-shadow: 0 0 10px rgba(255, 59, 92, .7); flex: none; }
+  .stop { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 84, 112, .18); color: #ff5470; box-shadow: inset 0 0 0 1px rgba(255, 84, 112, .5); flex: none; }
+  .resp { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px 14px 18px; width: 100%; }
+  .resp .top { display: flex; align-items: center; gap: 12px; }
+  .resp .x { width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 255, 255, .08); display: grid; place-items: center; color: rgba(255, 255, 255, .7); flex: none; }
+  .sug { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sug span { padding: 7px 12px; border-radius: 999px; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); font: 500 12.5px Inter; }
+  .inp { display: flex; align-items: center; gap: 10px; padding: 0 6px 0 14px; height: 36px; border-radius: 999px; background: rgba(255, 255, 255, .04);
+    box-shadow: inset 0 0 0 1px rgba(212, 245, 60, .45); font: 500 13px Inter; }
+  .inp .send { width: 26px; height: 26px; border-radius: 50%; background: rgba(212, 245, 60, .35); color: #e9ff8f; display: grid; place-items: center; margin-left: auto; flex: none; }
+  .foot { font-size: 10.5px; color: rgba(255, 255, 255, .45); }
+  .cover { width: 40px; height: 40px; border-radius: 10px; flex: none; position: relative; overflow: hidden; background: linear-gradient(140deg, #ff2a8a, #ff7a3d 55%, #ffc857); }
+  .cover::after { content: ''; position: absolute; left: 24%; top: 18%; width: 52%; height: 52%; border-radius: 50%; background: #120a14; }
+  .ctl { display: flex; align-items: center; gap: 12px; color: #fff; }
+  .pp { width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #000; display: grid; place-items: center; }
+  .player { width: 100%; height: 100%; padding: 18px 20px 18px; display: flex; flex-direction: column;
+    background: radial-gradient(260px 200px at 18% 10%, rgba(255, 42, 138, .38), transparent 70%), radial-gradient(300px 220px at 90% 100%, rgba(255, 122, 61, .22), transparent 70%), #0c0710; }
+  .player .cover { width: 76px; height: 76px; border-radius: 14px; }
+  .lyr { margin-top: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .lyr i { display: block; height: 14px; border-radius: 7px; background: rgba(255, 255, 255, .22); filter: blur(2.4px); }
+  .lyr i.on { height: 18px; background: linear-gradient(90deg, #fff var(--k, 0%), rgba(255, 255, 255, .35) var(--k, 0%)); filter: blur(1.6px); }
+  .prog { margin-top: auto; display: flex; align-items: center; gap: 12px; font: 500 11px var(--mono); color: rgba(255, 255, 255, .55); }
+  .prog .bar { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .14); position: relative; overflow: hidden; }
+  .prog .bar b { position: absolute; left: 0; top: 0; bottom: 0; background: #ff4f8b; border-radius: 2px; }
+
+  /* ---------- escenas ---------- */
+  .laptop .scr { position: relative; background: #05070a; border-radius: 26px 26px 6px 6px; padding: 14px; border: 2px solid #232b38;
+    box-shadow: 0 80px 160px -40px rgba(0, 0, 0, .95), 0 0 140px rgba(47, 91, 255, .2); }
+  .laptop .scr img.ui { display: block; width: 100%; border-radius: 10px; }
+  .laptop .base { height: 30px; margin: 0 -80px; background: linear-gradient(#3a4250, #151a22 60%, #0b0e13); border-radius: 0 0 30px 30px; box-shadow: 0 40px 80px rgba(0, 0, 0, .8); }
+  .laptop .base::after { content: ''; display: block; width: 220px; height: 10px; margin: 0 auto; background: #0d1117; border-radius: 0 0 12px 12px; }
+  .notch { position: absolute; left: 50%; top: 0; height: 40px; border-radius: 0 0 20px 20px; background: #000; display: flex; align-items: center; justify-content: center; gap: 9px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .6); }
+  .panel { background: var(--surface); border-radius: 22px; box-shadow: 0 50px 120px -30px rgba(0, 0, 0, .9), 0 0 0 1px var(--border2); }
+  .tudia { width: 900px; padding: 24px 28px 22px; }
+  .tudia h3, .rut h3 { font: 600 22px Inter; display: flex; align-items: center; gap: 10px; }
+  .tudia .sum { font-size: 15px; color: var(--t2); margin: 10px 0 14px; }
+  .blk { display: grid; grid-template-columns: 62px 26px 1fr; align-items: start; padding: 7px 0; }
+  .blk .h1 { font: 700 15px Inter; text-align: right; } .blk .h2 { font: 500 12px Inter; color: var(--t3); text-align: right; }
+  .blk .d { width: 12px; height: 12px; border-radius: 50%; margin: 4px auto 0; }
+  .blk .ti { font: 600 16px Inter; } .blk .su { font-size: 13px; color: var(--t3); margin-top: 3px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 12px; font: 600 15px Inter; background: var(--royal); color: #fff; }
+  .prompt { width: 940px; padding: 26px 34px; overflow: hidden; height: 360px; }
+  .prompt .hd { display: flex; align-items: center; gap: 12px; font: 600 15px Inter; color: var(--t2); }
+  .prompt .win { position: absolute; left: 34px; right: 34px; top: 74px; bottom: 0; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 70%, transparent); }
+  .prompt .lines { position: absolute; left: 0; right: 0; top: 18px; }
+  .prompt .lines p { font: 600 40px/1.45 Inter; color: rgba(255, 255, 255, .22); white-space: nowrap; }
+  .prompt .lines p.on { color: #fff; }
+  .prompt .fadeb { position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: linear-gradient(transparent, var(--surface)); }
+  .recb { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font: 700 14px var(--mono); color: #ff5470; letter-spacing: .06em; }
+  .tag { display: inline-flex; align-items: center; gap: 10px; padding: 14px 24px; border-radius: 999px; font: 600 28px Inter; white-space: nowrap;
+    background: rgba(11, 15, 20, .82); box-shadow: inset 0 0 0 1.5px rgba(212, 245, 60, .5), 0 20px 50px rgba(0, 0, 0, .6); }
+  .tag svg { color: var(--lime); }
+  .rut { width: 620px; padding: 24px 26px; }
+  .rut .ico { width: 46px; height: 46px; border-radius: 12px; background: rgba(212, 245, 60, .12); color: var(--lime); display: grid; place-items: center; }
+  .rut .tog { margin-left: auto; width: 56px; height: 30px; border-radius: 999px; background: var(--lime); position: relative; }
+  .rut .tog::after { content: ''; position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); }
+  .rut .chips { display: flex; gap: 8px; margin: 18px 0 8px; }
+  .rut .chips span { padding: 6px 12px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--border2); font: 500 14px Inter; color: var(--t2); }
+  .step { display: flex; align-items: center; gap: 16px; padding: 10px 0; font: 500 19px Inter; }
+  .step .ck { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .18); color: var(--ink); flex: none; }
+  .tile { border-radius: 18px; }
+  .file { display: flex; align-items: center; gap: 18px; padding: 18px 22px; width: 560px; }
+  .file .fi { width: 54px; height: 54px; border-radius: 14px; background: rgba(47, 91, 255, .16); color: #8aa4ff; display: grid; place-items: center; flex: none; }
+  .file b { display: block; font: 600 21px Inter; } .file small { font-size: 15px; color: var(--t3); }
+  .roundi { width: 110px; height: 110px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1.5px rgba(212, 245, 60, .45); color: var(--lime); }
+  .roundl { font: 600 24px Inter; text-align: center; margin-top: 14px; }
+  .sets { width: 560px; padding: 22px 26px; }
+  .sets .tt { font: 600 24px Inter; } .sets .st { font-size: 16px; color: var(--t3); margin-top: 4px; }
+  .sets .bub { display: flex; gap: 14px; margin-top: 18px; }
+  .sets .bub span { width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; font: 700 22px Inter; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .16); color: var(--t3); }
+  .next { display: inline-flex; align-items: center; gap: 12px; padding: 14px 22px; border-radius: 16px; font: 600 22px Inter; background: rgba(212, 245, 60, .1);
+    box-shadow: inset 0 0 0 1.5px rgba(212, 245, 60, .5); color: #fff; white-space: nowrap; }
+  .next svg { color: var(--lime); }
+  .phone { border-radius: 64px; background: #06080c; border: 12px solid #1a1f29; box-shadow: 0 0 0 2px #2b3340, 0 80px 160px -40px rgba(0, 0, 0, .95), 0 0 120px rgba(47, 91, 255, .22); overflow: hidden; }
+  .phone img { position: absolute; left: 0; top: 0; width: 100%; display: block; }
+  .sweep { position: absolute; top: -20%; bottom: -20%; width: 340px; background: linear-gradient(90deg, transparent, rgba(212, 245, 60, .22), transparent); filter: blur(20px); }
+  .big { font-family: 'Coolvetica'; text-align: center; white-space: nowrap; }
+  #flash { background: #fff; mix-blend-mode: screen; }
+  #grain { mix-blend-mode: overlay; opacity: .07; }
+  #vig { background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .55) 100%); }
+  .streak { position: absolute; width: 4px; border-radius: 4px; background: linear-gradient(to top, transparent, rgba(212, 245, 60, .95)); filter: blur(1px); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg" class="layer"></div>
+  <div id="world" class="layer"></div>
+  <div id="ui" class="layer"></div>
+  <div id="isleWrap"><div id="isle"><div class="glow"></div><div class="shape"></div></div></div>
+  <div id="top" class="layer"></div>
+  <div id="flash" class="layer" style="opacity:0"></div>
+  <div id="vig" class="layer"></div>
+  <div id="grain" class="layer"></div>
+</div>
+<script src="datos.js"></script>
+<script>
+(() => {
+'use strict';
+const D = window.DATOS;
+const V = new URLSearchParams(location.search).get('f') === 'v';
+const W = V ? 1080 : 1920, H = V ? 1920 : 1080;
+const L = (h, v) => (V ? v : h);
+const A = '../06-assets/';
+const stage = document.getElementById('stage');
+stage.style.width = W + 'px'; stage.style.height = H + 'px';
+
+// ---------- utilidades ----------
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const mix = (a, b, u) => a + (b - a) * u;
+const E = {
+  lin: (u) => u, out: (u) => 1 - (1 - u) ** 3, out5: (u) => 1 - (1 - u) ** 5, in: (u) => u * u * u,
+  io: (u) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2),
+  back: (u) => { const c = 1.5; return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2; },
+};
+const pr = (t, a, b, e = E.out) => e(clamp((t - a) / (b - a)));
+const spr = (t, a, f = 1.9, z = 0.45) => { const x = t - a; if (x <= 0) return 0; const w = 2 * Math.PI * f; return 1 - Math.exp(-z * w * x) * Math.cos(w * Math.sqrt(1 - z * z) * x); };
+const vis = (t, a, b, fi = 0.35, fo = 0.35) => Math.min(pr(t, a, a + fi), 1 - pr(t, b - fo, b, E.io));
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const lvlAt = (t, who) => { const i = Math.round(t * D.fps); if (i < 0 || i >= D.nivel.length) return 0; return who && D.quien[i] !== who ? 0 : D.nivel[i]; };
+const beat = 60 / 139;
+const pulse = (t) => { let p = 0; for (const g of D.golpes) { if (g > t) break; p = Math.exp(-(t - g) * 4.5); } return t < 5.9 ? 0 : p; };
+const line = (n) => D.lineas.find((l) => l.n === n);
+
+function mk(tag, cls, parent, html, css) {
+  const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (css) e.style.cssText = css; if (parent) parent.appendChild(e); return e;
+}
+/** Coloca un elemento por su centro: x, y, z, escala, giros, opacidad, desenfoque, brillo, saturación. */
+function put(el, o) {
+  const op = o.o ?? 1;
+  if (op <= 0.003) { if (el._d !== 'none') { el.style.display = 'none'; el._d = 'none'; } return; }
+  if (el._d !== '') { el.style.display = ''; el._d = ''; }
+  el.style.opacity = op.toFixed(3);
+  const s = o.s ?? 1;
+  el.style.transform = `translate3d(${(o.x || 0).toFixed(2)}px,${(o.y || 0).toFixed(2)}px,${(o.z || 0).toFixed(1)}px) rotateX(${(o.rx || 0).toFixed(2)}deg) rotateY(${(o.ry || 0).toFixed(2)}deg) rotateZ(${(o.rz || 0).toFixed(2)}deg) scale(${s.toFixed(4)})`;
+  let f = '';
+  if (o.blur > 0.15) f += `blur(${o.blur.toFixed(2)}px) `;
+  if (o.br != null && Math.abs(o.br - 1) > 0.005) f += `brightness(${o.br.toFixed(3)}) `;
+  if (o.sat != null && Math.abs(o.sat - 1) > 0.005) f += `saturate(${o.sat.toFixed(3)})`;
+  if (el._f !== f) { el.style.filter = f; el._f = f; }
+}
+const centered = []; // elementos colocados por su centro (se miden cuando cargan las fuentes)
+function c(el) { centered.push(el); el.classList.add('a'); return el; }
+
+// ---------- iconos (lucide, como en la app) ----------
+const ICON = {
+  bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M22 8c0-2.3-.8-4.3-2-6"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>', up: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>', reply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+  prev: '<polygon points="19 20 9 12 19 4 19 20" fill="currentColor"/><line x1="5" x2="5" y1="19" y2="5"/>', next: '<polygon points="5 4 15 12 5 20 5 4" fill="currentColor"/><line x1="19" x2="19" y1="5" y2="19"/>',
+  pause: '<rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/>',
+  dumb: '<path d="M6.5 6.5 17.5 17.5"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/>',
+  timer: '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>', down: '<path d="m6 9 6 6 6-6"/>',
+  sq: '<rect width="16" height="16" x="4" y="4" rx="2" fill="currentColor"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  vol: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
+  cam: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  flow: '<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>',
+  redo: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>', bellp: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+};
+const ic = (n, s = 18, sw = 2) => `<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" style="stroke-width:${sw}">${ICON[n]}</svg>`;
+
+// Texto que aparece palabra a palabra al ritmo de la voz (sin mover el diseño: las palabras ocultas ya ocupan su sitio).
+function words(el, text) {
+  el.innerHTML = text.split(/(\s+)/).map((w) => (/^\s+$/.test(w) ? w : `<span class="w">${w}</span>`)).join('');
+  return [...el.querySelectorAll('.w')];
+}
+/** Momento en que se dice cada palabra de una línea, repartiendo las palabras entre los tramos de voz reales. */
+const FRASES = {
+  3: [[3.91, 4.28], [4.58, 5.61]], 5: [[12.04, 12.30], [12.69, 13.25]], 6: [[13.71, 14.30], [14.67, 17.37]], 7: [[19.25, 19.51], [19.79, 20.76]],
+  8: [[21.21, 22.0], [22.49, 26.24]], 9: [[27.04, 27.70], [27.86, 28.77], [29.22, 31.56], [31.83, 32.75]], 10: [[33.68, 34.03], [34.27, 35.04]],
+  11: [[35.47, 35.82], [36.25, 37.43], [37.56, 39.79]], 13: [[43.65, 43.90], [44.13, 45.38]],
+  14: [[45.80, 46.80], [47.25, 48.82], [48.94, 50.43], [50.76, 51.53], [51.75, 52.44]], 15: [[53.04, 53.98], [54.46, 55.54]],
+  16: [[55.98, 56.57], [56.88, 59.17]], 17: [[59.80, 60.46], [60.61, 61.87], [62.02, 62.47], [62.69, 64.15]], 18: [[64.64, 65.42], [65.54, 66.71], [67.07, 68.59]],
+  19: [[69.08, 71.23]], 20: [[71.80, 72.09], [72.55, 73.25]], 21: [[73.69, 74.97], [75.42, 76.49], [76.67, 78.19]], 22: [[78.93, 79.76]], 23: [[79.98, 81.11]],
+};
+function wordTimes(n, text) {
+  const ws = text.split(/\s+/).filter(Boolean);
+  const segs = FRASES[n]; const total = segs.reduce((s, [a, b]) => s + (b - a), 0);
+  const lens = ws.map((w) => w.length + 1); const sum = lens.reduce((a, b) => a + b, 0);
+  let acc = 0; return lens.map((l) => { let pos = (acc / sum) * total; acc += l; for (const [a, b] of segs) { if (pos <= b - a) return a + pos; pos -= b - a; } return segs[segs.length - 1][1]; });
+}
+function showWords(ws, times, t) { ws.forEach((w, i) => { const u = clamp((t - times[i]) / 0.12); w.style.opacity = (0.18 + 0.82 * u).toFixed(2); }); }
+
+// ---------- fondo ----------
+const bg = document.getElementById('bg');
+const g1 = mk('div', 'glowbg', bg, null, `width:${L(1500, 1300)}px;height:${L(1000, 1300)}px;background:rgba(47,91,255,.30)`);
+const g2 = mk('div', 'glowbg', bg, null, `width:${L(1400, 1200)}px;height:${L(900, 1200)}px;background:rgba(11,26,92,.85)`);
+const g3 = mk('div', 'glowbg', bg, null, `width:${L(1500, 1300)}px;height:${L(800, 1100)}px;background:rgba(212,245,60,.30)`);
+[g1, g2, g3].forEach((g) => { g.style.left = '0'; g.style.top = '0'; });
+function drawBg(t) {
+  const p = pulse(t);
+  const lime = Math.max(vis(t, 73.6, 78.6, 1.2, 0.3) * 0.45, t >= 78.3 ? pr(t, 78.3, 78.7) * (1 - pr(t, 88.8, 90, E.io)) : 0);
+  put(g1, { x: L(1400, 820) - L(750, 650) + 90 * Math.sin(t * 0.21), y: L(-260, -200) + 60 * Math.cos(t * 0.17), o: 0.75 + 0.25 * p });
+  put(g2, { x: -L(300, 400) + 70 * Math.cos(t * 0.13), y: L(500, 1200) + 50 * Math.sin(t * 0.19), o: 0.9 });
+  put(g3, { x: W / 2 - L(750, 650), y: L(-380, -360), o: lime * (0.85 + 0.15 * p) });
+}
+
+// ---------- grano ----------
+(() => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const cx = cv.getContext('2d'); const im = cx.createImageData(256, 256);
+  seed = 99; for (let i = 0; i < im.data.length; i += 4) { const v = Math.floor(rnd() * 255); im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  cx.putImageData(im, 0, 0); const g = document.getElementById('grain'); g.style.backgroundImage = `url(${cv.toDataURL()})`; g.style.backgroundSize = '256px 256px'; })();
+
+// ---------- capas ----------
+const world = document.getElementById('world'), ui = document.getElementById('ui'), topL = document.getElementById('top');
+const IMG = { hoy: [1320, 860], 'hoy-calendario': [1360, 900], metricas: [1360, 900], enfoque: [1320, 860], rutinas: [1320, 860], 'tu-pc': [1280, 860], permisos: [464, 801],
+  entrenos: [1360, 900], habitos: [1320, 860], 'cuerpo-agua-sueno': [1360, 900], 'tu-semana': [1360, 900], 'musica-letra': [1022, 436] };
+function card(parent, name, w, extra = '') {
+  const [iw, ih] = IMG[name]; const h = (w * ih) / iw;
+  return c(mk('div', 'card ' + extra, parent, `<img src="${A}screens/escritorio/${name}.png">`, `width:${w}px;height:${h}px`));
+}
+const SC = [];
+function scene(a, b, build, draw) { const root = mk('div', 'scene', world); const ctx = build(root) || {}; SC.push({ a, b, root, ctx, draw }); }
+function supers(parent, head, sub) {
+  const el = mk('div', 'super a', parent, `<div class="h">${head.map((l) => `<span class="ln">${l}</span>`).join('')}</div>${sub ? `<div class="s">${sub.map((l) => `<span class="ln">${l}</span>`).join('')}</div>` : ''}`);
+  if (V) { el.style.textAlign = 'center'; el.style.width = '900px'; }
+  return el;
+}
+function drawSuper(el, t, a, b, x, y) {
+  const o = vis(t, a, b, 0.5, 0.35);
+  if (o <= 0.003) { put(el, { o: 0 }); return; }
+  put(el, { x: V ? x - 450 : x, y, o: 1, blur: (1 - pr(t, b - 0.35, b)) < 1 ? 6 * pr(t, b - 0.35, b) : 0 });
+  [...el.querySelectorAll('.ln')].forEach((ln, i) => { const u = pr(t, a + 0.08 * i, a + 0.08 * i + 0.55, E.out5); const out = pr(t, b - 0.35, b, E.io);
+    ln.style.transform = `translateY(${(1 - u) * 36 - out * 10}px)`; ln.style.opacity = (u * (1 - out)).toFixed(3); });
+}
+
+// ---------- etiqueta de hora ----------
+const chip = mk('div', 'chip a', ui, '<i></i><span></span>');
+const chipTxt = chip.querySelector('span'), chipDot = chip.querySelector('i');
+const CHIPS = [[11.9, 19.0, '08:30'], [19.0, 26.8, '10:00'], [26.8, 33.4, '12:00'], [33.4, 40.4, '16:00'], [40.4, 43.4, '16:20'], [43.4, 52.8, 'En tu PC'], [52.8, 59.6, '19:00'],
+  [59.6, 64.4, 'Todos los días'], [64.4, 68.9, 'Todo el día'], [68.9, 71.6, 'Fuera de casa'], [71.6, 78.3, 'Domingo']];
+function drawChip(t) {
+  const k = CHIPS.find(([a, b]) => t >= a && t < b);
+  if (!k) { put(chip, { o: 0 }); return; }
+  const [a, b, txt] = k; if (chipTxt.textContent !== txt) chipTxt.textContent = txt;
+  const first = a === 11.9, last = b === 78.3;
+  const uin = pr(t, a, a + 0.35, E.out5), uout = pr(t, b - 0.2, b, E.in);
+  put(chip, { x: L(120, 90), y: L(96, 236) + (first ? (1 - uin) * -20 : (1 - uin) * 14), o: (first ? uin : 0.25 + 0.75 * uin) * (last ? 1 - uout : 1 - 0.75 * uout) });
+  chipDot.style.opacity = (0.6 + 0.4 * pulse(t)).toFixed(2);
+}
+
+// =====================================================================
+// LA ISLA
+// =====================================================================
+const isleWrap = document.getElementById('isleWrap'), isle = document.getElementById('isle');
+const shape = isle.querySelector('.shape'), glow = isle.querySelector('.glow');
+const bars = (sm) => `<span class="bars ${sm ? 'sm' : ''}">${'<i></i>'.repeat(5)}</span>`;
+const BK = [0.55, 0.85, 1, 0.75, 0.5];
+function drawBars(el, lv, t, sm) { if (!el) return; [...el.children].forEach((b, i) => { const m = 0.55 + 0.45 * Math.abs(Math.sin(t * 13 + i * 1.7)); b.style.height = ((sm ? 4 : 6) + (sm ? 12 : 22) * clamp(lv * BK[i] * m * 1.25)).toFixed(1) + 'px'; }); }
+const RW = L(470, 440); // ancho de la respuesta
+const EV = []; // momentos de la isla
+function ev(t, k, o = {}) {
+  const p = mk('div', 'pn', shape); p.style.opacity = 0; const e = { t, k, p, ...o };
+  if (k === 'dot') { p.innerHTML = `<div class="row" style="gap:8px;padding:0 12px"><span class="orb" style="width:16px;height:16px"></span><span class="ear"></span></div>`; e.w = 92; e.h = 34; }
+  if (k === 'listen') {
+    p.innerHTML = `<div class="row" style="gap:14px;padding:0 22px 0 18px;width:${L(460, 440)}px;height:68px"><span class="orb" style="width:42px;height:42px"></span><div class="txt"><b></b><small>Habla con normalidad</small></div>${bars()}</div>`;
+    e.w = L(460, 440); e.h = 68; const b = p.querySelector('b'); const l = line(e.line);
+    let text = l.texto; if (text.startsWith('KROO, ')) text = text.slice(6); text = text[0].toUpperCase() + text.slice(1);
+    e.hint = `Te escucho, jefe…`; e.ws = words(b, text); e.times = wordTimes(e.line, l.texto).slice(l.texto.startsWith('KROO, ') ? 1 : 0); e.b = b;
+  }
+  if (k === 'reply') {
+    p.classList.add('top');
+    p.innerHTML = `<div class="reply" style="width:${RW}px"><div class="head"><span class="orb" style="width:16px;height:16px"></span><img src="${A}brand/kroo-wordmark-white.png"><span class="fill"></span>${bars(true)}</div>${e.heard ? `<div class="heard">«${e.heard}»</div>` : ''}<div class="ans"></div></div>`;
+    const l = line(e.say); e.ws = words(p.querySelector('.ans'), l.texto); e.times = wordTimes(e.say, l.texto); e.w = RW;
+  }
+  if (k === 'alert' || k === 'msg') {
+    const badge = k === 'msg' ? `<span class="badge app">W</span>` : `<span class="badge">${ic('bell', 20)}</span>`;
+    p.innerHTML = `<div class="row alert" style="width:${e.wide || 430}px;height:84px">${badge}<div class="txt"><span class="kick">${e.kicker}</span><span class="t">${e.text}</span></div>${e.action ? `<span class="act">${e.action}</span>` : ''}</div>`;
+    e.w = e.wide || 430; e.h = 84;
+  }
+  if (k === 'rest' || k === 'focus') {
+    p.innerHTML = `<div class="row" style="width:270px;height:44px;gap:10px;padding:0 16px 0 10px"><span class="ring"><span>${ic(k === 'rest' ? 'dumb' : 'timer', 12)}</span></span><span class="lbl">${e.label}</span><span class="fill"></span><span class="time"></span></div>`;
+    e.w = 270; e.h = 44;
+  }
+  if (k === 'rec') { p.innerHTML = `<div class="row" style="width:250px;height:44px;gap:12px;padding:0 9px 0 16px"><span class="recdot"></span><span class="lbl">Grabando</span><span class="fill"></span><span class="time"></span><span class="stop">${ic('sq', 10)}</span></div>`; e.w = 250; e.h = 44; }
+  if (k === 'resp') {
+    p.classList.add('top');
+    p.innerHTML = `<div class="resp" style="width:470px"><div class="top"><span class="badge app" style="width:36px;height:36px;font-size:15px">W</span><div class="txt"><span class="kick">Responder · WhatsApp</span><span style="font:600 14px Inter">Laura: ¿Grabamos mañana a las 10? 🎬</span></div><span class="x">${ic('x', 14)}</span></div>
+      <div class="sug"><span>¡Sí, perfecto! 👍</span><span>Ahora te confirmo</span><span>Mejor otro día, ¿te va bien?</span></div>
+      <div class="inp"><span class="it"></span><span class="send">${ic('send', 13)}</span></div><div class="foot">Se copia y se abre WhatsApp: pega con Ctrl+V y pulsa Enter.</div></div>`;
+    e.w = 470;
+  }
+  if (k === 'player') {
+    p.classList.add('top');
+    p.innerHTML = `<div class="player" style="width:480px;height:290px"><div style="display:flex;gap:16px;align-items:center"><span class="cover"></span><div><div style="font:700 19px Inter">Ain't In LA</div><div style="font-size:13px;color:rgba(255,255,255,.6);margin-top:3px">ADÉLA</div><div class="kick" style="margin-top:7px;color:rgba(255,255,255,.5)"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#1ed760;margin-right:6px;vertical-align:1px"></span>Spotify</div></div><span class="fill"></span>${bars(true).replace('class="bars sm"', 'class="bars sm" style="--c:#ff4f8b"')}</div>
+      <div class="lyr"><i style="width:62%" class="on"></i><i style="width:78%"></i><i style="width:48%"></i></div>
+      <div class="prog"><span class="t0">1:10</span><span class="bar"><b></b></span><span class="t1">-1:52</span></div>
+      <div class="ctl" style="justify-content:center;gap:34px;margin-top:12px">${ic('prev', 18)}<span class="pp" style="width:44px;height:44px;background:var(--lime)">${ic('pause', 18)}</span>${ic('next', 18)}</div></div>`;
+    e.w = 480; e.h = 290; e.r = 30;
+  }
+  if (k === 'off') { e.w = 92; e.h = 34; }
+  EV.push(e); return e;
+}
+// momentos de la isla (segundos del anuncio)
+ev(3.30, 'dot');
+ev(3.80, 'reply', { heard: 'KROO', say: 3 });
+ev(5.96, 'off');
+ev(11.85, 'dot');
+ev(12.04, 'listen', { line: 5 });
+ev(13.58, 'reply', { heard: '¿Qué tengo hoy?', say: 6 });
+ev(18.7, 'dot');
+ev(19.22, 'listen', { line: 7 });
+ev(21.14, 'alert', { kicker: 'Idea guardada en KROOPY', text: '«Rutina de pierna en 20 minutos sin material para hacer en casa»', wide: 440 });
+ev(22.42, 'reply', { heard: 'Apunta esta idea', say: 8 });
+ev(24.6, 'rec', { from: 24.6 });
+ev(26.85, 'dot');
+ev(27.0, 'reply', { say: 9 });
+ev(31.8, 'alert', { kicker: 'Publicación en 30 minutos', text: 'A las 12:34 publicas «Qué como en un día».' });
+ev(33.4, 'dot');
+ev(33.64, 'listen', { line: 10 });
+ev(35.36, 'reply', { heard: 'Modo estudio', say: 11 });
+ev(39.05, 'focus', { label: 'Enfoque', from: 39.05, total: 3000 });
+ev(40.42, 'alert', { kicker: 'Enfoque · quedan 25 min', text: 'Estás en YouTube. ¿Vuelves a lo tuyo?', action: `${ic('check', 13)} 5 min`, press: 42.05 });
+ev(42.75, 'focus', { label: 'Enfoque', from: 42.75 - 0.0, total: 1500 });
+ev(43.62, 'listen', { line: 13 });
+ev(45.7, 'reply', { heard: 'Busca la factura de marzo', say: 14 });
+ev(52.75, 'dot');
+ev(52.98, 'listen', { line: 15 });
+ev(55.9, 'reply', { heard: 'Press banca: 4 series de 8', say: 16 });
+ev(57.95, 'rest', { label: 'Descanso · Press banca', from: 57.95, total: 120 });
+ev(64.42, 'msg', { kicker: 'WhatsApp · ahora', text: 'Laura: ¿Grabamos mañana a las 10? 🎬', action: `${ic('reply', 13)} Responder`, wide: 450 });
+ev(65.5, 'resp', { from: 65.8 });
+ev(67.02, 'player');
+ev(68.85, 'off');
+ev(71.62, 'dot');
+ev(71.78, 'listen', { line: 20 });
+ev(73.62, 'alert', { kicker: 'Revisión semanal', text: 'Esta semana llevas 2 tareas hechas y gym 1 de 4 días. Récord en press…', action: `${ic('up', 13)} Ver`, wide: 450 });
+ev(75.3, 'dot');
+ev(78.42, 'off');
+
+// posición y tamaño de la isla en pantalla (arriba, como en el escritorio)
+const PLACE = [
+  [0, L(960, 540), L(46, 300), L(2.3, 2.0)],
+  [11.0, L(1290, 540), L(56, 330), L(2.0, 1.72)],
+  [40.15, L(960, 540), L(150, 420), L(2.5, 2.0)],
+  [43.3, L(1290, 540), L(56, 330), L(2.0, 1.72)],
+  [64.2, L(1290, 540), L(56, 330), L(2.0, 1.72)],
+  [71.4, L(960, 540), L(56, 330), L(2.25, 1.85)],
+];
+function place(t) {
+  let i = 0; while (i + 1 < PLACE.length && PLACE[i + 1][0] <= t) i++;
+  const cur = PLACE[i], prev = PLACE[Math.max(0, i - 1)]; const u = i ? pr(t, cur[0], cur[0] + 0.7, E.io) : 1;
+  return [mix(prev[1], cur[1], u), mix(prev[2], cur[2], u), mix(prev[3], cur[3], u)];
+}
+const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+function drawIsle(t) {
+  let i = -1; for (let j = 0; j < EV.length; j++) if (EV[j].t <= t) i = j;
+  const cur = EV[i], prev = EV[i - 1];
+  const hidden = !cur || (cur.k === 'off' && t - cur.t > 0.35);
+  if (hidden) { isleWrap.style.display = 'none'; return; }
+  isleWrap.style.display = '';
+  // tamaño: muelle entre el estado anterior y el actual
+  const u = spr(t, cur.t, 2.1, 0.5);
+  const pw = prev ? prev.w : 60, ph = prev ? prev.h : 20;
+  let w = mix(pw, cur.w, u), h = mix(ph, cur.h, u);
+  const appear = !prev || prev.k === 'off' ? pr(t, cur.t, cur.t + 0.45, E.out5) : 1;
+  const leave = cur.k === 'off' ? 1 - pr(t, cur.t, cur.t + 0.35, E.in) : 1;
+  const r = cur.r ?? Math.min(h / 2, 28);
+  isle.style.width = w.toFixed(2) + 'px'; isle.style.height = h.toFixed(2) + 'px'; isle.style.left = (-w / 2).toFixed(2) + 'px'; isle.style.borderRadius = r.toFixed(1) + 'px';
+  const [x, y, s] = place(t);
+  isleWrap.style.transform = `translate(${x.toFixed(2)}px,${(y + (1 - appear) * -40).toFixed(2)}px) scale(${(s * (0.6 + 0.4 * appear) * (0.4 + 0.6 * leave)).toFixed(4)})`;
+  isleWrap.style.opacity = (appear * leave).toFixed(3);
+  // halo
+  const lvA = lvlAt(t, 'A'), lvK = lvlAt(t, 'K');
+  let go = 0, siri = true;
+  if (cur.k === 'listen') go = 0.75 + 0.25 * lvA; else if (cur.k === 'reply') go = 0.25 + 0.6 * lvK; else if (cur.k === 'alert' || cur.k === 'msg') { go = 0.6; siri = false; }
+  go *= pr(t, cur.t, cur.t + 0.4);
+  const ang = (t * (cur.k === 'listen' ? 164 : 106)) % 360;
+  const lv = Math.max(lvA, lvK);
+  glow.style.background = siri ? `conic-gradient(from ${ang}deg, #2f5bff, #d4f53c, #ff0055, #8fc8ff, #2f5bff)` : `conic-gradient(from ${ang}deg, #d4f53c, #f3ffb0, #d4f53c, #bbef1f, #d4f53c)`;
+  glow.style.filter = `blur(${(12 + lv * 16).toFixed(1)}px)`; glow.style.opacity = go.toFixed(3); glow.style.transform = `scale(${(1 + lv * 0.06).toFixed(3)})`;
+  // paneles: el anterior se va rápido, el nuevo entra con desenfoque (isle-in de la app)
+  for (const e of EV) {
+    let o = 0, bl = 0, sc = 1;
+    if (e === cur) { const v = pr(t, e.t + 0.03, e.t + 0.45, E.out); o = v; bl = 9 * (1 - v); sc = 0.9 + 0.1 * v; }
+    else if (e === prev) { const v = pr(t, cur.t, cur.t + 0.14, E.lin); o = 1 - v; }
+    if (o <= 0.003) { if (e.p._d !== 'none') { e.p.style.display = 'none'; e.p._d = 'none'; } continue; }
+    if (e.p._d !== '') { e.p.style.display = ''; e.p._d = ''; }
+    e.p.style.opacity = o.toFixed(3);
+    e.p.style.transform = e.p.classList.contains('top') ? `translate(-50%,${((1 - sc) * -60).toFixed(1)}px) scale(${sc.toFixed(3)})` : `translate(-50%,-50%) scale(${sc.toFixed(3)})`;
+    e.p.style.filter = bl > 0.15 ? `blur(${bl.toFixed(2)}px)` : '';
+    // contenido vivo
+    const orb = e.p.querySelector('.orb');
+    if (orb) { const lvo = e.k === 'listen' ? lvA : e.k === 'reply' ? lvK : 0; orb.style.transform = `scale(${(1 + lvo * 0.42).toFixed(3)})`; orb.style.setProperty('--a', ((t * 400) % 360).toFixed(0) + 'deg');
+      orb.style.boxShadow = lvo > 0.02 ? `0 0 ${(10 + lvo * 30).toFixed(0)}px rgba(212,245,60,.75), 0 0 4px rgba(47,91,255,.9)` : ''; }
+    if (e.k === 'listen') { const any = e.times.some((tt) => tt <= t); e.ws.forEach((w, j) => { w.style.opacity = t >= e.times[j] ? 1 : 0; }); if (!any) { if (!e.hintOn) { e.b.dataset.full = e.b.innerHTML; e.b.textContent = e.hint; e.hintOn = 1; } } else if (e.hintOn) { e.b.innerHTML = e.b.dataset.full; e.ws = [...e.b.querySelectorAll('.w')]; e.hintOn = 0; e.ws.forEach((w, j) => { w.style.opacity = t >= e.times[j] ? 1 : 0; }); }
+      drawBars(e.p.querySelector('.bars'), lvA, t); }
+    if (e.k === 'reply') { showWords(e.ws, e.times, t); drawBars(e.p.querySelector('.bars'), lvK, t, true); }
+    if (e.k === 'rest' || e.k === 'focus') { const rem = e.total - (t - e.from); e.p.querySelector('.time').textContent = fmt(rem); e.p.querySelector('.ring').style.setProperty('--p', (1 - rem / e.total).toFixed(4)); }
+    if (e.k === 'rec') { const s = Math.max(0, t - e.from); e.p.querySelector('.time').textContent = `0:${String(Math.floor(s)).padStart(2, '0')}`; e.p.querySelector('.recdot').style.opacity = (Math.floor(t * 2) % 2 ? 0.35 : 1); }
+    if (e.press) { const a = e.p.querySelector('.act'); const u2 = pr(t, e.press, e.press + 0.12) * (1 - pr(t, e.press + 0.12, e.press + 0.4)); a.style.transform = `scale(${(1 - 0.1 * u2).toFixed(3)})`; a.style.background = t >= e.press ? 'rgba(212,245,60,.32)' : ''; }
+    if (e.k === 'resp') { const it = e.p.querySelector('.it'); const full = 'Sí, a las 10 en el gym de siempre'; const n = Math.round(full.length * pr(t, e.from, e.from + 0.8, E.lin)); it.textContent = full.slice(0, n) + (n < full.length && Math.floor(t * 4) % 2 ? '|' : '');
+      const sd = e.p.querySelector('.send'); const u3 = pr(t, 66.75, 66.85) * (1 - pr(t, 66.85, 67.0)); sd.style.transform = `scale(${(1 - 0.15 * u3).toFixed(3)})`; }
+    if (e.k === 'player') { // misma canción que suena de fondo: tramo de los compases 25–40 (canción 44,133 s ↔ anuncio 40,438 s)
+      const st = 44.133 + (t - 40.438), dur = 182.3;
+      e.p.querySelector('.t0').textContent = `${Math.floor(st / 60)}:${String(Math.floor(st % 60)).padStart(2, '0')}`;
+      const rm = dur - st; e.p.querySelector('.t1').textContent = `-${Math.floor(rm / 60)}:${String(Math.floor(rm % 60)).padStart(2, '0')}`;
+      e.p.querySelector('.bar b').style.width = ((st / dur) * 100).toFixed(2) + '%';
+      const on = e.p.querySelector('.lyr i.on'); on.style.setProperty('--k', (pr(t, 67.1, 68.7, E.lin) * 100).toFixed(1) + '%');
+      drawBars(e.p.querySelector('.bars'), 0.55 + 0.45 * pulse(t), t, true); }
+  }
+}
+
+// =====================================================================
+// ESCENAS
+// =====================================================================
+// 1 · GANCHO + LA LLAMADA (0 – 5,9 s): demasiadas pestañas abiertas
+scene(0, 6.0, (r) => {
+  const shots = ['escritorio/hoy', 'escritorio/tu-semana', 'escritorio/metricas', 'escritorio/entrenos', 'escritorio/hoy-calendario', 'escritorio/rutinas', 'escritorio/musica-letra',
+    'isla/isla-mensaje', 'escritorio/habitos', 'isla/isla-idea-guardada', 'escritorio/enfoque', 'isla/isla-musica-pildora', 'escritorio/cuerpo-agua-sueno', 'isla/isla-descanso-gym', 'escritorio/tu-pc', 'isla/isla-publicar-30-min', 'escritorio/teleprompter'];
+  seed = 7; const items = [];
+  const N = 30;
+  for (let i = 0; i < N; i++) {
+    const src = shots[i % shots.length], isl = src.startsWith('isla');
+    const w = isl ? 300 + rnd() * 160 : 480 + rnd() * 320;
+    const el = c(mk('div', isl ? '' : 'card', r, `<img src="${A}screens/${src}.png" style="width:100%;display:block">`, `width:${w}px`));
+    if (isl) el.style.filter = 'drop-shadow(0 30px 60px rgba(0,0,0,.8))';
+    items.push({ el, x: (rnd() - 0.5) * W * 1.25 + W / 2, y: (rnd() - 0.5) * H * 1.15 + H / 2, z: -1500 + rnd() * 1500, ry: (rnd() - 0.5) * 50, rz: (rnd() - 0.5) * 16,
+      t0: 0.05 + (i / N) * 2.6 + rnd() * 0.25, sp: 0.5 + rnd(), d: 0 });
+  }
+  const streaks = []; for (let i = 0; i < 26; i++) { const s = mk('div', 'streak', r); streaks.push({ s, x: W / 2 + (rnd() - 0.5) * L(700, 600), y: L(260, 520) + rnd() * L(700, 900), h: 120 + rnd() * 380, d: rnd() * 0.5 }); }
+  return { items, streaks };
+}, (t, { items, streaks }) => {
+  const [ix, iy] = place(t);
+  const freeze = pr(t, 3.3, 3.75, E.out);                 // «KROO.»: todo se congela
+  const cam = mix(t * 230 + t * t * 45, 3.3 * 230 + 3.3 * 3.3 * 45, freeze);   // la cámara avanza entre las pantallas
+  for (const it of items) {
+    const ap = pr(t, it.t0, it.t0 + 0.35, E.back);
+    const k = pr(t, 4.55 + it.d * 0.4 + (1 - (it.z + 1500) / 1500) * 0.4, 5.75, E.in);   // «Dame unas cuantas»: todas a la isla
+    it.d = Math.abs(it.x - ix) / W;
+    const z = it.z + cam;
+    const x = mix(it.x + Math.sin(t * it.sp + it.z) * 12 * (1 - freeze), ix, k), y = mix(it.y + Math.cos(t * it.sp) * 10 * (1 - freeze), iy + 40, k);
+    const near = clamp((z + 200) / 600);
+    put(it.el, { x, y, z: mix(z, 0, k), ry: it.ry * (1 - k), rz: it.rz * (1 - k), s: (0.7 + 0.3 * ap) * (1 - 0.95 * k), o: ap * (1 - near) * (1 - pr(t, 5.5, 5.85)),
+      blur: Math.abs(z + 300) / 160 + k * 4, br: mix(0.5 + (it.z + 1500) / 2400, 0.45, freeze), sat: mix(1, 0.35, freeze) });
+  }
+  for (const s of streaks) { const u = pr(t, 4.6 + s.d, 5.8, E.in); put(s.s, { x: mix(s.x, ix, u * 0.9), y: mix(s.y, iy, u), o: Math.sin(u * Math.PI) * 0.8, s: 1 }); s.s.style.height = s.h * (1 - u * 0.7) + 'px'; }
+});
+
+// 2 · REVELACIÓN (5,9 – 12 s): el portátil, la isla arriba de la pantalla, Kroo y el logotipo
+scene(5.9, 12.1, (r) => {
+  const lap = c(mk('div', 'laptop', r, `<div class="scr"><img class="ui" src="${A}screens/escritorio/hoy.png"><div class="notch"><span class="orb" style="width:15px;height:15px"></span><span style="font:600 13px Inter;letter-spacing:.02em">KROO</span><span class="bars sm">${'<i></i>'.repeat(5)}</span></div></div><div class="base"></div>`, `width:${L(1040, 900)}px`));
+  const notch = lap.querySelector('.notch');
+  const kroo = c(mk('img', '', r, null, `width:${L(250, 260)}px;filter:drop-shadow(0 30px 50px rgba(0,0,0,.6))`)); kroo.src = A + 'brand/kroo-mascot-excited.png';
+  const wm = c(mk('img', '', r, null, `width:${L(600, 600)}px`)); wm.src = A + 'brand/kroo-wordmark-white.png';
+  const sp = supers(r, ['Tu asistente personal<span class="dot">.</span>'], ['Vive arriba de tu pantalla.', 'Le dices «KROO» y lo hace.']);
+  sp.querySelector('.h').style.fontSize = L('64px', '62px');
+  return { lap, notch, kroo, wm, sp };
+}, (t, { lap, notch, kroo, wm, sp }) => {
+  const out = pr(t, 11.7, 12.1, E.in);
+  const pull = pr(t, 5.9, 8.3, E.io), side = pr(t, 8.4, 9.4, E.io);
+  // de muy cerca en la isla a ver el portátil entero; luego a un lado para dejar sitio al logotipo
+  const s = mix(L(3.2, 3.0), 1, pull) * (1 - 0.05 * out);
+  const lx = mix(W / 2, L(1250, 540), side), ly = mix(L(560, 760), L(600, 1150), side);
+  // la isla del portátil está arriba: mientras la cámara está cerca, la isla queda en el centro de la imagen
+  const lapH = L(1040, 900) * 0.69;
+  const fy = mix(ly + lapH * 0.5 * s - L(80, 60), ly, pull);
+  put(lap, { x: lx, y: fy, s, ry: mix(0, L(-14, 0), side), rx: mix(0, L(4, 8), side), o: pr(t, 5.9, 6.05) * (1 - out), blur: out * 10 });
+  const lvK = lvlAt(t, 'K');
+  notch.style.width = (150 + 60 * pr(t, 6.1, 6.5, E.out) - 0 + lvK * 6).toFixed(1) + 'px';
+  notch.style.transform = 'translateX(-50%)';
+  drawBars(notch.querySelector('.bars'), lvK, t, true);
+  // Kroo asoma al decir «Soy KROO»
+  const kp = spr(t, 6.15, 1.6, 0.38);
+  put(kroo, { x: lx + mix(0, L(40, 250), side), y: mix(fy - lapH * s * 0.62, L(290, 975), side) - kp * L(110, 100) + 6 * Math.sin(t * 2.4), s: 0.35 + 0.65 * kp, rz: -6 + 6 * Math.sin(t * 1.5) * 0.3, o: pr(t, 6.15, 6.3) * (1 - out) * (t < 6.15 ? 0 : 1) });
+  // logotipo y frase al decir «solo tienes que decir mi nombre»
+  const wv = spr(t, 8.55, 1.4, 0.55);
+  put(wm, { x: L(430, 540), y: L(420, 380), s: 0.85 + 0.15 * wv, o: pr(t, 8.55, 8.9) * (1 - out), blur: (1 - pr(t, 8.55, 8.95)) * 12 + out * 8 });
+  drawSuper(sp, t, 9.0, 12.1, L(132, 540), L(560, 530));
+});
+
+// 3 · 08:30 · LA MAÑANA (11,8 – 19,1 s): «¿qué tengo hoy?» y el día en bloques
+scene(11.7, 19.15, (r) => {
+  const back = card(r, 'hoy', L(1240, 1000));
+  const pan = c(mk('div', 'panel tudia', r));
+  const B = [['10:10', '11:40', 'Grabar voz en off del vídeo de rutina', 'Trabajo · vence hoy', 'var(--royal)'], ['11:55', '13:10', 'Gym', 'Gym · hoy toca entrenar', 'var(--lime)'],
+    ['14:00', '15:00', 'Comer', 'Pausa', 'var(--amber)'], ['15:00', '16:30', 'Grabar: Mi rutina de gym en 60 segundos', 'Trabajo · toca grabar hoy', 'var(--royal)'],
+    ['17:00', '17:30', 'Llamada con la agencia', 'Agenda · KROOPY', 'ring'], ['17:40', '19:10', 'Responder a las marcas', 'Trabajo · vence hoy', 'var(--royal)'], ['19:25', '20:15', 'Editar miniaturas', 'Trabajo · atrasada', 'var(--royal)']];
+  pan.innerHTML = `<h3>Tu día<span style="margin-left:auto;font:500 15px Inter;color:var(--t2);display:flex;align-items:center;gap:8px">${ic('redo', 15)} Rehacer</span></h3>
+    <div class="sum">Empieza con «Grabar voz en off del vídeo de rutina» a las 10:10, 4 bloques de trabajo en total, gym a las 11:55, 1 cosa para otro día.</div>
+    ${B.map((b) => `<div class="blk"><div><div class="h1">${b[0]}</div><div class="h2">${b[1]}</div></div><span class="d" style="${b[4] === 'ring' ? 'box-shadow:inset 0 0 0 2px #8aa4ff' : `background:${b[4]}`}"></span><div><div class="ti">${b[2]}</div><div class="su">${b[3]}</div></div></div>`).join('')}
+    <div style="display:flex;align-items:center;gap:14px;margin-top:14px;border-top:1px solid var(--border);padding-top:16px"><span style="font-size:13px;color:var(--t3)"><b style="color:var(--t2)">Para otro día:</b> Comprar proteína</span><span class="fill"></span><span class="btn">${ic('bellp', 16)} Ponerme avisos</span></div>`;
+  const blks = [...pan.querySelectorAll('.blk')];
+  const sp = supers(r, ['Tu día,', 'en bloques<span class="dot">.</span>'], ['Calendario, tareas y gym,', 'organizados con huecos para respirar.']);
+  return { back, pan, blks, sp };
+}, (t, { back, pan, blks, sp }) => {
+  const o = vis(t, 11.7, 19.15, 0.5, 0.45), out = pr(t, 18.7, 19.15, E.in);
+  const pull = pr(t, 11.7, 19.15, E.lin);
+  const showPan = pr(t, 15.7, 16.25, E.out5);
+  put(back, { x: L(1250, 540), y: L(600, 1000), z: -200 - 120 * pull, ry: L(-16, 0), rx: L(6, 10), o: o * 0.9, blur: mix(2, 9, showPan) + out * 6, br: mix(0.75, 0.45, showPan) });
+  put(pan, { x: L(1300, 540), y: L(660, 1010) + (1 - showPan) * 60, s: L(0.98, 0.84) * (0.94 + 0.06 * showPan), ry: L(-6, 0), o: showPan * (1 - out), blur: (1 - showPan) * 8 + out * 8 });
+  blks.forEach((b, i) => { const g = 16.27 + i * beat / 2; const u = pr(t, g, g + 0.28, E.back); b.style.opacity = u.toFixed(3); b.style.transform = `translateX(${((1 - u) * 40).toFixed(1)}px)`; });
+  drawSuper(sp, t, 14.6, 19.1, L(120, 540), L(430, 1480 - 240));
+});
+
+// 4 · 10:00 · SI CREAS CONTENIDO (19 – 26,9 s): idea guardada, guion con tu estilo y grabar sin interrupciones
+scene(18.95, 26.95, (r) => {
+  const pr2 = c(mk('div', 'panel prompt', r, `<div class="hd">${ic('file', 18)} Teleprompter · Rutina de pierna en 20 minutos<span class="recb"><span class="recdot"></span>REC</span></div>
+    <div class="win"><div class="lines">${['¿20 minutos y sin material?', 'Hoy, pierna en casa, conmigo.', 'Sentadillas: 3 series de 15.', 'Zancadas: 12 por pierna.', 'Puente de glúteo: 3 × 20.', 'Guárdalo y me cuentas.'].map((l) => `<p>${l}</p>`).join('')}</div></div>`));
+  const lines = [...pr2.querySelectorAll('.lines p')], recb = pr2.querySelector('.recb'), lw = pr2.querySelector('.lines');
+  const idea = c(mk('div', 'tag', r, `${ic('check', 26, 2.6)} Idea guardada en KROOPY`));
+  const sp = supers(r, ['Si creas', 'contenido<span class="dot">.</span>'], ['<b>Ideas</b> al vuelo · <b>Guion</b> con tu estilo', '<b>Teleprompter</b> · <b>Grabar</b> sin avisos']);
+  return { pr2, lines, recb, lw, idea, sp };
+}, (t, { pr2, lines, recb, lw, idea, sp }) => {
+  const out = pr(t, 26.5, 26.95, E.in);
+  const ui = pr(t, 21.15, 21.6, E.back) * (1 - pr(t, 22.6, 23.0));
+  put(idea, { x: L(1300, 540), y: L(420, 760) - ui * 10, s: 0.8 + 0.2 * ui, o: ui });
+  const pin = pr(t, 22.6, 23.2, E.out5);
+  put(pr2, { x: L(1300, 540), y: L(640, 1010) + (1 - pin) * 70, ry: L(-10, 0), rx: L(6, 6), s: L(1, 0.82), o: pin * (1 - out), blur: (1 - pin) * 10 + out * 8 });
+  const sc = pr(t, 23.2, 26.6, E.lin) * 2.6;      // el guion sube solo mientras grabas
+  lw.style.transform = `translateY(${(-sc * 58).toFixed(1)}px)`;
+  lines.forEach((p, i) => p.classList.toggle('on', Math.abs(i - sc) < 0.5));
+  recb.style.opacity = t >= 24.6 ? (Math.floor(t * 2) % 2 ? 0.4 : 1) : 0;
+  pr2.style.boxShadow = t >= 24.6 ? `0 50px 120px -30px rgba(0,0,0,.9), 0 0 0 ${(1.5 + pr(t, 24.6, 25)).toFixed(2)}px rgba(255,84,112,${(0.25 + 0.25 * Math.sin(t * 6)).toFixed(2)})` : '';
+  drawSuper(sp, t, 19.4, 26.9, L(120, 540), L(410, 1480 - 250));
+});
+
+// 5 · 12:00 · PUBLICAR (26,8 – 33,5 s): subtítulos y copy, qué te funciona y cuándo publicar
+scene(26.75, 33.5, (r) => {
+  const m = card(r, 'metricas', L(1060, 900), 'glow-l');
+  const tags = [['Subtítulos', 27.86], ['Copy', 28.35], ['Qué te funciona', 29.3], ['Cuándo publicar', 30.55]].map(([txt, at], i) => ({ el: c(mk('div', 'tag', r, `${ic('check', 24, 2.6)} ${txt}`)), at, i }));
+  const sp = supers(r, ['Y para', 'publicar<span class="dot">.</span>'], ['<b>Subtítulos</b> y <b>copy</b> de tu vídeo', '<b>Qué te funciona</b> y cuándo publicar', 'Te <b>avisa</b> antes']);
+  return { m, tags, sp };
+}, (t, { m, tags, sp }) => {
+  const o = vis(t, 26.75, 33.5, 0.55, 0.45), out = pr(t, 33.05, 33.5, E.in);
+  put(m, { x: L(1290, 540), y: L(640, 870), ry: L(-14, 0), rx: L(5, 9), z: -60 * pr(t, 26.75, 33.5, E.lin), o, blur: out * 8 + (1 - pr(t, 26.75, 27.4)) * 8, br: 0.8 });
+  const pos = V ? [[300, 690], [780, 770], [290, 1020], [760, 1090]] : [[880, 400], [1700, 470], [910, 880], [1660, 960]];
+  tags.forEach(({ el, at, i }) => { const u = spr(t, at, 2.0, 0.5); put(el, { x: pos[i][0], y: pos[i][1] - (1 - clamp(u)) * 30, s: 0.6 + 0.4 * u, o: clamp(u * 3) * (1 - out) * (1 - 0.6 * pr(t, 31.7, 32.1)), z: 120 }); });
+  drawSuper(sp, t, 27.2, 33.5, L(120, 540), L(400, 1480 - 290));
+});
+
+// 6 · 16:00 · ESTUDIAR O TRABAJAR (33,4 – 40,5 s): tu rutina «Modo estudio» y el enfoque
+scene(33.35, 40.5, (r) => {
+  const foc = card(r, 'enfoque', L(1100, 940));
+  const rut = c(mk('div', 'panel rut', r, `<div style="display:flex;align-items:center;gap:16px"><span class="ico">${ic('flow', 24)}</span><div><h3>Modo estudio</h3><div style="font-size:14px;color:var(--t3);margin-top:3px">Tu rutina · se activa con una frase</div></div><span class="tog"></span></div>
+    <div class="chips"><span>«Modo estudio»</span><span>«a estudiar»</span></div>
+    ${['Cerrar Discord', 'Cerrar Instagram', 'Poner la música', 'Enfoque de 50 min'].map((s) => `<div class="step"><span class="ck"></span>${s}</div>`).join('')}`));
+  const cks = [...rut.querySelectorAll('.ck')];
+  const sp = supers(r, ['Si estudias', 'o trabajas<span class="dot">.</span>'], ['Crea tus <b>modos</b> con una frase', '<b>Enfoque</b> · tu <b>música</b> · sin distracciones']);
+  return { foc, rut, cks, sp };
+}, (t, { foc, rut, cks, sp }) => {
+  const o = vis(t, 33.35, 40.5, 0.5, 0.4), out = pr(t, 40.1, 40.5, E.in);
+  const rin = pr(t, 35.3, 35.85, E.out5), fin = pr(t, 38.9, 39.6, E.io);
+  put(rut, { x: mix(L(1300, 540), L(1500, 790), fin), y: mix(L(600, 930), L(760, 1040), fin) + (1 - rin) * 60, s: mix(L(1.05, 1), L(0.72, 0.62), fin), ry: L(-8, 0), o: rin * (1 - out), z: 80, blur: out * 8 });
+  put(foc, { x: L(1240, 540), y: L(590, 880), z: mix(-500, -40, fin), ry: L(-14, 0), rx: L(5, 8), o: o * mix(0.35, 1, fin), blur: mix(10, 0, fin) + out * 8, br: mix(0.5, 0.9, fin) });
+  [36.3, 36.95, 37.6, 38.7].forEach((at, i) => { const u = pr(t, at, at + 0.25, E.back); cks[i].style.background = t >= at ? '#d4f53c' : ''; cks[i].style.transform = `scale(${(t >= at ? 0.8 + 0.2 * u : 1).toFixed(3)})`; cks[i].innerHTML = t >= at ? ic('check', 18, 3) : ''; });
+  drawSuper(sp, t, 34.0, 40.45, L(120, 540), L(410, 1480 - 250));
+});
+
+// 7 · 16:20 · EL GUIÑO (40,4 – 43,5 s): «Estás en YouTube. ¿Vuelves a lo tuyo?» — «Vale, vale.»
+scene(40.3, 43.55, (r) => {
+  const grid = c(mk('div', '', r, null, `width:${L(1700, 980)}px;display:grid;grid-template-columns:repeat(${L(4, 2)},1fr);gap:28px`));
+  seed = 23; for (let i = 0; i < L(12, 10); i++) mk('div', 'tile', grid, null, `height:${L(230, 250)}px;background:linear-gradient(${rnd() * 360}deg, hsl(${rnd() * 360} 60% 38%), hsl(${rnd() * 360} 50% 16%))`);
+  const big = c(mk('div', 'big disp', r, `Y si te despistas,<br>te lo dice<span class="dot">.</span>`, `font-size:${L(80, 76)}px;line-height:1.02`));
+  return { grid, big };
+}, (t, { grid, big }) => {
+  const o = vis(t, 40.3, 43.55, 0.3, 0.35);
+  const back = pr(t, 42.1, 43.0, E.io);
+  put(grid, { x: W / 2, y: L(600, 1050) - t * 6, z: -260, s: (1.06 - 0.04 * pr(t, 40.3, 43.5, E.lin)) * 1.113, o, blur: 6 + 6 * back, br: 0.55 - 0.25 * back, rx: L(8, 6) });
+  put(big, { x: W / 2, y: L(820, 1350), z: 40, o: vis(t, 40.75, 43.5, 0.45, 0.3), s: 0.96 + 0.04 * pr(t, 40.75, 41.3) });
+});
+
+// 8 · EN TU PC (43,4 – 52,9 s): la factura de marzo; archivos, volumen, capturas; lo delicado con tu permiso
+scene(43.35, 52.9, (r) => {
+  const pc = card(r, 'tu-pc', L(1080, 920));
+  const perm = card(r, 'permisos', L(400, 320), 'glow-l');
+  const file = c(mk('div', 'panel file', r, `<span class="fi">${ic('file', 28)}</span><div><b>Factura marzo.pdf</b><small>Documentos · encontrada en 0,4 s</small></div><span class="fill"></span><span class="btn" style="padding:9px 14px;font-size:14px">Abrir</span>`));
+  const icons = [['folder', 'Archivos'], ['vol', 'Volumen'], ['cam', 'Capturas']].map(([n, l]) => c(mk('div', '', r, `<div class="roundi">${ic(n, 46)}</div><div class="roundl">${l}</div>`, 'width:180px;display:flex;flex-direction:column;align-items:center')));
+  const vol = mk('div', '', icons[1], null, 'width:120px;height:8px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:10px;position:relative;overflow:hidden');
+  const volb = mk('b', '', vol, null, 'position:absolute;left:0;top:0;bottom:0;background:var(--lime);border-radius:4px;width:30%');
+  const sp = supers(r, ['En tu PC<span class="dot">.</span>'], ['<b>Archivos</b> · <b>volumen</b> · <b>capturas</b>', 'Apps y ajustes de Windows', 'Lo delicado, <b>con tu permiso</b>']);
+  return { pc, perm, file, icons, volb, sp };
+}, (t, { pc, perm, file, icons, volb, sp }) => {
+  const o = vis(t, 43.35, 52.9, 0.5, 0.45), out = pr(t, 52.45, 52.9, E.in);
+  const pin = pr(t, 50.7, 51.4, E.out5);
+  put(pc, { x: L(1270, 540), y: L(640, 1000), ry: L(-14, 0), rx: L(5, 8), z: -80 - 120 * pin, o: o * (1 - 0.3 * pin), blur: out * 8 + 4 * pin + (1 - pr(t, 43.35, 44)) * 8, br: mix(0.75, 0.5, pin) });
+  const fu = spr(t, 45.85, 1.8, 0.55);
+  put(file, { x: L(1300, 540), y: L(470, 840), s: 0.8 + 0.2 * clamp(fu), o: clamp(fu * 3) * (1 - pr(t, 47.0, 47.35)), z: 160 });
+  const ipos = V ? [[290, 1010], [540, 1010], [790, 1010]] : [[1030, 560], [1290, 560], [1550, 560]];
+  [47.3, 47.95, 48.55].forEach((at, i) => { const u = spr(t, at, 2.0, 0.5); put(icons[i], { x: ipos[i][0], y: ipos[i][1] - (1 - clamp(u)) * 30, s: 0.6 + 0.4 * u, o: clamp(u * 3) * (1 - pr(t, 50.5, 50.9)), z: 200 }); });
+  volb.style.width = (30 + 55 * pr(t, 48.0, 48.6, E.io)).toFixed(1) + '%';
+  put(perm, { x: L(1300, 540), y: L(600, 900) + (1 - pin) * 80, s: L(1, 0.95) * (0.9 + 0.1 * pin), ry: L(-6, 0), o: pin * (1 - out), z: 260, blur: (1 - pin) * 8 + out * 8 });
+  drawSuper(sp, t, 43.9, 52.85, L(120, 540), L(400, 1480 - 215));
+});
+
+// 9 · 19:00 · GYM (52,8 – 59,7 s): series, descanso y lo que toca la próxima vez (entra el estribillo)
+scene(52.75, 59.7, (r) => {
+  const en = card(r, 'entrenos', L(1080, 920));
+  const sets = c(mk('div', 'panel sets', r, `<div class="tt">Press banca</div><div class="st">4 series × 8 · 60 kg</div><div class="bub">${'<span>8</span>'.repeat(4)}</div>`));
+  const bubs = [...sets.querySelectorAll('.bub span')];
+  const nx = c(mk('div', 'next', r, `${ic('up', 24, 2.6)} Próxima vez: 62,5 kg`));
+  const sp = supers(r, ['En el gym<span class="dot">.</span>'], ['<b>Series</b> y kilos · <b>Descanso</b>', 'Lo que toca la <b>próxima vez</b>']);
+  return { en, sets, bubs, nx, sp };
+}, (t, { en, sets, bubs, nx, sp }) => {
+  const o = vis(t, 52.75, 59.7, 0.5, 0.4), out = pr(t, 59.3, 59.7, E.in);
+  const ch = pulse(t) * pr(t, 54.2, 54.3);
+  put(en, { x: L(1270, 540), y: L(660, 1010), ry: L(-15, 0), rx: L(5, 8), z: -160 + 60 * pr(t, 54.25, 59.7, E.lin), o: o * 0.9, blur: out * 8 + (1 - pr(t, 52.75, 53.4)) * 8, br: 0.6 + 0.2 * ch });
+  const su = pr(t, 53.9, 54.4, E.out5);
+  put(sets, { x: L(1300, 540), y: L(520, 860) + (1 - su) * 50, s: L(1, 0.95) * (1 + 0.03 * ch), o: su * (1 - out) * (1 - 0.5 * pr(t, 57.9, 58.3)), z: 150, blur: out * 8 });
+  bubs.forEach((b, i) => { const at = 54.25 + i * beat; const u = pr(t, at, at + 0.18, E.back); const on = t >= at; b.style.background = on ? 'var(--lime)' : ''; b.style.color = on ? 'var(--ink)' : ''; b.style.transform = `scale(${(on ? 0.85 + 0.15 * u : 1).toFixed(3)})`; b.innerHTML = on ? ic('check', 30, 3) : '8'; });
+  const nu = spr(t, 58.2, 1.9, 0.5);
+  put(nx, { x: L(1300, 540), y: L(760, 1130), s: 0.7 + 0.3 * nu, o: clamp(nu * 3) * (1 - out), z: 220 });
+  drawSuper(sp, t, 53.3, 59.65, L(120, 540), L(430, 1480 - 200));
+});
+
+// 10 · TODOS LOS DÍAS · TUS TRACKERS (59,6 – 64,5 s): hábitos, agua, sueño, peso
+scene(59.55, 64.5, (r) => {
+  const hb = card(r, 'habitos', L(980, 860), 'glow-l'), cu = card(r, 'cuerpo-agua-sueno', L(900, 800));
+  const ws = ['Hábitos', 'Agua', 'Sueño', 'Peso'].map((w) => c(mk('div', 'disp', r, `${w}<span class="dot">.</span>`, `font-size:${L(118, 120)}px`)));
+  const tail = c(mk('div', 'disp', r, 'Me lo dices y lo apunto<span class="dot">.</span>', `font-size:${L(50, 52)}px;color:var(--t2)`));
+  return { hb, cu, ws, tail };
+}, (t, { hb, cu, ws, tail }) => {
+  const o = vis(t, 59.55, 64.5, 0.45, 0.4), out = pr(t, 64.1, 64.5, E.in);
+  const sw = pr(t, 61.3, 62.2, E.io);
+  put(hb, { x: L(1320, 560), y: L(560, 1150), ry: L(-16, 0), rx: L(6, 8), z: mix(-80, -420, sw), o: o * mix(1, 0.55, sw), blur: mix(0, 7, sw) + out * 8, br: mix(0.85, 0.5, sw) });
+  put(cu, { x: L(1380, 600), y: L(640, 1180), ry: L(-12, 0), rx: L(5, 8), z: mix(-500, -60, sw), o: o * mix(0.35, 1, sw), blur: mix(8, 0, sw) + out * 8, br: mix(0.5, 0.85, sw) });
+  const at = [59.80, 60.61, 61.25, 62.02];
+  ws.forEach((w, i) => { const u = spr(t, at[i], 2.2, 0.5); put(w, { x: L(120 + 0, 540), y: L(250 + i * 128, 470 + i * 118), s: 0.8 + 0.2 * u, o: clamp(u * 3) * (1 - out), blur: (1 - clamp(u * 2)) * 8 }); w.style.transformOrigin = V ? '50% 50%' : '0 50%'; });
+  put(tail, { x: L(120, 540), y: L(800, 1450), o: vis(t, 62.69, 64.5, 0.4, 0.35) });
+  if (!V) { ws.forEach((w) => { w.style.marginLeft = '0px'; }); tail.style.marginLeft = '0px'; }
+});
+
+// 11 · TODO EL DÍA (64,4 – 69 s): tus mensajes con la respuesta lista y tu música con la letra
+scene(64.35, 69.0, (r) => {
+  const back = card(r, 'hoy', L(1240, 1000));
+  const sp = supers(r, ['Tus mensajes', 'y tu música<span class="dot">.</span>'], ['Sin cambiar de ventana.']);
+  return { back, sp };
+}, (t, { back, sp }) => {
+  const o = vis(t, 64.35, 69.0, 0.45, 0.4);
+  put(back, { x: L(1250, 540), y: L(640, 1050), ry: L(-14, 0), rx: L(5, 8), z: -300, o: o * 0.8, blur: 10, br: 0.45 });
+  drawSuper(sp, t, 64.7, 68.95, L(120, 540), L(420, 1480 - 230));
+});
+
+// 12 · FUERA DE CASA (68,9 – 71,7 s): KROO en el móvil, dentro de KROOPY
+scene(68.85, 71.7, (r) => {
+  const ph2 = c(mk('div', 'phone', r, `<img src="${A}screens/movil/gym-entreno-en-curso.png">`, `width:${L(380, 380)}px;height:${L(380, 380) * 1992 / 1170 + 0}px`));
+  const ph = c(mk('div', 'phone', r, ['kroo-voz-1-reposo', 'kroo-voz-2-escuchando', 'kroo-voz-3-apuntado'].map((s) => `<img src="${A}screens/movil/${s}.png">`).join(''), `width:${L(440, 460)}px;height:${L(440, 460) * 1992 / 1170}px`));
+  const scr = [...ph.querySelectorAll('img')];
+  const sp = supers(r, ['Y en tu móvil<span class="dot">.</span>'], ['Dentro de KROOPY:', 'le hablas y lo apunta.']);
+  return { ph, ph2, scr, sp };
+}, (t, { ph, ph2, scr, sp }) => {
+  const o = vis(t, 68.85, 71.7, 0.3, 0.35), out = pr(t, 71.35, 71.7, E.in);
+  const u = spr(t, 68.9, 1.5, 0.55);
+  put(ph, { x: L(1240, 540), y: L(560, 900) + (1 - clamp(u)) * 500, ry: L(-14, 0) + (1 - clamp(u)) * 20, rz: L(-3, -2) * u, o: o, z: 60, blur: out * 8 });
+  put(ph2, { x: L(1560, 820), y: L(600, 960) + (1 - clamp(spr(t, 69.05, 1.5, 0.55))) * 600, ry: L(-20, -8), rz: 4, o: o * 0.8, z: -260, blur: 3 + out * 6, br: 0.6 });
+  scr.forEach((im, i) => { const at = [68.9, 69.55, 70.45][i]; im.style.opacity = (i === 0 ? 1 : pr(t, at, at + 0.25)).toFixed(3); });
+  drawSuper(sp, t, 69.15, 71.65, L(120, 540), L(420, 1480 - 150));
+});
+
+// 13 · DOMINGO (71,6 – 78,5 s): repasamos tu semana — «Tú pones las ganas; yo me acuerdo del resto»
+scene(71.55, 78.5, (r) => {
+  const ws = card(r, 'tu-semana', L(1240, 980), 'glow-l');
+  const sw = mk('div', 'sweep', r, null, `left:0;top:0;height:${H}px`); sw.classList.add('a');
+  const l1 = c(mk('div', 'big', r, 'Tú pones las ganas<span class="dot">.</span>', `font-size:${L(104, 92)}px`));
+  const l2 = c(mk('div', 'big', r, 'Yo me acuerdo del resto.', `font-size:${L(104, 92)}px;color:var(--lime)`));
+  return { ws, sw, l1, l2 };
+}, (t, { ws, sw, l1, l2 }) => {
+  const o = vis(t, 71.55, 78.5, 0.5, 0.15);
+  const lift = pr(t, 75.2, 78.3, E.io);
+  put(ws, { x: W / 2, y: L(700, 1150) + 120 * lift, rx: mix(L(14, 10), L(28, 24), lift), z: mix(-120, -380, lift), o: o, blur: 7 * lift, br: mix(0.9, 0.55, lift) });
+  put(sw, { x: mix(-500, W + 200, pr(t, 74.3, 75.6, E.io)), y: 0, o: vis(t, 74.3, 75.6, 0.2, 0.3) });
+  const u1 = spr(t, 75.42, 1.8, 0.55), u2 = spr(t, 76.67, 1.8, 0.55);
+  put(l1, { x: W / 2, y: L(300, 620), s: 0.9 + 0.1 * u1, o: clamp(u1 * 3) * (1 - pr(t, 78.3, 78.45)), blur: (1 - clamp(u1 * 2)) * 10 });
+  put(l2, { x: W / 2, y: L(420, 740), s: 0.9 + 0.1 * u2, o: clamp(u2 * 3) * (1 - pr(t, 78.3, 78.45)), blur: (1 - clamp(u2 * 2)) * 10 });
+});
+
+// 14 · CIERRE (78,4 – 90 s): «Una palabra…» «…y todo en orden.» → logotipo, Kroo y la llamada a la acción
+scene(78.3, 90.0, (r) => {
+  const pill = c(mk('div', '', r, `<div style="position:absolute;inset:-6px;border-radius:999px;background:conic-gradient(from 0deg,#2f5bff,#d4f53c,#ff0055,#8fc8ff,#2f5bff);filter:blur(18px);opacity:.8" class="pg"></div><div style="position:absolute;inset:0;border-radius:999px;background:#000;display:flex;align-items:center;justify-content:center;gap:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span class="orb" style="width:40px;height:40px"></span><span class="bars">${'<i></i>'.repeat(5)}</span></div>`, `width:${L(300, 280)}px;height:${L(84, 80)}px`));
+  const word = c(mk('div', 'big disp', r, 'Una palabra…', `font-size:${L(92, 84)}px`));
+  const kroo = c(mk('img', '', r, null, `width:${L(230, 260)}px;filter:drop-shadow(0 30px 50px rgba(0,0,0,.5))`)); kroo.src = A + 'brand/kroo-mascot-happy.png';
+  const wm = c(mk('img', '', r, null, `width:${L(820, 760)}px`)); wm.src = A + 'brand/kroo-wordmark-white.png';
+  const tag = c(mk('div', 'big disp', r, 'Una palabra. Y todo en orden<span class="dot">.</span>', `font-size:${L(66, 58)}px`));
+  const cta = c(mk('div', 'big', r, 'Pruébalo en kroopy.es', `font:600 ${L(38, 40)}px Inter;color:var(--lime)`));
+  const sub = c(mk('div', 'big', r, V ? 'KROO para Windows<br>y en el móvil, dentro de KROOPY' : 'KROO para Windows · y en el móvil, dentro de KROOPY', `font:450 ${L(26, 30)}px/1.4 Inter;color:var(--t2)`));
+  return { pill, word, kroo, wm, tag, cta, sub, pg: pill.querySelector('.pg'), bars: pill.querySelector('.bars'), orb: pill.querySelector('.orb') };
+}, (t, { pill, word, kroo, wm, tag, cta, sub, pg, bars, orb }) => {
+  const fin = 1 - pr(t, 88.9, 90.0, E.io);
+  const p = pulse(t);
+  // la píldora en el centro, latiendo con el estribillo; al decir «…y todo en orden» se abre en el logotipo
+  const pin = pr(t, 78.42, 78.75, E.out5), open = pr(t, 80.2, 80.75, E.io);
+  put(pill, { x: W / 2, y: L(470, 860), s: (0.7 + 0.3 * pin) * (1 + 0.05 * p) * mix(1, 2.6, open), o: pin * (1 - open), blur: open * 12 });
+  pg.style.transform = `rotate(${(t * 140) % 360}deg)`;
+  const lv = Math.max(lvlAt(t, 'A'), lvlAt(t, 'K'));
+  drawBars(bars, Math.max(lv, 0.35 * p), t); orb.style.transform = `scale(${(1 + 0.35 * Math.max(lv, p * 0.5)).toFixed(3)})`; orb.style.setProperty('--a', ((t * 400) % 360).toFixed(0) + 'deg');
+  put(word, { x: W / 2, y: L(640, 1060), o: vis(t, 78.9, 80.35, 0.3, 0.3), blur: (1 - pr(t, 78.9, 79.2)) * 8 });
+  const wv = pr(t, 80.25, 80.9, E.out5);
+  put(wm, { x: W / 2, y: L(470, 860), s: 0.8 + 0.2 * wv, o: wv * fin, blur: (1 - wv) * 14 });
+  const kp = spr(t, 80.7, 1.5, 0.4);
+  put(kroo, { x: W / 2 + L(0, 0), y: L(200, 560) - 8 * Math.sin(t * 2.2) * pr(t, 81.5, 82), s: 0.3 + 0.7 * kp, o: pr(t, 80.7, 80.85) * fin, rz: -4 * Math.sin(t * 1.3) * pr(t, 81.5, 82) });
+  put(tag, { x: W / 2, y: L(700, 1100), o: pr(t, 81.3, 81.8) * fin, blur: (1 - pr(t, 81.3, 81.7)) * 8 });
+  put(cta, { x: W / 2, y: L(806, 1210), o: pr(t, 82.0, 82.5) * fin });
+  put(sub, { x: W / 2, y: L(866, 1300), o: pr(t, 82.5, 83.0) * fin });
+});
+
+// ---------- fotograma ----------
+const flash = document.getElementById('flash'), grain = document.getElementById('grain');
+function render(t) {
+  drawBg(t);
+  // un poco de cámara en mano para que nada esté muerto
+  world.style.transform = `translate(${(5 * Math.sin(t * 0.7)).toFixed(2)}px,${(4 * Math.sin(t * 0.9 + 1)).toFixed(2)}px) rotate(${(0.12 * Math.sin(t * 0.5)).toFixed(3)}deg)`;
+  for (const s of SC) {
+    const on = t >= s.a && t <= s.b;
+    if (!on) { if (s.root._d !== 'none') { s.root.style.display = 'none'; s.root._d = 'none'; } continue; }
+    if (s.root._d !== '') { s.root.style.display = ''; s.root._d = ''; }
+    s.draw(t, s.ctx);
+  }
+  drawChip(t); drawIsle(t);
+  // destellos: entrada de la canción, la captura de pantalla, el clímax
+  const fl = Math.max(0.75 * Math.exp(-Math.max(0, t - 5.906) * 9) * (t >= 5.906 ? 1 : 0), 0.55 * Math.exp(-Math.max(0, t - 48.6) * 12) * (t >= 48.6 ? 1 : 0), 0.6 * Math.exp(-Math.max(0, t - 78.42) * 7) * (t >= 78.42 ? 1 : 0));
+  flash.style.opacity = fl.toFixed(3); flash.style.background = t >= 78 ? '#d4f53c' : '#fff';
+  const f = Math.round(t * 30); seed = 1 + (f % 997); grain.style.backgroundPosition = `${Math.floor(rnd() * 256)}px ${Math.floor(rnd() * 256)}px`;
+}
+window.render = render;
+window.ready = (async () => {
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
+  for (const el of centered) { el.style.marginLeft = -el.offsetWidth / 2 + 'px'; el.style.marginTop = -el.offsetHeight / 2 + 'px'; }
+  // la altura de cada estado de la isla sale de su contenido (como en la app)
+  for (const e of EV) { if (e.h == null) { e.p.style.display = ''; e.h = Math.ceil(e.p.firstElementChild.offsetHeight); } }
+  render(0);
+  return true;
+})();
+})();
+</script>
+</body>
+</html>
