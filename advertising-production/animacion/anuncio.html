@@ -532,25 +532,33 @@ scene(5.9, 12.1, (r) => {
   return { lap, notch, kroo, wm, sp };
 }, (t, { lap, notch, kroo, wm, sp }) => {
   const out = pr(t, 11.7, 12.1, E.in);
-  const pull = pr(t, 5.9, 8.3, E.io), side = pr(t, 8.4, 9.4, E.io);
+  // el portátil se aparta antes de que aparezcan el logotipo (16:9, a la izquierda) y los textos (9:16, encima), para no pisarlos
+  const pull = pr(t, 5.9, 8.3, E.io), side = L(pr(t, 7.9, 8.8, E.io), pr(t, 8.3, 9.2, E.io));
   // de muy cerca en la isla a ver el portátil entero; luego a un lado para dejar sitio al logotipo
   const s = mix(L(3.2, 3.0), 1, pull) * (1 - 0.05 * out);
-  const lx = mix(W / 2, L(1250, 540), side), ly = mix(L(560, 760), L(600, 1150), side);
-  // la isla del portátil está arriba: mientras la cámara está cerca, la isla queda en el centro de la imagen
-  const lapH = L(1040, 900) * 0.69;
-  const fy = mix(ly + lapH * 0.5 * s - L(80, 60), ly, pull);
+  // el portátil queda algo más abajo que antes para que Kroo quepa encima de la tapa sin tocarla
+  const lx = mix(W / 2, L(1250, 540), side), ly = mix(L(640, 1000), L(640, 1270), side);
+  // la isla del portátil está arriba: mientras la cámara está cerca, la isla queda en el centro de la imagen; al alejarse,
+  // el borde de arriba de la tapa sube poco a poco (sin pasarse), para que Kroo, encima, nunca se salga de la imagen
+  const mitad = ((L(1040, 900) - 32) * 860 / 1320 + 62) / 2;   // media altura real del portátil (pantalla + base)
+  const tapa = mix(ly - L(160, 300), ly - mitad, pull);         // borde de arriba de la tapa
+  const fy = tapa + mitad * s;
   put(lap, { x: lx, y: fy, s, ry: mix(0, L(-14, 0), side), rx: mix(0, L(4, 8), side), o: pr(t, 5.9, 6.05) * (1 - out), blur: out * 10 });
   const lvK = lvlAt(t, 'K');
   notch.style.width = (150 + 60 * pr(t, 6.1, 6.5, E.out) - 0 + lvK * 6).toFixed(1) + 'px';
   notch.style.transform = 'translateX(-50%)';
   drawBars(notch.querySelector('.bars'), lvK, t, true);
-  // Kroo asoma al decir «Soy KROO»
+  // Kroo asoma al decir «Soy KROO»: crece desde el borde de la tapa y flota encima, sin tapar la isla ni la pantalla
+  // (en el dibujo, los pies de Kroo están al 41 % de su ancho por debajo del centro)
   const kp = spr(t, 6.15, 1.6, 0.38);
-  put(kroo, { x: lx + mix(0, L(40, 250), side), y: mix(fy - lapH * s * 0.62, L(290, 975), side) - kp * L(110, 100) + 6 * Math.sin(t * 2.4), s: 0.35 + 0.65 * kp, rz: -6 + 6 * Math.sin(t * 1.5) * 0.3, o: pr(t, 6.15, 6.3) * (1 - out) * (t < 6.15 ? 0 : 1) });
+  // y se va con un saltito antes del cambio de escena, para no cruzarse con la isla ni la tarjeta de la escena siguiente
+  const kv = pr(t, 11.4, 11.7, E.in);
+  const kw = L(250, 260), ks = mix(1, L(0.8, 0.85), pull) * (0.35 + 0.65 * kp) * (1 - 0.4 * kv);
+  put(kroo, { x: lx, y: tapa - 24 - 0.41 * kw * ks - 6 + 6 * Math.sin(t * 2.4) - 40 * kv, s: ks, rz: -6 + 6 * Math.sin(t * 1.5) * 0.3, o: pr(t, 6.15, 6.3) * (1 - kv) * (t < 6.15 ? 0 : 1) });
   // logotipo y frase al decir «solo tienes que decir mi nombre»
   const wv = spr(t, 8.55, 1.4, 0.55);
-  put(wm, { x: L(430, 540), y: L(420, 380), s: 0.85 + 0.15 * wv, o: pr(t, 8.55, 8.9) * (1 - out), blur: (1 - pr(t, 8.55, 8.95)) * 12 + out * 8 });
-  drawSuper(sp, t, 9.0, 12.1, L(132, 540), L(560, 530));
+  put(wm, { x: L(430, 540), y: L(420, 355), s: 0.85 + 0.15 * wv, o: pr(t, 8.55, 8.9) * (1 - out), blur: (1 - pr(t, 8.55, 8.95)) * 12 + out * 8 });
+  drawSuper(sp, t, 9.0, 12.1, L(132, 540), L(560, 505));
 });
 
 // 3 · 08:30 · LA MAÑANA (11,8 – 19,1 s): «¿qué tengo hoy?» y el día en bloques

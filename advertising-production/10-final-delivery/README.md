@@ -13,7 +13,7 @@ Los vídeos no se suben al repositorio (`.gitignore`). Los de la mezcla v2 se gu
 - **Duración:** 90,000 s exactos en los tres; 2700 fotogramas; audio y vídeo empiezan y acaban a la vez.
 - **Sonido (mezcla v3):** −14,1 LUFS integrados, pico real −1,6 dBTP, rango 4,5 LU; la voz queda 15,3 LU por encima de la música mientras se habla (13,5 LU contando también los efectos).
 - **Imagen:** hojas de contacto de cada segundo de los dos formatos revisadas; nada se corta ni se pisa; en 9:16 los textos quedan por encima de y = 1480 (zona segura para la interfaz de las redes).
-- **Tramos rehechos:** la escena del móvil (posición del teléfono) y el reproductor (66,0–69,0 s, minuto de la canción) se volvieron a renderizar y se empalmaron; comprobado fotograma a fotograma, sin errores de decodificación.
+- **Tramos rehechos:** la revelación (5,0–13,0 s: Kroo flota encima del portátil sin tapar la isla ni la pantalla), la escena del móvil (posición del teléfono) y el reproductor (66,0–69,0 s, minuto de la canción) se volvieron a renderizar y se empalmaron; comprobado fotograma a fotograma, sin errores de decodificación.
 
 ## Qué hay que saber
 - **Sin After Effects:** la animación es HTML/CSS/JS renderizada fotograma a fotograma (ver `../animacion/README.md`).
