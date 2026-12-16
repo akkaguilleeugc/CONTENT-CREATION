@@ -325,11 +325,20 @@ function createIsland() {
   // Fuera de la píldora, los clics pasan a las ventanas de debajo.
   if (canIgnore) island.setIgnoreMouseEvents(true, { forward: true });
   island.loadFile(INDEX, { hash: 'island' });
-  island.once('ready-to-show', () => island?.showInactive());
+  island.once('ready-to-show', () => {
+    island?.showInactive();
+    keepIslandOnTop(true);
+  });
   guard(island);
+  island.on('show', () => keepIslandOnTop(true));
+  island.webContents.on('render-process-gone', (_e, d) => reviveIsland(d.reason));
+  island.webContents.on('unresponsive', () => reviveIsland('no responde'));
   island.on('closed', () => {
     island = null;
+    if (topTimer) clearInterval(topTimer);
+    topTimer = null;
   });
+  watchIslandOnTop();
 }
 
 /** Teleprompter: ventana siempre encima, arriba en el centro (debajo de la cámara y de la isla). */
@@ -375,6 +384,36 @@ function openPrompter(raw: unknown): { ok: boolean; error?: string } {
   return { ok: true };
 }
 
+// Windows a veces deja la isla debajo de otras ventanas (al pulsar en otra app, al volver de pantalla completa,
+// al cambiar de pantalla…). Cada poco se vuelve a poner arriba del todo, sin quitarte el foco.
+let topTimer: NodeJS.Timeout | null = null;
+let topTicks = 0;
+function keepIslandOnTop(hard = false) {
+  if (!island || island.isDestroyed() || !island.isVisible() || drag) return;
+  if (hard) island.setAlwaysOnTop(false);
+  island.setAlwaysOnTop(true, 'screen-saver');
+  island.moveTop();
+}
+function watchIslandOnTop() {
+  if (topTimer) clearInterval(topTimer);
+  topTimer = setInterval(() => keepIslandOnTop(++topTicks % 6 === 0), 1500);
+}
+
+/** Si la isla se queda en blanco (su proceso o el de la tarjeta gráfica se cae), se vuelve a cargar sola. */
+function reviveIsland(why: string) {
+  if (!island || island.isDestroyed()) return;
+  if (process.env.KROO_MOCK_LOG) console.log(`[island] recargando: ${why}`);
+  setTimeout(() => {
+    if (!island || island.isDestroyed()) return;
+    island.reload();
+    island.once('ready-to-show', () => island?.showInactive());
+    setTimeout(() => {
+      if (island && !island.isDestroyed() && settings.island && !island.isVisible()) island.showInactive();
+      keepIslandOnTop(true);
+    }, 1200);
+  }, 400);
+}
+
 function destroyIsland() {
   island?.destroy();
   island = null;
@@ -382,6 +421,7 @@ function destroyIsland() {
 
 function placeIsland() {
   island?.setBounds(islandBounds());
+  keepIslandOnTop(true);
 }
 
 /** Atajo global: si la isla está, ella te escucha; si no, se abre la ventana principal. */
@@ -852,7 +892,15 @@ function registerIpc() {
   ipcMain.handle('kroo:notifs:clear', () => notifs.clearNotifications());
   // Música: lo que suena, sus controles y la letra.
   ipcMain.handle('kroo:music:get', () => ({ np: media.nowPlaying(), status: media.mediaStatus() }));
-  ipcMain.handle('kroo:music:control', (_e, action: media.MediaAction, value?: number) => media.control(action, Number(value) || 0));
+  ipcMain.handle('kroo:music:control', async (_e, action: media.MediaAction, value?: number) => {
+    if (await media.control(action, Number(value) || 0)) return true;
+    // Plan B: si el lector de música no está o la app no contesta, las teclas multimedia de siempre.
+    const key = ({ toggle: 'play_pause', next: 'next', prev: 'previous' } as const)[action as 'toggle' | 'next' | 'prev'];
+    const ok = key ? await pc.mediaKey(key) : false;
+    if (process.env.KROO_MOCK_LOG) console.log(`[media] ${action}: ${ok ? 'con la tecla multimedia' : 'no se pudo'}`);
+    setTimeout(keepIslandOnTop, 300);
+    return ok;
+  });
   ipcMain.handle('kroo:music:lyrics', (_e, q: TrackQuery) => (settings.lyrics ? findLyrics(q ?? { title: '', artist: '' }) : { ok: false, error: 'off' }));
 
   ipcMain.handle('kroo:notifs:open', (_e, appId: string, name: string) => pc.openFromNotification(String(appId), String(name), 'tú'));
@@ -1200,6 +1248,10 @@ if (!app.requestSingleInstanceLock()) {
     createTray();
     applyHotkey();
     for (const ev of ['display-added', 'display-removed', 'display-metrics-changed'] as const) screen.on(ev as 'display-added', placeIsland);
+    // Si se cae el proceso de la tarjeta gráfica, las ventanas transparentes (la isla) pueden quedarse en blanco.
+    app.on('child-process-gone', (_e, d) => {
+      if (d.type === 'GPU') reviveIsland(`gpu ${d.reason}`);
+    });
     initReminders((r) => {
       notify('⏰ Recordatorio de KROO', r.text);
       broadcast('kroo:reminder', r);
@@ -1259,7 +1311,11 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
     media.initMedia({
-      onChange: (np) => broadcast('kroo:music:state', np),
+      onChange: (np) => {
+        broadcast('kroo:music:state', np);
+        // Al empezar o cambiar la música (a menudo justo después de tocar Spotify), la isla vuelve arriba.
+        keepIslandOnTop(true);
+      },
       onStatus: () => broadcast('kroo:music:status', media.mediaStatus()),
     });
     media.setMediaEnabled(settings.music, settings.musicSource === 'spotify' ? 'spotify' : 'any');

@@ -154,25 +154,61 @@ function Poll() {
   }
 }
 
+# Teclas multimedia del teclado: el plan B si la app no acepta la orden por la API (Windows las manda a lo que suena).
+$keysReady = $false
+function MediaKey([byte]$vk) {
+  if (-not $script:keysReady) {
+    Add-Type -Namespace KrooMk -Name Key -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, System.UIntPtr extra);'
+    $script:keysReady = $true
+  }
+  [KrooMk.Key]::keybd_event($vk, 0, 1, [UIntPtr]::Zero)
+  [KrooMk.Key]::keybd_event($vk, 0, 3, [UIntPtr]::Zero)
+}
+
 function Run($cmd) {
   $parts = $cmd.Split('|')
   $id = $parts[0]
+  $act = $parts[1]
   $ok = $false
+  $via = 'api'
+  $before = ''
   try {
-    if ($null -eq $script:cur) { Poll }
-    $s = $script:cur
+    # La sesión de ahora mismo (no la de hace un segundo: Spotify la cambia al empezar o parar).
+    $s = Pick
+    $script:cur = $s
     if ($null -ne $s) {
-      switch ($parts[1]) {
-        'toggle' { $ok = Await ($s.TryTogglePlayPauseAsync()) ([bool]) }
-        'play' { $ok = Await ($s.TryPlayAsync()) ([bool]) }
-        'pause' { $ok = Await ($s.TryPauseAsync()) ([bool]) }
-        'next' { $ok = Await ($s.TrySkipNextAsync()) ([bool]) }
-        'prev' { $ok = Await ($s.TrySkipPreviousAsync()) ([bool]) }
-        'seek' { $ok = Await ($s.TryChangePlaybackPositionAsync([long]$parts[2] * 10000)) ([bool]) }
+      $script:curId = [string]$s.SourceAppUserModelId
+      $before = [string]$s.GetPlaybackInfo().PlaybackStatus
+      switch ($act) {
+        'toggle' {
+          if ($before -eq 'Playing') { $ok = Await ($s.TryPauseAsync()) ([bool]) 1500 } else { $ok = Await ($s.TryPlayAsync()) ([bool]) 1500 }
+          if (-not $ok) { $ok = Await ($s.TryTogglePlayPauseAsync()) ([bool]) 1500 }
+        }
+        'play' { $ok = Await ($s.TryPlayAsync()) ([bool]) 2000 }
+        'pause' { $ok = Await ($s.TryPauseAsync()) ([bool]) 2000 }
+        'next' { $ok = Await ($s.TrySkipNextAsync()) ([bool]) 2000 }
+        'prev' { $ok = Await ($s.TrySkipPreviousAsync()) ([bool]) 2000 }
+        'seek' { $ok = Await ($s.TryChangePlaybackPositionAsync([long]$parts[2] * 10000)) ([bool]) 2000 }
       }
     }
   } catch { $ok = $false }
-  Say 'A' @{ id = $id; ok = [bool]$ok }
+  # Hay apps que dicen que sí y no hacen nada: si en 1,5 s no ha cambiado entre pausa y play, se usa la tecla.
+  if ($act -eq 'toggle' -and $ok -and $before) {
+    $changed = $false
+    for ($k = 0; $k -lt 15 -and -not $changed; $k++) {
+      Start-Sleep -Milliseconds 100
+      try {
+        $now = Pick
+        if ($null -ne $now -and [string]$now.GetPlaybackInfo().PlaybackStatus -ne $before) { $changed = $true }
+      } catch { }
+    }
+    if (-not $changed) { $ok = $false }
+  }
+  $vk = @{ toggle = 0xB3; next = 0xB0; prev = 0xB1 }[$act]
+  if (-not $ok -and $null -ne $vk) {
+    try { MediaKey ([byte]$vk); $ok = $true; $via = 'key' } catch { $ok = $false }
+  }
+  Say 'A' @{ id = $id; ok = [bool]$ok; via = $via; before = $before.ToLower() }
 }
 
 # Las órdenes llegan por la entrada estándar sin bloquear el sondeo.
@@ -323,6 +359,7 @@ function handleLine(line: string) {
   } else if (tag === 'A') {
     const cb = acks.get(String(data.id));
     acks.delete(String(data.id));
+    if (process.env.KROO_MOCK_LOG) console.log(`[media] orden ${data.id}: ${data.ok ? `ok (${data.via})` : 'no'}`);
     cb?.(!!data.ok);
   } else if (tag === 'E') {
     const msg = String(data.msg ?? '');
@@ -529,7 +566,7 @@ export function control(action: MediaAction, value?: number): Promise<boolean> {
     const t = setTimeout(() => {
       acks.delete(id);
       res(false);
-    }, 5000);
+    }, 7000);
     acks.set(id, (ok) => {
       clearTimeout(t);
       res(ok);

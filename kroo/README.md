@@ -48,7 +48,7 @@ Tu asistente personal de escritorio para Windows, al estilo J.A.R.V.I.S., con la
 - **Arranca con Windows** en segundo plano (opcional) y vive en la bandeja del sistema.
 
 ## Instalar
-Ejecuta `KROO-Setup-1.5.0.exe` (si ya tienes KROO, instálalo encima: tus datos se conservan). Desde la 1.4.0,
+Ejecuta `KROO-Setup-1.5.1.exe` (si ya tienes KROO, instálalo encima: tus datos se conservan). Desde la 1.4.0,
 las siguientes versiones se instalan solas desde **Ajustes → Actualizaciones**. Como no está firmado digitalmente, Windows puede mostrar
 «Windows protegió tu PC»: pulsa **Más información → Ejecutar de todas formas**.
 

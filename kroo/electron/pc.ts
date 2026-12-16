@@ -183,6 +183,17 @@ export async function media(action: keyof typeof MEDIA, by: Who = 'kroo'): Promi
   }
 }
 
+/** Pulsa una tecla multimedia (lo que hacen los botones de música de la isla si la app no acepta la orden). */
+export async function mediaKey(action: 'play_pause' | 'next' | 'previous'): Promise<boolean> {
+  if (!win() || !(action in MEDIA)) return false;
+  try {
+    await ps(`${KEYS}; Press ${MEDIA[action]}`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export type VolumeAction = 'up' | 'down' | 'mute' | 'unmute' | 'set' | 'get';
 export async function volume(action: VolumeAction, level?: number, by: Who = 'kroo'): Promise<Result> {
   const no = denied('control');

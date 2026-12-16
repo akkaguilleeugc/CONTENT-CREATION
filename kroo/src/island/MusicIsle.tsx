@@ -67,7 +67,6 @@ function PlayPause({ m, big }: { m: MusicState; big?: boolean }) {
     <button
       className={`mi-btn mi-btn--play ${big ? 'mi-btn--big' : ''} ${playing ? 'is-playing' : ''} isle-nt`}
       onClick={() => void control('toggle')}
-      disabled={!m.np?.canToggle}
       aria-label={playing ? 'Pausar' : 'Reproducir'}
       title={playing ? 'Pausar' : 'Reproducir'}
     >
@@ -83,7 +82,7 @@ function PlayPause({ m, big }: { m: MusicState; big?: boolean }) {
 
 function Skip({ dir, m, big }: { dir: 'prev' | 'next'; m: MusicState; big?: boolean }) {
   const [kick, setKick] = useState(0);
-  const enabled = dir === 'next' ? m.np?.canNext : m.np?.canPrev || m.np?.canSeek;
+  // Siempre se puede pulsar: si la app no lo acepta por Windows, KROO usa la tecla multimedia.
   return (
     <button
       className={`mi-btn mi-btn--skip isle-nt ${big ? 'mi-btn--mid' : ''}`}
@@ -92,7 +91,6 @@ function Skip({ dir, m, big }: { dir: 'prev' | 'next'; m: MusicState; big?: bool
         setKick((k) => k + 1);
         void control(dir);
       }}
-      disabled={!enabled}
       aria-label={dir === 'next' ? 'Siguiente' : 'Anterior'}
       title={dir === 'next' ? 'Siguiente' : 'Anterior'}
     >

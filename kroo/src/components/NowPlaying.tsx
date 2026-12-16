@@ -47,13 +47,12 @@ export function NowPlayingCard() {
         </div>
         <Eq playing={playing} />
         <div className="np-card__ctrl">
-          <button className="mi-btn mi-btn--skip mi-btn--mid" onClick={() => void control('prev')} disabled={!np.canPrev && !np.canSeek} aria-label="Anterior" title="Anterior">
+          <button className="mi-btn mi-btn--skip mi-btn--mid" onClick={() => void control('prev')} aria-label="Anterior" title="Anterior">
             <SkipBack size={18} fill="currentColor" strokeWidth={1.5} />
           </button>
           <button
             className={`mi-btn mi-btn--play mi-btn--big ${playing ? 'is-playing' : ''}`}
             onClick={() => void control('toggle')}
-            disabled={!np.canToggle}
             aria-label={playing ? 'Pausar' : 'Reproducir'}
             title={playing ? 'Pausar' : 'Reproducir'}
           >
@@ -64,7 +63,7 @@ export function NowPlayingCard() {
               <Play size={20} fill="currentColor" strokeWidth={0} />
             </span>
           </button>
-          <button className="mi-btn mi-btn--skip mi-btn--mid" onClick={() => void control('next')} disabled={!np.canNext} aria-label="Siguiente" title="Siguiente">
+          <button className="mi-btn mi-btn--skip mi-btn--mid" onClick={() => void control('next')} aria-label="Siguiente" title="Siguiente">
             <SkipForward size={18} fill="currentColor" strokeWidth={1.5} />
           </button>
         </div>

@@ -2,6 +2,12 @@
 
 Cada versión tiene su sección `## x.y.z`: es el texto que aparece en Ajustes → Actualizaciones al haber una nueva.
 
+## 1.5.1
+
+- **Música desde la isla:** play, pausa, siguiente y anterior ahora funcionan también cuando Spotify no responde a la orden de Windows: KROO usa la tecla multimedia del teclado en su lugar. Los botones ya no se quedan desactivados.
+- **La isla siempre delante:** si otra ventana (por ejemplo Spotify) la tapa o Windows la manda al fondo, vuelve arriba sola en un segundo y medio, sin quitarte el foco.
+- **Si la isla desaparece, vuelve:** si su proceso o el de la tarjeta gráfica se cae, KROO la recarga sola.
+
 ## 1.5.0
 
 - **KROO también en el móvil:** dentro de KROOPY (kroopy.es) puedes hablar con Kroo por voz y pedirle «Organízame el día».
