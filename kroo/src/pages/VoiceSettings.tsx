@@ -5,8 +5,9 @@ import { say } from '../assistant';
 import { actions, useData } from '../store';
 
 const OPENAI_VOICES = ['onyx', 'ash', 'echo', 'fable', 'sage', 'verse', 'ballad', 'alloy', 'coral', 'nova', 'shimmer'];
-/** Voces de serie de ElevenLabs con aire de mayordomo/asistente, por orden de preferencia. */
-const PREFERRED = ['daniel', 'george', 'brian', 'bill', 'adam'];
+/** La voz de KROO es GUILLE (tu voz de ElevenLabs). Si tu cuenta no la tiene, una de serie con aire de asistente. */
+const isOwn = (v: { name: string }) => v.name.trim().toLowerCase() === 'guille';
+const STOCK = ['daniel', 'george', 'brian', 'bill', 'adam'];
 
 type Voice = { id: string; name: string; desc: string };
 type Model = { id: string; name: string; spanish: boolean };
@@ -27,8 +28,11 @@ export function VoiceSettings() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const pickDefault = (list: Voice[]) => {
-    if (settings.elevenVoice && list.some((v) => v.id === settings.elevenVoice)) return;
-    const best = PREFERRED.map((p) => list.find((v) => v.name.toLowerCase().startsWith(p))).find(Boolean) ?? list[0];
+    const current = list.find((v) => v.id === settings.elevenVoice);
+    // Una voz elegida a mano se respeta; una de serie puesta sola antes pasa a GUILLE en cuanto está en la cuenta.
+    const own = list.find(isOwn);
+    if (current && !(own && own.id !== current.id && STOCK.some((p) => current.name.toLowerCase().startsWith(p)))) return;
+    const best = own ?? STOCK.map((p) => list.find((v) => v.name.toLowerCase().startsWith(p))).find(Boolean) ?? list[0];
     if (best) actions.setSettings({ elevenVoice: best.id, elevenVoiceName: best.name });
   };
 
