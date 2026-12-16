@@ -2,10 +2,13 @@
 # y crea la Release con el .exe y su huella .sha256, que es lo que busca el actualizador de KROO.
 #   1) Cambia "version" en kroo/package.json (y añade la sección en kroo/NOVEDADES.md).
 #   2) git commit … && git tag kroo-v1.4.1 && git push origin kroo-v1.4.1
+#   …o sin git: GitHub → Actions → «KROO · publicar versión» → Run workflow (rama main). Crea la etiqueta
+#   kroo-v<versión de package.json> en ese commit y publica la Release.
 name: KROO · publicar versión
 on:
   push:
     tags: ['kroo-v*']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -25,8 +28,9 @@ jobs:
       - name: La etiqueta coincide con package.json
         run: |
           $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ("kroo-v$v" -ne "${{ github.ref_name }}") { throw "La etiqueta ${{ github.ref_name }} no coincide con la versión $v de package.json" }
+          if ("${{ github.event_name }}" -eq "push" -and "kroo-v$v" -ne "${{ github.ref_name }}") { throw "La etiqueta ${{ github.ref_name }} no coincide con la versión $v de package.json" }
           "VERSION=$v" >> $env:GITHUB_ENV
+          "TAG=kroo-v$v" >> $env:GITHUB_ENV
       - run: npm ci
       # Firma (opcional): con los secretos KROO_CERT_PFX_BASE64 (tu .pfx en base64) y KROO_CERT_PASSWORD
       # se firman KROO.exe y el instalador. Sin ellos, la versión sale sin firmar como siempre.
@@ -70,4 +74,12 @@ jobs:
             if ($m.Success) { $notes = $m.Value.Trim() }
           }
           $notes | Out-File -Encoding utf8 notes.md
-          gh release create "${{ github.ref_name }}" "release/KROO-Setup-$env:VERSION.exe" "release/KROO-Setup-$env:VERSION.exe.sha256" --title "KROO $env:VERSION" --notes-file notes.md
+          $files = "release/KROO-Setup-$env:VERSION.exe", "release/KROO-Setup-$env:VERSION.exe.sha256"
+          gh release view "$env:TAG" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            # Ya existe (se vuelve a lanzar): reemplaza el instalador y su huella.
+            gh release upload "$env:TAG" @files --clobber
+          } else {
+            # Lanzado a mano: crea la etiqueta en este commit junto con la Release.
+            gh release create "$env:TAG" @files --target "${{ github.sha }}" --title "KROO $env:VERSION" --notes-file notes.md
+          }
