@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>KROO · Anuncio «Una palabra» · Propuesta creativa v1</title>
+<style>
+  @font-face { font-family: 'Coolvetica'; src: url('../06-assets/fonts/Coolvetica-Regular.otf'); }
+  @font-face { font-family: '212 Baby Girl'; src: url('../06-assets/fonts/212-Baby-Girl.otf'); }
+  @font-face { font-family: 'Inter'; src: url('../06-assets/fonts/Inter-Variable-latin.woff2') format('woff2'); font-weight: 100 900; }
+  @page { size: 1920px 1080px; margin: 0; }
+  :root { --ink: #0b0f14; --navy: #0b1a5c; --royal: #2f5bff; --lime: #d4f53c; --pink: #ff0055; --t2: rgba(229, 237, 248, .7); --t3: rgba(229, 237, 248, .45); --line: rgba(255, 255, 255, .09); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--ink); color: #fff; font-family: Inter, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pg { width: 1920px; height: 1080px; position: relative; overflow: hidden; page-break-after: always; padding: 96px 120px;
+    background: radial-gradient(1100px 620px at 95% -10%, rgba(47, 91, 255, .14), transparent 62%), radial-gradient(900px 600px at -8% 112%, rgba(11, 26, 92, .5), transparent 62%), var(--ink); }
+  .k { font: 600 20px Inter; letter-spacing: .14em; text-transform: uppercase; color: var(--lime); margin-bottom: 26px; }
+  h1 { font: 400 112px/0.95 Coolvetica; letter-spacing: -.01em; }
+  h2 { font: 400 84px/1 Coolvetica; letter-spacing: -.005em; margin-bottom: 44px; }
+  h3 { font: 400 40px/1.1 Coolvetica; margin-bottom: 14px; }
+  .d { color: var(--lime); }
+  p, li, td, th { font-size: 25px; line-height: 1.45; color: var(--t2); }
+  p b, li b, td b { color: #fff; font-weight: 600; }
+  ul { list-style: none; } li { padding-left: 30px; position: relative; margin-bottom: 12px; } li::before { content: ''; position: absolute; left: 0; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: var(--lime); }
+  .cols { display: grid; gap: 64px; } .c2 { grid-template-columns: 1fr 1fr; } .c3 { grid-template-columns: repeat(3, 1fr); }
+  .box { border: 1px solid var(--line); border-radius: 22px; padding: 34px 38px; background: rgba(255, 255, 255, .025); }
+  .foot { position: absolute; left: 120px; right: 120px; bottom: 44px; display: flex; justify-content: space-between; font: 500 18px Inter; color: var(--t3); }
+  table { width: 100%; border-collapse: collapse; } th { text-align: left; color: var(--t3); font-weight: 600; font-size: 19px; letter-spacing: .06em; text-transform: uppercase; padding: 0 18px 14px 0; border-bottom: 1px solid var(--line); }
+  td { padding: 12px 18px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 22px; line-height: 1.35; }
+  td.t { font-variant-numeric: tabular-nums; color: var(--t3); white-space: nowrap; width: 120px; }
+  td.v { white-space: nowrap; width: 170px; font-weight: 600; color: #fff; }
+  .kroo { color: var(--lime) !important; }
+  .sw { display: flex; gap: 22px; } .sw div { flex: 1; height: 190px; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; justify-content: flex-end; font: 600 20px Inter; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+  .sw small { display: block; font-weight: 450; opacity: .7; font-size: 17px; }
+  .sb { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 8px; }
+  .sb figure img { width: 100%; border-radius: 14px; display: block; box-shadow: 0 0 0 1px var(--line); }
+  .sb figcaption { margin-top: 20px; }
+  .sb .tt { font: 600 20px Inter; color: var(--lime); letter-spacing: .06em; }
+  .sb .vo { font-size: 23px; color: #fff; margin: 8px 0 6px; }
+  .sb .nt { font-size: 20px; color: var(--t2); line-height: 1.4; }
+  .sb dl { display: grid; grid-template-columns: 118px 1fr; gap: 8px 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .sb dt { font: 600 16px Inter; letter-spacing: .08em; text-transform: uppercase; color: var(--t3); padding-top: 3px; } .sb dd { font-size: 19px; color: var(--t2); line-height: 1.4; }
+  .pill { display: inline-flex; align-items: center; gap: 14px; background: #000; border-radius: 999px; padding: 10px 28px 10px 10px; box-shadow: 0 0 0 1.5px rgba(212, 245, 60, .45), 0 0 60px rgba(212, 245, 60, .3); font: 600 26px Inter; }
+  .tag { display: inline-block; font: 600 18px Inter; padding: 6px 14px; border-radius: 999px; background: rgba(212, 245, 60, .12); color: var(--lime); margin-right: 8px; }
+  .tag.no { background: rgba(255, 0, 85, .14); color: #ff6b96; } .tag.mid { background: rgba(255, 200, 87, .14); color: #ffc857; }
+  .feat .box { padding: 26px 32px; } .feat .box img { height: 92px; width: auto !important; max-width: 100%; object-fit: contain; display: block; } .feat h3 { margin: 16px 0 6px !important; font-size: 36px; } .feat p { font-size: 22px; }
+  .num { font: 400 44px Coolvetica; color: var(--lime); margin-right: 18px; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Portada -->
+<section class="pg" style="display:flex;flex-direction:column;justify-content:center">
+  <img src="../06-assets/brand/kroo-mascot-idle.png" style="position:absolute;right:170px;top:170px;width:520px;filter:drop-shadow(0 40px 80px rgba(0,0,0,.6))" />
+  <div class="k">Anuncio · 60 segundos · 16:9 y 9:16</div>
+  <img src="../06-assets/brand/kroo-wordmark-white.png" style="width:640px;margin:10px 0 40px" />
+  <h1>Una palabra<span class="d">.</span></h1>
+  <p style="font-size:30px;margin-top:30px;max-width:900px">Propuesta creativa v1: qué es KROO, concepto, guion, storyboard, plan técnico y estado de ElevenLabs.</p>
+  <div class="foot"><span>16 de diciembre de 2026</span><span>Pendiente de aprobación · no se ha renderizado ni gastado nada</span></div>
+</section>
+
+<!-- 2 · Lo que es KROO -->
+<section class="pg">
+  <div class="k">01 · Entender la app</div>
+  <h2>Qué es KROO<span class="d">.</span></h2>
+  <div class="cols c2">
+    <div>
+      <h3>Propósito</h3>
+      <p>Un asistente personal de escritorio para Windows que vive en una <b>isla / notch</b> arriba de la pantalla, siempre delante. Le hablas («KROO…») o le escribes y <b>hace cosas</b>: organiza el día, apunta tareas, ideas y entrenos, te avisa y te enseña tus notificaciones y tu música. Conectado a <b>KROOPY</b> y, desde la 1.5.0, también <b>en el móvil, dentro de KROOPY</b>.</p>
+      <h3 style="margin-top:44px">A quién va</h3>
+      <p>Creadores de contenido que se organizan solos (graban, editan, publican, contestan a marcas) y quieren ser constantes en el gym. PC con Windows, móvil siempre encima, en español. 18–35 años.</p>
+    </div>
+    <div>
+      <h3>Propuesta de valor</h3>
+      <p>Un asistente que <b>siempre está a la vista</b>, que <b>entiende tu voz</b> y que <b>hace las cosas por ti</b> en tu PC, en KROOPY y en el móvil, para que tu día se parezca a tu plan.</p>
+      <h3 style="margin-top:44px">Lo que lo hace distinto</h3>
+      <ul>
+        <li><b>No es otra ventana:</b> vive arriba de la pantalla y no se esconde.</li>
+        <li><b>Una palabra basta:</b> di «KROO» y te escucha; antes, nada sale de tu PC.</li>
+        <li><b>Hecho para creadores:</b> contenido, gym y tareas en el mismo sitio.</li>
+        <li><b>Conectado</b> (PC, KROOPY, móvil) <b>y seguro</b> (permisos y registro).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Fuente: código, README y NOVEDADES de KROO; capturas reales con datos de demostración</span><span>2</span></div>
+</section>
+
+<!-- 3 · Funciones reales -->
+<section class="pg">
+  <div class="k">01 · Funciones que salen en el anuncio (todas reales)</div>
+  <h2>Lo que hace, en pantalla<span class="d">.</span></h2>
+  <div class="cols c3 feat" style="gap:30px">
+    <div class="box"><img src="../06-assets/screens/isla/isla-idea-guardada.png" style="width:100%" /><h3 style="margin-top:20px">Ideas al vuelo</h3><p>«Apunta una idea…» y se guarda en KROOPY.</p></div>
+    <div class="box"><img src="../06-assets/screens/isla/isla-descanso-gym.png" style="width:78%" /><h3 style="margin-top:20px">Gym</h3><p>«He ido al gym», racha, series y el descanso en la isla.</p></div>
+    <div class="box"><img src="../06-assets/screens/isla/isla-enfoque-youtube.png" style="width:100%" /><h3 style="margin-top:20px">Enfoque</h3><p>Si te despistas en una sesión de enfoque, te lo dice.</p></div>
+    <div class="box"><img src="../06-assets/screens/isla/isla-mensaje.png" style="width:100%" /><h3 style="margin-top:20px">Mensajes</h3><p>Tus notificaciones en la isla, con respuestas sugeridas.</p></div>
+    <div class="box"><img src="../06-assets/screens/isla/isla-musica-pildora.png" style="width:100%" /><h3 style="margin-top:20px">Música</h3><p>Lo que suena, con controles y letra en tiempo real.</p></div>
+    <div class="box"><img src="../06-assets/screens/isla/isla-grabando.png" style="width:66%" /><h3 style="margin-top:20px">Grabar y guion</h3><p>Modo grabación y teleprompter que sigue tu voz.</p></div>
+  </div>
+  <p style="margin-top:28px;font-size:23px">Además: «Organízame el día», Tu semana, KROO por voz en el móvil, rutinas por frase, control del PC con permisos, métricas, Google Calendar.</p>
+  <div class="foot"><span>Capturas reales de KROO 1.5 con datos de demostración</span><span>3</span></div>
+</section>
+
+<!-- 4 · Identidad -->
+<section class="pg">
+  <div class="k">02 · Identidad visual</div>
+  <h2>La identidad de KROOPY, sin inventar nada<span class="d">.</span></h2>
+  <div class="sw">
+    <div style="background:#0b0f14">Tinta<small>#0B0F14 · fondo</small></div>
+    <div style="background:#0b1a5c">Navy<small>#0B1A5C · profundidad</small></div>
+    <div style="background:#2f5bff">Royal<small>#2F5BFF · luz e interfaz</small></div>
+    <div style="background:#d4f53c;color:#0b0f14">Lima<small>#D4F53C · KROO actúa</small></div>
+    <div style="background:#ff0055">Rosa<small>#FF0055 · grabando / urgente</small></div>
+    <div style="background:#eff8ff;color:#0b0f14">Hielo<small>#EFF8FF</small></div>
+  </div>
+  <div class="cols c3" style="margin-top:54px;gap:48px">
+    <div><div style="font:400 92px/1 Coolvetica">Tu semana<span class="d">.</span></div><p style="margin-top:14px"><b>Coolvetica</b> para titulares, con el <b>punto final en lima</b>: la firma de KROOPY.</p>
+      <p style="margin-top:18px"><b>Inter</b> para la interfaz. <span style="font-family:'212 Baby Girl';color:#fff;font-size:30px">212 Baby Girl</span> solo como guiño.</p></div>
+    <div style="display:flex;flex-direction:column;align-items:flex-start;gap:26px">
+      <img src="../06-assets/brand/kroo-wordmark-white.png" style="width:420px" />
+      <span class="pill"><img src="../06-assets/brand/kroo-mascot-listening.png" style="width:52px;height:52px" />¿Sí?</span>
+      <p>Logotipo KROO© y la <b>píldora negra con halo lima</b>: la forma héroe del anuncio.</p></div>
+    <div style="display:flex;gap:26px;align-items:flex-start">
+      <img src="../06-assets/brand/kroo-mascot-excited.png" style="width:210px" />
+      <p><b>Kroo</b>, la mascota: bolita lima con orejas y contorno tinta, definida en <b>kroo.avatar.json</b> (se lleva a 3D fielmente).<br /><br /><b>Logo sonoro:</b> el aviso real de KROO, tres notas 660 → 880 → 1320 Hz.</p></div>
+  </div>
+  <div class="foot"><span>tokens.css · Mascot.tsx · focus.ts</span><span>4</span></div>
+</section>
+
+<!-- 5 · Concepto -->
+<section class="pg">
+  <div class="k">03 · Concepto creativo</div>
+  <h1 style="font-size:150px">Una palabra<span class="d">.</span></h1>
+  <p style="font-size:34px;color:#fff;margin:36px 0 50px;max-width:1500px;line-height:1.35">El día de un creador es ruido: decenas de cosas abiertas a la vez. <span class="kroo">KROO convierte todo ese ruido en una sola palabra.</span> Dices «KROO», el caos entra en la píldora de arriba de tu pantalla y sale ordenado.</p>
+  <div class="cols c3" style="gap:40px">
+    <div class="box"><h3>Todo pasa por la píldora</h3><p>El caos entra en ella, cada función nace de ella y al final se convierte en el logotipo. Las transiciones son la isla real cambiando de forma.</p></div>
+    <div class="box"><h3>El lima significa «KROO actúa»</h3><p>Mundo tinta y navy con luz royal. El lima aparece solo cuando KROO hace algo. El rosa, solo para «grabando».</p></div>
+    <div class="box"><h3>Diálogo, no locutor</h3><p>Un creador habla con KROO, y KROO contesta lo que contesta de verdad («¿Sí?»). Al final, KROO termina su frase.</p></div>
+  </div>
+  <div class="foot"><span>Tono: seguro, cercano, con humor. Sin hologramas ni «la IA que revoluciona tu vida».</span><span>5</span></div>
+</section>
+
+<!-- 6 · Guion -->
+<section class="pg" style="padding-top:80px">
+  <div class="k">04 · Guion v1 · dos voces · 364 caracteres</div>
+  <table>
+    <tr><th>Tiempo</th><th>Voz</th><th>Texto</th><th>En pantalla</th></tr>
+    <tr><td class="t">00:00.8</td><td class="v">CREADOR/A</td><td><b>Tengo demasiadas pestañas abiertas. … Y no hablo del navegador.</b></td><td>Enjambre de pestañas</td></tr>
+    <tr><td class="t">00:06.2</td><td class="v">CREADOR/A</td><td><b>Grabar. Editar. Entrenar. Contestar. Publicar. … Y que no se me olvide nada.</b></td><td>Verbos en cada golpe</td></tr>
+    <tr><td class="t">00:13.4</td><td class="v">CREADOR/A</td><td><b>KROO.</b></td><td>Silencio total</td></tr>
+    <tr><td class="t">00:14.2</td><td class="v kroo">KROO</td><td><b class="kroo">¿Sí?</b></td><td>El caos entra en la píldora · «Tu asistente personal.»</td></tr>
+    <tr><td class="t">00:19.4</td><td class="v">CREADOR/A</td><td><b>Organízame el día.</b> → <span class="kroo">KROO: Hecho. Empiezas a las diez con la voz en off.</span></td><td>Tu día, en bloques.</td></tr>
+    <tr><td class="t">00:25.6</td><td class="v">CREADOR/A</td><td><b>Apunta una idea: rutina de pierna en veinte minutos.</b> → <span class="kroo">KROO: Guardada.</span></td><td>Tus ideas, tu guion.</td></tr>
+    <tr><td class="t">00:30.4</td><td class="v">CREADOR/A</td><td><b>He ido al gym.</b> → <span class="kroo">KROO: Apuntado.</span></td><td>Constancia, también en el gym.</td></tr>
+    <tr><td class="t">00:34.5</td><td class="v">—</td><td>(música y sonido de interfaz)</td><td>Tus mensajes y tu música. Sin cambiar de ventana.</td></tr>
+    <tr><td class="t">00:40.6</td><td class="v">CREADOR/A</td><td><b>Vale, vale.</b> (pillado/a en YouTube)</td><td>Y si te despistas, te lo dice.</td></tr>
+    <tr><td class="t">00:42.5</td><td class="v">—</td><td>(móvil)</td><td>En tu PC. Y en tu móvil, dentro de KROOPY.</td></tr>
+    <tr><td class="t">00:46.8</td><td class="v">CREADOR/A</td><td><b>Por fin mi día se parece a mi plan.</b></td><td>Tu semana · clímax 00:48</td></tr>
+    <tr><td class="t">00:52.0</td><td class="v">CREADOR/A</td><td><b>Una palabra…</b> → <span class="kroo">KROO: …y todo en orden.</span></td><td>Logotipo · Pruébalo en kroopy.es</td></tr>
+  </table>
+  <div class="foot"><span>Las respuestas de KROO se acortan para el anuncio; las funciones son reales</span><span>6</span></div>
+</section>
+
+<div id="sbpages"></div>
+
+<!-- Vertical -->
+<section class="pg">
+  <div class="k" style="margin-top:-40px">05 · Versión vertical 9:16 · recompuesta, no recortada</div>
+  <div style="display:grid;grid-template-columns:repeat(3,400px) 1fr;gap:40px;align-items:start">
+    <img src="../02-storyboard/frames/V04.jpg" style="width:400px;border-radius:14px" />
+    <img src="../02-storyboard/frames/V10.jpg" style="width:400px;border-radius:14px" />
+    <img src="../02-storyboard/frames/V12.jpg" style="width:400px;border-radius:14px" />
+    <div>
+      <h3>Cómo cambia</h3>
+      <ul>
+        <li>La línea discontinua es la <b>zona segura</b>: TikTok, Reels y Shorts tapan arriba, abajo y la columna derecha.</li>
+        <li>La isla baja a la zona segura; los textos se apilan, más grandes y con menos palabras.</li>
+        <li>En las funciones, <b>el móvil o la isla llenan el plano</b>.</li>
+        <li>Subtítulos quemados opcionales (mucha gente lo ve sin sonido).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>V04 revelación · V10 móvil · V12 cierre</span><span>13</span></div>
+</section>
+
+<!-- Sonido -->
+<section class="pg">
+  <div class="k">06 · Música y sonido</div>
+  <h2>El silencio también vende<span class="d">.</span></h2>
+  <table>
+    <tr><th>Tiempo</th><th>Música y sonido</th></tr>
+    <tr><td class="t">00:00–06</td><td>Avisos sintetizados que se multiplican (ninguno de una app real) y suben de tensión.</td></tr>
+    <tr><td class="t">00:06–13</td><td>Golpe de bombo + chasquido + grave en cada verbo, a 120 BPM. <i>Riser</i> que se corta en seco a 00:12.6.</td></tr>
+    <tr><td class="t">00:13–21</td><td><b>Silencio.</b> «KROO.» → <b class="kroo">logo sonoro (el aviso real de KROO)</b> → succión → caída de graves a 00:16.</td></tr>
+    <tr><td class="t">00:21–39</td><td>Ritmo limpio y con aire; cada cambio de isla con su sonido de interfaz, a tempo. La música baja sola bajo la voz.</td></tr>
+    <tr><td class="t">00:39–51</td><td>Se abren los filtros, entra la batería completa, subida hasta el golpe del clímax a 00:48.</td></tr>
+    <tr><td class="t">00:51–60</td><td>Solo un pad y las dos voces → logo sonoro + grave final → cola.</td></tr>
+  </table>
+  <div class="cols c3" style="margin-top:44px;gap:36px">
+    <div class="box"><span class="tag">A</span><h3 style="margin-top:14px">Original, hecha aquí</h3><p>Compuesta con código. Gratis, 100 % tuya, sincronía perfecta. Menos rica que un estudio.</p></div>
+    <div class="box"><span class="tag">B · recomendada</span><h3 style="margin-top:14px">Eleven Music</h3><p>Más rica. Necesita el conector completo de ElevenLabs, gasta créditos y hay que confirmar el uso comercial en tu plan.</p></div>
+    <div class="box"><span class="tag">C</span><h3 style="margin-top:14px">Tu pista con licencia</h3><p>Artlist, Epidemic… con licencia comercial.</p></div>
+  </div>
+  <div class="foot"><span>Mezcla: −14 LUFS integrados, −1 dBTP · los efectos se crean aquí en cualquier caso</span><span>14</span></div>
+</section>
+
+<!-- Plan técnico -->
+<section class="pg">
+  <div class="k">07 · Plan técnico · sin trampas</div>
+  <h2>Con qué se hace<span class="d">.</span></h2>
+  <table>
+    <tr><th style="width:290px">Pedido</th><th style="width:220px">Aquí</th><th>Qué hago</th></tr>
+    <tr><td><b>After Effects</b></td><td><span class="tag no">No</span></td><td>Sesión en Linux en la nube; tu PC con Windows no se puede conectar a esta sesión (comprobado). Animación y composición <b>en código</b> (HTML/CSS + WebGL) con línea de tiempo exacta, render fotograma a fotograma: el mismo sistema que los vídeos de KROOPY. Opcional: script <b>.jsx</b> que monta el proyecto en tu AE (no lo puedo probar aquí).</td></tr>
+    <tr><td><b>Blender</b></td><td><span class="tag">Sí · 5.3</span></td><td>Kroo en 3D, portátil y móvil genéricos con las pantallas reales, luz y reflejos. Render por CPU: solo planos héroe. Se entregan los .blend.</td></tr>
+    <tr><td><b>Cinema 4D · Premiere</b></td><td><span class="tag no">No</span></td><td>Blender y ffmpeg (montaje, color, codificación).</td></tr>
+    <tr><td><b>Audio</b></td><td><span class="tag">Sí</span></td><td>Síntesis y procesado en Python + ffmpeg: EQ, compresión, música que baja bajo la voz, −14 LUFS.</td></tr>
+    <tr><td><b>Revisar el vídeo</b></td><td><span class="tag mid">A mi manera</span></td><td>No puedo verlo en tiempo real: reviso fotogramas cada 0,5 s, sincronía, sonoridad y codificación, y tú ves un corte de revisión antes del final.</td></tr>
+  </table>
+  <div class="cols c2" style="margin-top:40px;gap:40px">
+    <div class="box"><h3>A · Horizontal</h3><p>3840×2160 · 30 fps · 60 s · H.264 High ~50 Mbit/s · AAC 320 kbit/s · MP4 · .srt</p></div>
+    <div class="box"><h3>B · Vertical</h3><p>1080×1920 · 30 fps · 60 s · H.264 High ~20 Mbit/s · AAC 320 kbit/s · MP4 · .srt + subtítulos quemados</p></div>
+  </div>
+  <div class="foot"><span>Pasos: voz → animatic → capturas a 3× → 3D → sonido → render → control de calidad → entrega</span><span>15</span></div>
+</section>
+
+<!-- ElevenLabs -->
+<section class="pg">
+  <div class="k">08 · ElevenLabs</div>
+  <h2>Conectado, pero aún no sé a qué cuenta<span class="d">.</span></h2>
+  <div class="cols c2" style="gap:56px">
+    <div>
+      <ul>
+        <li><b>Conector oficial (OAuth): conectado</b>, versión de voz y habla (sin música).</li>
+        <li><b>Lista voces:</b> veo voces en castellano, como «Bobby Your Commercial Voice».</li>
+        <li><b>No puede leer el plan ni los créditos:</b> pide volver a conectarlo con más permisos. Así que no sé si es tu cuenta de pago (la del otro Gmail).</li>
+        <li><b>Gastado: 0 créditos.</b> Nada generado.</li>
+      </ul>
+      <h3 style="margin-top:40px">Coste estimado</h3>
+      <p>Toma completa: <b>364 caracteres</b>. Con pruebas y repetir solo lo necesario: <b>unos 1.500–2.000 créditos como máximo</b> (si 1 carácter = 1 crédito). Te confirmo el precio real y espero tu «sí» antes de generar.</p>
+    </div>
+    <div class="box">
+      <h3>Lo que haces tú (2 min)</h3>
+      <p><span class="num">1</span>claude.ai/customize/connectors → <b>ElevenLabs</b> → desconectar y volver a conectar.</p>
+      <p style="margin-top:16px"><span class="num">2</span>Entra con el <b>Gmail de tu cuenta de pago</b>, elige el <b>workspace</b> y acepta los permisos.</p>
+      <p style="margin-top:16px"><span class="num">3</span>Si quieres música B: <b>Añadir conector personalizado</b> → https://api.elevenlabs.io/v1/mcp</p>
+      <p style="margin-top:16px"><span class="num">4</span>Si no veo el cambio, abre una sesión nueva: todo está guardado en el repositorio.</p>
+      <p style="margin-top:22px;color:var(--t3)">Nunca te pediré contraseñas ni claves en el chat.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Luego: te enseño las voces de tu cuenta con sus muestras, eliges dos (CREADOR/A y KROO) y el modelo</span><span>16</span></div>
+</section>
+
+<!-- Decisiones -->
+<section class="pg">
+  <div class="k">09 · Para seguir</div>
+  <h2>Lo que necesito de ti<span class="d">.</span></h2>
+  <div class="cols c2" style="gap:30px 64px">
+    <p><span class="num">1</span><b>¿Es el anuncio de KROO?</b> Lo he dado por hecho. Si era de KROOPY, rehago la propuesta.</p>
+    <p><span class="num">2</span><b>Concepto, guion y storyboard:</b> ¿aprobados o con cambios?</p>
+    <p><span class="num">3</span><b>Llamada a la acción:</b> «Pruébalo en kroopy.es», o «Muy pronto» / lista de espera si aún no está abierto al público.</p>
+    <p><span class="num">4</span><b>Voz de CREADOR/A:</b> hombre, mujer, o tu propia voz si la tienes clonada en ElevenLabs.</p>
+    <p><span class="num">5</span><b>Música:</b> A, B o C.</p>
+    <p><span class="num">6</span><b>After Effects:</b> ¿quieres también el script .jsx (sin probar)?</p>
+    <p><span class="num">7</span><b>Marcas de terceros:</b> sin logos; nombres solo como texto donde la app los muestra.</p>
+    <p><span class="num">8</span><b>ElevenLabs:</b> reconectar con tu cuenta de pago (página anterior).</p>
+  </div>
+  <div class="foot"><span>advertising-production/ en el repositorio CONTENT-CREATION</span><span>17</span></div>
+</section>
+
+<script>
+  const SB = [
+    ['F01', '00:00–06 · Gancho', '«Tengo demasiadas pestañas abiertas. … Y no hablo del navegador.»', 'Pantallas e islas reales flotando a distintas profundidades.', 'Avance lento entre las capas, paralaje y desenfoque de profundidad.', 'Avisos sintetizados que se multiplican y suben.', 'El enjambre se compone en altura.'],
+    ['F02', '00:06–13 · Problema', '«Grabar. Editar. Entrenar. Contestar. Publicar. Y que no se me olvide nada.»', 'Un verbo enorme por golpe con su fragmento real detrás. Todo se amontona, tiembla y se congela.', 'Cortes secos a tempo, temblor creciente, congelado a 00:12.6.', 'Bombo + chasquido + grave por verbo (120 BPM), riser cortado.', 'Una palabra por pantalla, centrada.'],
+    ['F03', '00:13–16 · Revelación', '«KROO.» — KROO: «¿Sí?»', 'Silencio. La píldora aparece y aspira todo el caos con estelas de luz.', 'Quieta en el silencio; después la succión con desenfoque de movimiento.', 'Silencio → logo sonoro de KROO → succión → golpe de graves.', 'La píldora, más abajo, dentro de la zona segura.'],
+    ['F04', '00:16–21 · Revelación', '(super) Tu asistente personal. — «Organízame el día.»', 'La píldora es el notch de un portátil. Kroo en 3D asoma, rebota y parpadea. Logotipo.', 'Se aleja y gira despacio alrededor del portátil; reflejo en el suelo.', 'Entra el pad y el pulso de la música.', 'V04: Kroo, portátil y logotipo apilados.'],
+    ['F05', '00:21–25 · Tu día', 'KROO: «Hecho. Empiezas a las diez con la voz en off.»', 'Los bloques reales de «Tu día» vuelan y encajan uno a uno.', 'Se acerca a la tarjeta inclinada en 3D.', 'Un tic por bloque, a tempo.', 'La tarjeta llena el plano; super encima.'],
+    ['F06', '00:25–30 · Ideas y guion', '«Apunta una idea: rutina de pierna en veinte minutos.» — KROO: «Guardada.»', 'Isla «Idea guardada en KROOPY» → teleprompter → «Grabando».', 'Paso a través de la píldora hacia el teleprompter.', 'Clic suave, muelle; el punto rosa con un pulso.', 'Isla arriba, teleprompter abajo.'],
+    ['F07', '00:30–34 · Gym', '«He ido al gym.» — KROO: «Apuntado.»', 'La semana se llena de lima, el descanso cuenta en la isla, suben las barras.', 'Barrido lateral siguiendo los puntos de la semana.', 'Tics de la cuenta atrás integrados en el ritmo.', 'Isla del descanso grande en el centro.'],
+    ['F08', '00:34–39 · Mensajes y música', '(sin voz)', 'Mensaje → respuestas sugeridas → la isla gira a la música y la letra se ilumina.', 'Giro de la isla sobre su eje (cara A: mensaje, cara B: música).', 'Sonido de mensaje propio; la letra sigue el ritmo.', 'Las dos islas, una encima de otra.'],
+    ['F09', '00:39–42 · El guiño', '«Vale, vale.»', 'Vídeos desenfocados (sin logos) y la isla real: «Estás en YouTube. ¿Vuelves a lo tuyo?».', 'Zoom rápido a la isla, como si te pillara.', 'Un «tin» corto, la música se queda en suspenso.', 'Isla grande, rejilla de vídeos detrás.'],
+    ['F10', '00:42–46 · Móvil', '(sin voz)', 'Un móvil en 3D entra girando con KROO dentro de KROOPY apuntando un entreno por voz.', 'Barrido de cámara y giro del móvil hasta quedar de frente.', 'Whoosh y entrada de la batería completa.', 'V10: el móvil llena el plano.'],
+    ['F11', '00:46–51 · Transformación', '«Por fin mi día se parece a mi plan.»', '«Tu semana.» real, checks en cascada y barrido de luz lima.', 'Grúa hacia arriba sobre la tarjeta inclinada.', 'Subida hasta el golpe del clímax a 00:48.', 'Titular arriba, tarjeta abajo.'],
+    ['F12', '00:51–60 · Cierre', '«Una palabra…» — KROO: «…y todo en orden.»', 'Todo vuelve a la píldora, que se convierte en el logotipo. Kroo asoma. Pruébalo en kroopy.es.', 'Quieta: plano limpio y centrado.', 'Pad → logo sonoro + grave final → cola.', 'V12: pila centrada en la zona segura.'],
+  ];
+  const host = document.getElementById('sbpages');
+  for (let i = 0; i < SB.length; i += 2) {
+    const s = document.createElement('section'); s.className = 'pg'; s.style.paddingTop = '80px';
+    s.innerHTML = `<div class="k">05 · Storyboard · fotogramas clave ${i + 1}–${i + 2} de 12</div><div class="sb">` +
+      SB.slice(i, i + 2).map(([id, tt, vo, nt, cam, son, ver]) => `<figure><img src="../02-storyboard/frames/${id}.jpg"><figcaption><div class="tt">${id} · ${tt}</div><div class="vo">${vo}</div><dl><dt>Imagen</dt><dd>${nt}</dd><dt>Cámara</dt><dd>${cam}</dd><dt>Sonido</dt><dd>${son}</dd><dt>Vertical</dt><dd>${ver}</dd></dl></figcaption></figure>`).join('') +
+      `</div><div class="foot"><span>Fotogramas fijos con capturas reales: en producción cada plano se anima en 3D</span><span>${7 + i / 2}</span></div>`;
+    host.appendChild(s);
+  }
+</script>
+</body>
+</html>

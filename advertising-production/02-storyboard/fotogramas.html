@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>KROO — Anuncio 60 s · Fotogramas clave del storyboard</title>
+<!--
+  Fotogramas clave (style frames) del storyboard. Son composiciones fijas hechas con capturas REALES de KROO
+  (../06-assets/screens) y la identidad de KROOPY (tipografías, colores, mascota). No son el render final:
+  en producción cada plano se anima en 3D con cámara, desenfoque de profundidad y desenfoque de movimiento.
+  Render: node render-fotogramas.cjs → frames/*.jpg
+-->
+<style>
+  @font-face { font-family: 'Coolvetica'; src: url('../06-assets/fonts/Coolvetica-Regular.otf'); }
+  @font-face { font-family: '212 Baby Girl'; src: url('../06-assets/fonts/212-Baby-Girl.otf'); }
+  @font-face { font-family: 'Inter'; src: url('../06-assets/fonts/Inter-Variable-latin.woff2') format('woff2'); font-weight: 100 900; }
+  :root { --ink: #0b0f14; --navy: #0b1a5c; --royal: #2f5bff; --lime: #d4f53c; --pink: #ff0055; --text2: rgba(229, 237, 248, .68); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #000; display: flex; flex-direction: column; gap: 40px; padding: 40px; font-family: Inter, system-ui, sans-serif; color: #fff; }
+  .f { position: relative; overflow: hidden; background: var(--ink); flex: none; perspective: 1800px; }
+  .h { width: 1920px; height: 1080px; }
+  .v { width: 1080px; height: 1920px; }
+  .bg-navy { background: radial-gradient(1200px 700px at 80% -10%, rgba(47, 91, 255, .22), transparent 60%), radial-gradient(1000px 700px at 0% 110%, rgba(11, 26, 92, .75), transparent 60%), var(--ink); }
+  .bg-deep { background: radial-gradient(900px 600px at 50% 0%, rgba(47, 91, 255, .16), transparent 65%), #06080c; }
+  .bg-lime { background: radial-gradient(900px 500px at 50% 0%, rgba(212, 245, 60, .18), transparent 60%), radial-gradient(1200px 800px at 50% 120%, rgba(11, 26, 92, .8), transparent 60%), #05070a; }
+  .abs { position: absolute; }
+  .disp { font-family: 'Coolvetica', sans-serif; letter-spacing: -.01em; line-height: .92; }
+  .acc { font-family: '212 Baby Girl', 'Coolvetica', sans-serif; }
+  .dot-l { color: var(--lime); } .dot-p { color: var(--pink); }
+  .super { font-family: 'Coolvetica'; font-size: 76px; line-height: 1; letter-spacing: -.005em; }
+  .super small { display: block; font-family: Inter; font-size: 28px; font-weight: 450; color: var(--text2); letter-spacing: 0; margin-top: 18px; line-height: 1.3; }
+  .card { border-radius: 22px; overflow: hidden; box-shadow: 0 60px 140px -30px rgba(0, 0, 0, .9), 0 0 0 1px rgba(255, 255, 255, .08); }
+  .card img { display: block; width: 100%; }
+  .glow-l { box-shadow: 0 0 0 1px rgba(212, 245, 60, .35), 0 0 80px rgba(212, 245, 60, .28), 0 60px 140px -30px rgba(0, 0, 0, .9); }
+  .blur1 { filter: blur(3px) brightness(.7); } .blur2 { filter: blur(7px) brightness(.5); } .blur3 { filter: blur(14px) brightness(.35); }
+  .island-img { display: block; filter: drop-shadow(0 30px 60px rgba(0, 0, 0, .8)); }
+  .bokeh { position: absolute; border-radius: 50%; filter: blur(30px); opacity: .5; }
+  .pill { position: absolute; display: flex; align-items: center; gap: 18px; background: #000; border-radius: 999px; padding: 0 34px 0 14px; color: #fff;
+    box-shadow: 0 0 0 1.5px rgba(212, 245, 60, .45), 0 0 70px rgba(212, 245, 60, .35), 0 30px 80px rgba(0, 0, 0, .8); font-weight: 600; }
+  .pill img { border-radius: 50%; }
+  .wave { display: flex; gap: 6px; align-items: center; } .wave i { display: block; width: 6px; border-radius: 3px; background: var(--lime); }
+  .streak { position: absolute; width: 4px; border-radius: 4px; background: linear-gradient(to top, transparent, rgba(212, 245, 60, .9)); filter: blur(1px); }
+  .laptop { position: absolute; transform-style: preserve-3d; }
+  .laptop .scr { background: #05070a; border-radius: 26px 26px 6px 6px; padding: 16px; border: 2px solid #232b38; box-shadow: 0 80px 160px -40px rgba(0, 0, 0, .95), 0 0 120px rgba(47, 91, 255, .18); position: relative; }
+  .laptop .scr img.ui { display: block; width: 100%; border-radius: 10px; }
+  .laptop .base { height: 30px; margin: 0 -80px; background: linear-gradient(#3a4250, #151a22 60%, #0b0e13); border-radius: 0 0 30px 30px; box-shadow: 0 40px 80px rgba(0, 0, 0, .8); }
+  .laptop .base::after { content: ''; display: block; width: 220px; height: 10px; margin: 0 auto; background: #0d1117; border-radius: 0 0 12px 12px; }
+  .phone { position: absolute; border-radius: 64px; background: #06080c; border: 12px solid #1a1f29; box-shadow: 0 0 0 2px #2b3340, 0 80px 160px -40px rgba(0, 0, 0, .95), 0 0 100px rgba(47, 91, 255, .2); overflow: hidden; }
+  .phone img { display: block; width: 100%; }
+  .phone .sb { height: 44px; background: #0b1026; }
+  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; background: linear-gradient(to bottom, transparent, rgba(47, 91, 255, .06)); }
+  .tc { position: absolute; left: 36px; top: 30px; font: 600 22px/1 Inter; color: rgba(255, 255, 255, .35); letter-spacing: .08em; }
+  .safe { position: absolute; inset: 0; pointer-events: none; }
+  .safe::before { content: ''; position: absolute; left: 60px; right: 150px; top: 240px; bottom: 440px; border: 3px dashed rgba(255, 0, 85, .6); border-radius: 12px; }
+  .safe span { position: absolute; left: 70px; top: 200px; font: 600 22px Inter; color: rgba(255, 0, 85, .8); }
+  .ghost { color: rgba(255, 255, 255, .12); }
+</style>
+</head>
+<body>
+
+<!-- F01 · 0:02 · GANCHO: demasiadas pestañas abiertas -->
+<section class="f h bg-deep" id="F01">
+  <div id="swarm" class="abs" style="inset:0;transform-style:preserve-3d"></div>
+  <div class="tc">F01 · 00:02</div>
+</section>
+
+<!-- F02 · 0:08 · PROBLEMA: verbos cinéticos -->
+<section class="f h bg-navy" id="F02">
+  <div class="card abs blur1" style="width:900px;left:880px;top:150px;transform:rotateY(-18deg) rotateX(6deg) rotateZ(-3deg)"><img src="../06-assets/screens/escritorio/tu-dia.png" /></div>
+  <img class="island-img abs" src="../06-assets/screens/isla/isla-grabando.png" style="width:470px;left:1180px;top:700px;transform:rotateZ(4deg)" />
+  <div class="abs disp ghost" style="left:130px;top:120px;font-size:150px;filter:blur(6px);transform:translateY(-30px)">Grabar.</div>
+  <div class="abs disp" style="left:120px;top:330px;font-size:340px">Editar<span class="dot-l">.</span></div>
+  <div class="abs disp ghost" style="left:140px;top:740px;font-size:150px;filter:blur(10px)">Entrenar.</div>
+  <div class="tc">F02 · 00:07</div>
+</section>
+
+<!-- F03 · 0:14 · REVELACIÓN A: «KROO.» — «¿Sí?» -->
+<section class="f h bg-deep" id="F03">
+  <div id="frozen" class="abs" style="inset:0;transform-style:preserve-3d;filter:saturate(.35) brightness(.55)"></div>
+  <div id="streaks" class="abs" style="inset:0"></div>
+  <div class="pill" style="left:770px;top:56px;height:104px;padding-right:44px">
+    <img src="../06-assets/brand/kroo-mascot-listening.png" style="width:74px;height:74px" />
+    <span style="font-size:40px">¿Sí?</span>
+    <span class="wave"><i style="height:14px"></i><i style="height:30px"></i><i style="height:20px"></i><i style="height:36px"></i><i style="height:16px"></i></span>
+  </div>
+  <div class="tc">F03 · 00:14</div>
+</section>
+
+<!-- F04 · 0:17 · REVELACIÓN B: portátil + notch + Kroo + logotipo -->
+<section class="f h bg-navy" id="F04">
+  <div class="bokeh" style="width:520px;height:520px;left:-120px;top:520px;background:var(--royal);opacity:.25"></div>
+  <div class="laptop" style="left:760px;top:170px;width:1020px;transform:rotateY(-16deg) rotateX(4deg)">
+    <div class="scr">
+      <img class="ui" src="../06-assets/screens/escritorio/hoy.png" />
+      <div class="pill" style="left:390px;top:2px;height:44px;padding:0 18px 0 6px;gap:10px;font-size:17px"><img src="../06-assets/brand/kroo-mascot-happy.png" style="width:32px;height:32px" />KROO</div>
+    </div>
+    <div class="base"></div>
+  </div>
+  <img class="abs" src="../06-assets/brand/kroo-mascot-excited.png" style="width:250px;left:1150px;top:-6px;transform:rotate(-6deg);filter:drop-shadow(0 30px 50px rgba(0,0,0,.6))" />
+  <img class="abs" src="../06-assets/brand/kroo-wordmark-white.png" style="width:560px;left:120px;top:330px" />
+  <div class="abs super" style="left:126px;top:560px;font-size:58px">Tu asistente personal<span class="dot-l">.</span><small>Vive arriba de tu pantalla. Le hablas y lo hace.</small></div>
+  <div class="floor"></div>
+  <div class="tc">F04 · 00:17</div>
+</section>
+
+<!-- F05 · 0:23 · TU DÍA -->
+<section class="f h bg-navy" id="F05">
+  <div class="card abs glow-l" style="width:1060px;left:760px;top:170px;transform:rotateY(-14deg) rotateX(5deg)"><img src="../06-assets/screens/escritorio/tu-dia.png" /></div>
+  <div class="pill" style="left:900px;top:56px;height:70px;font-size:24px;font-weight:500"><img src="../06-assets/brand/kroo-mascot-happy.png" style="width:48px;height:48px" />Hecho. Empiezas a las 10:10 con la voz en off.</div>
+  <div class="abs super" style="left:120px;top:400px">Tu día,<br />en bloques<span class="dot-l">.</span><small>«Organízame el día» y KROO lo reparte:<br />agenda, tareas, grabaciones y gym.</small></div>
+  <div class="tc">F05 · 00:23</div>
+</section>
+
+<!-- F06 · 0:27 · IDEAS + GUION + GRABAR -->
+<section class="f h bg-navy" id="F06">
+  <div class="card abs blur1" style="width:1180px;left:700px;top:430px;transform:rotateY(-12deg) rotateX(10deg)"><img src="../06-assets/screens/escritorio/teleprompter.png" /></div>
+  <img class="island-img abs" src="../06-assets/screens/isla/isla-idea-guardada.png" style="width:900px;left:800px;top:110px" />
+  <img class="island-img abs" src="../06-assets/screens/isla/isla-grabando.png" style="width:420px;left:1380px;top:860px" />
+  <div class="abs super" style="left:120px;top:380px">Tus ideas,<br />tu guion<span class="dot-l">.</span><small>Apunta una idea al vuelo y lee tu guion<br />mientras grabas: el teleprompter sigue tu voz.</small></div>
+  <div class="tc">F06 · 00:27</div>
+</section>
+
+<!-- F07 · 0:32 · GYM -->
+<section class="f h bg-navy" id="F07">
+  <div class="card abs" style="width:1080px;left:760px;top:250px;transform:rotateY(-15deg) rotateX(5deg)"><img src="../06-assets/screens/escritorio/entrenos.png" /></div>
+  <img class="island-img abs" src="../06-assets/screens/isla/isla-descanso-gym.png" style="width:700px;left:960px;top:70px" />
+  <div class="abs super" style="left:120px;top:380px">Constancia,<br />también<br />en el gym<span class="dot-l">.</span><small>«He ido al gym», tu racha, tus series<br />y el descanso, en la isla.</small></div>
+  <div class="tc">F07 · 00:32</div>
+</section>
+
+<!-- F08 · 0:37 · MENSAJES + MÚSICA -->
+<section class="f h bg-deep" id="F08">
+  <img class="island-img abs" src="../06-assets/screens/isla/isla-responder.png" style="width:820px;left:140px;top:170px;transform:rotateY(10deg)" />
+  <img class="island-img abs" src="../06-assets/screens/isla/isla-musica-reproductor.png" style="width:720px;left:1060px;top:130px;transform:rotateY(-10deg)" />
+  <div class="abs super" style="left:0;right:0;top:820px;text-align:center;font-size:64px">Tus mensajes y tu música<span class="dot-l">.</span><small>Sin cambiar de ventana.</small></div>
+  <div class="tc">F08 · 00:37</div>
+</section>
+
+<!-- F09 · 0:41 · ENFOQUE (el guiño) -->
+<section class="f h bg-deep" id="F09">
+  <div id="grid" class="abs" style="left:160px;top:250px;width:1600px;display:grid;grid-template-columns:repeat(4,1fr);gap:28px;filter:blur(5px) brightness(.45)"></div>
+  <img class="island-img abs" src="../06-assets/screens/isla/isla-enfoque-youtube.png" style="width:1100px;left:410px;top:70px" />
+  <div class="abs super" style="left:0;right:0;top:830px;text-align:center;font-size:64px">Y si te despistas, te lo dice<span class="dot-l">.</span></div>
+  <div class="tc">F09 · 00:41</div>
+</section>
+
+<!-- F10 · 0:44 · MÓVIL (KROO dentro de KROOPY) -->
+<section class="f h bg-navy" id="F10">
+  <div class="phone" style="width:440px;left:1180px;top:200px;transform:rotateY(-20deg) rotateZ(4deg);filter:blur(2px) brightness(.7)"><div class="sb"></div><img src="../06-assets/screens/movil/gym-entreno-en-curso.png" /></div>
+  <div class="phone" style="width:470px;left:880px;top:110px;transform:rotateY(-14deg) rotateZ(-3deg)"><div class="sb"></div><img src="../06-assets/screens/movil/kroo-voz-3-apuntado.png" /></div>
+  <div class="abs super" style="left:120px;top:380px">En tu PC<span class="dot-l">.</span><br />Y en tu móvil<span class="dot-l">.</span><small>Dentro de KROOPY: le hablas y lo apunta.</small></div>
+  <div class="tc">F10 · 00:44</div>
+</section>
+
+<!-- F11 · 0:48 · TRANSFORMACIÓN: tu semana -->
+<section class="f h bg-lime" id="F11">
+  <div class="card abs glow-l" style="width:1240px;left:340px;top:300px;transform:rotateX(18deg)"><img src="../06-assets/screens/escritorio/tu-semana.png" /></div>
+  <div class="abs disp" style="left:0;right:0;top:90px;text-align:center;font-size:110px">Por fin mi día se parece<br />a mi plan<span class="dot-l">.</span></div>
+  <div class="tc">F11 · 00:48</div>
+</section>
+
+<!-- F12 · 0:56 · CIERRE + LLAMADA A LA ACCIÓN -->
+<section class="f h bg-lime" id="F12">
+  <img class="abs" src="../06-assets/brand/kroo-mascot-idle.png" style="width:200px;left:860px;top:150px" />
+  <img class="abs" src="../06-assets/brand/kroo-wordmark-white.png" style="width:780px;left:570px;top:330px" />
+  <div class="abs disp" style="left:0;right:0;top:670px;text-align:center;font-size:64px">Una palabra. Y todo en orden<span class="dot-l">.</span></div>
+  <div class="abs" style="left:0;right:0;top:790px;text-align:center;font:600 34px Inter;color:var(--lime)">Pruébalo en kroopy.es</div>
+  <div class="abs" style="left:0;right:0;top:850px;text-align:center;font:450 24px Inter;color:var(--text2)">KROO para Windows · y en el móvil, dentro de KROOPY</div>
+  <div class="tc">F12 · 00:56</div>
+</section>
+
+<!-- V04 · vertical · revelación recompuesta -->
+<section class="f v bg-navy" id="V04">
+  <img class="abs" src="../06-assets/brand/kroo-mascot-excited.png" style="width:300px;left:365px;top:270px;filter:drop-shadow(0 30px 50px rgba(0,0,0,.6))" />
+  <div class="laptop" style="left:130px;top:600px;width:800px;transform:rotateX(8deg)">
+    <div class="scr"><img class="ui" src="../06-assets/screens/escritorio/hoy.png" />
+      <div class="pill" style="left:300px;top:2px;height:38px;padding:0 14px 0 6px;gap:8px;font-size:14px"><img src="../06-assets/brand/kroo-mascot-happy.png" style="width:28px;height:28px" />KROO</div></div>
+    <div class="base"></div>
+  </div>
+  <img class="abs" src="../06-assets/brand/kroo-wordmark-white.png" style="width:480px;left:255px;top:1140px" />
+  <div class="abs super" style="left:60px;right:150px;top:1350px;text-align:center;font-size:50px">Tu asistente personal<span class="dot-l">.</span></div>
+  <div class="safe"><span>zona segura (TikTok / Reels / Shorts)</span></div>
+  <div class="tc">V04 · 00:17</div>
+</section>
+
+<!-- V10 · vertical · el móvil manda -->
+<section class="f v bg-navy" id="V10">
+  <div class="abs super" style="left:80px;top:270px;font-size:80px">Y en tu móvil<span class="dot-l">.</span></div>
+  <div class="phone" style="width:560px;left:220px;top:520px;transform:rotateY(-8deg) rotateZ(-2deg)"><div class="sb"></div><img src="../06-assets/screens/movil/kroo-voz-3-apuntado.png" /></div>
+  <div class="safe"><span>zona segura (TikTok / Reels / Shorts)</span></div>
+  <div class="tc">V10 · 00:44</div>
+</section>
+
+<!-- V12 · vertical · cierre -->
+<section class="f v bg-lime" id="V12">
+  <div class="pill" style="left:330px;top:330px;height:72px;font-size:24px"><img src="../06-assets/brand/kroo-mascot-happy.png" style="width:50px;height:50px" />y todo en orden.</div>
+  <img class="abs" src="../06-assets/brand/kroo-mascot-proud.png" style="width:300px;left:390px;top:540px" />
+  <img class="abs" src="../06-assets/brand/kroo-wordmark-white.png" style="width:720px;left:180px;top:900px" />
+  <div class="abs disp" style="left:60px;right:150px;top:1200px;text-align:center;font-size:64px">Una palabra.<br />Y todo en orden<span class="dot-l">.</span></div>
+  <div class="abs" style="left:60px;right:150px;top:1400px;text-align:center;font:600 36px Inter;color:var(--lime)">Pruébalo en kroopy.es</div>
+  <div class="safe"><span>zona segura (TikTok / Reels / Shorts)</span></div>
+  <div class="tc">V12 · 00:56</div>
+</section>
+
+<script>
+  // Enjambre de «pestañas abiertas»: capturas reales de KROO a distintas profundidades (semilla fija: siempre igual).
+  let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const shots = ['escritorio/hoy', 'escritorio/tu-semana', 'escritorio/metricas', 'escritorio/entrenos', 'escritorio/hoy-calendario', 'escritorio/tu-dia', 'escritorio/musica-letra',
+    'isla/isla-mensaje', 'isla/isla-idea-guardada', 'isla/isla-musica-pildora', 'isla/isla-descanso-gym', 'isla/isla-grabando', 'isla/isla-enfoque-youtube', 'isla/isla-mensaje'];
+  function swarm(el, n, extra) {
+    for (let i = 0; i < n; i++) {
+      const src = shots[i % shots.length], isl = src.startsWith('isla');
+      const z = -900 + rnd() * 1300, w = isl ? 380 + rnd() * 160 : 520 + rnd() * 260;
+      const d = document.createElement('div');
+      d.className = isl ? 'abs' : 'card abs';
+      d.style.cssText = `width:${w}px;left:${rnd() * 1700 - 160}px;top:${rnd() * 960 - 120}px;transform:translateZ(${z}px) rotateY(${(rnd() - .5) * 50}deg) rotateZ(${(rnd() - .5) * 18}deg);` +
+        `filter:blur(${Math.abs(z - 120) / 110}px) brightness(${.45 + (z + 900) / 2600});${extra || ''}`;
+      d.innerHTML = `<img class="${isl ? 'island-img' : ''}" style="width:100%;display:block" src="../06-assets/screens/${src}.png">`;
+      el.appendChild(d);
+    }
+  }
+  swarm(document.getElementById('swarm'), 22);
+  s = 11; swarm(document.getElementById('frozen'), 18);
+  const st = document.getElementById('streaks');
+  for (let i = 0; i < 26; i++) { const e = document.createElement('div'); e.className = 'streak'; const h = 120 + rnd() * 380; e.style.cssText = `left:${700 + rnd() * 520}px;top:${160 + rnd() * 700}px;height:${h}px;opacity:${.25 + rnd() * .6}`; st.appendChild(e); }
+  const g = document.getElementById('grid');
+  for (let i = 0; i < 12; i++) { const c = document.createElement('div'); c.style.cssText = `height:${210}px;border-radius:18px;background:linear-gradient(${rnd() * 360}deg, hsl(${rnd() * 360} 60% 35%), hsl(${rnd() * 360} 50% 18%))`; g.appendChild(c); }
+</script>
+</body>
+</html>

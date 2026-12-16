@@ -1,0 +1,8 @@
+# Vídeo y audio pesados: se entregan como archivos, no van al repositorio.
+*.mp4
+*.mov
+*.wav
+*.aiff
+*.flac
+09-renders/**/frames/
+KROO-anuncio-propuesta-*.pdf
