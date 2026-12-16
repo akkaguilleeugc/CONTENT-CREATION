@@ -68,7 +68,9 @@ export default async () => {
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return reply({ release: null, page: PAGE, error: 'unavailable' }, 300);
-    return reply({ release: pickRelease((await res.json()) as GhRelease[]), page: PAGE }, 3600);
+    const release = pickRelease((await res.json()) as GhRelease[]);
+    // A found installer stays put for an hour; «nothing yet» is rechecked every 10 minutes so a new release shows up soon.
+    return reply({ release, page: PAGE }, release ? 3600 : 600);
   } catch {
     return reply({ release: null, page: PAGE, error: 'unavailable' }, 300);
   }
