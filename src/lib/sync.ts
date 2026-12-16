@@ -26,6 +26,7 @@ import { applyExternal, isExternalApply, snapshot, useStore } from './store';
 import type { DB } from './types';
 import { confirmDialog, toast } from './ui';
 import { uid } from './utils';
+import { forgetGcalCache } from './gcal';
 
 export type SyncStatus = 'unconfigured' | 'loading' | 'signed-out' | 'syncing' | 'synced' | 'offline' | 'error';
 
@@ -529,6 +530,7 @@ export async function signOut() {
   const be = await backend();
   stopSession();
   await be?.signOut().catch(() => undefined);
+  forgetGcalCache();
   useSync.setState({ user: null, status: 'signed-out', live: false, recoveryKey: null });
 }
 
@@ -573,6 +575,7 @@ export async function deleteAccount(wipeLocal: boolean) {
   ls.set('kroopy:sync-owner', null);
   outbox.clear();
   saveOutbox();
+  forgetGcalCache();
   useSync.setState({ user: null, status: 'signed-out', live: false, recoveryKey: null });
   if (wipeLocal) await useStore.getState().resetAll();
 }

@@ -425,7 +425,14 @@ export function ToolChip({ part }: { part: ToolPart }) {
   else if (name === 'get_stats') label = running ? $t('Reviewing your statistics…') : $t('Reviewed your statistics');
   else if (name === 'get_gym') label = running ? $t('Checking your training…') : $t('Checked your training');
   else if (name === 'get_accounts') label = running ? $t('Checking your connected accounts…') : $t('Checked your connected accounts');
-  else label = running ? $t('Opening…') : $t('Opened the details');
+  else if (name === 'get_weather') {
+    const place = String(part.output?.place ?? input.place ?? '');
+    label = running ? $t('Checking the weather…') : place ? $t('Checked the weather in {place}', { place }) : $t('Checked the weather');
+  } else if (name === 'web_search') {
+    const sources = Array.isArray(part.output?.sources) ? (part.output!.sources as { url?: string }[]).filter((x) => x.url) : [];
+    const hosts = [...new Set(sources.map((x) => x.url!.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')))].slice(0, 3).join(' · ');
+    label = running ? $t('Searching the web…') : `${$t('Searched the web')}${hosts ? `: ${hosts}` : ''}`;
+  } else label = running ? $t('Opening…') : $t('Opened the details');
   return (
     <div className={cn('ai-chip', running && 'ai-chip--running')}>
       <Search /> {label}

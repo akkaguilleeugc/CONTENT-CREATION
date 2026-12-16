@@ -687,3 +687,13 @@
     justify-content: center;
   }
 }
+/* On the phone the voice chat fills the screen like an app, so the PC download stays out of its way
+   (it still shows there when KROO can't talk yet, under the sign-in / setup message). */
+@media (max-width: 767px) {
+  .kroo-page > .kroo ~ .kroo-desk {
+    display: none;
+  }
+  .kroo-page > .empty ~ .kroo-desk {
+    flex: none;
+  }
+}

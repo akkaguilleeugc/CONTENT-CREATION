@@ -10,7 +10,7 @@ import {
   isToday,
   startOfMonth,
 } from 'date-fns';
-import { CalendarDays, CalendarPlus, CheckSquare, ChevronLeft, ChevronRight, Clapperboard, Filter, Plus, Scissors, Send, Video } from 'lucide-react';
+import { CalendarDays, CalendarPlus, CalendarRange, CheckSquare, ChevronLeft, ChevronRight, Clapperboard, Filter, Plus, Scissors, Send, Video } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GlassSurface } from '@/components/Glass';
@@ -20,6 +20,7 @@ import { Button, ChipToggle, PageHeader, Segmented } from '@/components/ui';
 import { useIsMobile, useNow, usePlatforms } from '@/lib/hooks';
 import { EVENT_TYPES, STAGES } from '@/lib/constants';
 import { useStore } from '@/lib/store';
+import { gcalBetween, refreshGcal, useGcal } from '@/lib/gcal';
 import type { DateStr } from '@/lib/types';
 import { openModal, toast } from '@/lib/ui';
 import { cn, downloadBlob, parseDate, toDateStr, todayStr, weekStart } from '@/lib/utils';
@@ -27,7 +28,7 @@ import { icsFile, type CalEvent } from '@/lib/whatWorks';
 
 import { $t } from '@/lib/i18n';
 type View = 'month' | 'week' | 'day' | 'agenda';
-type Kind = 'publish' | 'recording' | 'editing' | 'task' | 'event';
+type Kind = 'publish' | 'recording' | 'editing' | 'task' | 'event' | 'google';
 
 interface CalItem {
   key: string;
@@ -48,6 +49,7 @@ const KINDS: { id: Kind; label: string; icon: typeof Send }[] = [
   { id: 'editing', label: $t("Editing"), icon: Scissors },
   { id: 'task', label: $t("Tasks"), icon: CheckSquare },
   { id: 'event', label: $t("Events"), icon: CalendarDays },
+  { id: 'google', label: $t("Linked calendar"), icon: CalendarRange },
 ];
 const KIND_ICON = Object.fromEntries(KINDS.map((k) => [k.id, k.icon])) as Record<Kind, typeof Send>;
 const HOUR = 52;
@@ -58,6 +60,7 @@ const fromMin = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0
 function useItems(range: [Date, Date], kinds: Kind[], platformFilter: string[]) {
   const s = useStore();
   const platforms = usePlatforms();
+  const gEvents = useGcal((g) => g.events);
   return useMemo(() => {
     const [a, b] = [toDateStr(range[0]), toDateStr(range[1])];
     const within = (d?: string) => !!d && d >= a && d <= b;
@@ -76,9 +79,25 @@ function useItems(range: [Date, Date], kinds: Kind[], platformFilter: string[]) 
         for (const t of s.tasks) if (within(t.dueDate)) out.push({ key: `task-${t.id}`, kind: 'task', date: t.dueDate!, time: t.dueTime, title: t.title, refId: t.id, color: 'var(--text-3)', done: t.status === 'done' });
       if (kinds.includes('event'))
         for (const e of s.events) if (within(e.date)) out.push({ key: `ev-${e.id}`, kind: 'event', date: e.date, time: e.startTime, end: e.endTime, title: e.title, refId: e.id, color: e.type === 'recording' ? 'var(--pink)' : e.type === 'editing' ? 'var(--royal)' : 'var(--lime)', sub: EVENT_TYPES.find((x) => x.id === e.type)?.label ?? e.type });
+      // Read-only events from the linked Google / Outlook / iCloud calendar. Events of several days show on each day.
+      if (kinds.includes('google')) {
+        const seen = new Set<string>();
+        for (const e of gcalBetween(a, b, gEvents)) {
+          let d = e.date < a ? a : e.date;
+          const last = (e.endDate ?? e.date) > b ? b : (e.endDate ?? e.date);
+          for (let n = 0; d <= last && n < 31; n++, d = toDateStr(addDays(parseDate(d)!, 1))) {
+            const first = d === e.date;
+            const key = `g-${e.id}-${d}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const oneDay = !e.endDate || e.endDate === e.date;
+            out.push({ key, kind: 'google', date: d, time: first ? e.startTime : undefined, end: first && oneDay ? e.endTime : undefined, title: e.title, refId: e.id, color: 'var(--text-2)', sub: e.location });
+          }
+        }
+      }
     }
     return out.sort((x, y) => (x.time ?? '99').localeCompare(y.time ?? '99'));
-  }, [s.projects, s.tasks, s.events, range, kinds, platformFilter, platforms]);
+  }, [s.projects, s.tasks, s.events, range, kinds, platformFilter, platforms, gEvents]);
 }
 
 export default function CalendarPage() {
@@ -103,6 +122,8 @@ export default function CalendarPage() {
     return [cursor, addDays(cursor, 44)];
   }, [view, cursor, weekStartsOn]);
   const items = useItems(range, kinds, plats);
+  const gConnected = useGcal((g) => g.connected);
+  useEffect(() => void refreshGcal(), []);
   const byDate = useMemo(() => {
     const m = new Map<string, CalItem[]>();
     for (const i of items) m.set(i.date, [...(m.get(i.date) ?? []), i]);
@@ -121,10 +142,12 @@ export default function CalendarPage() {
   const openItem = (i: CalItem) => {
     if (i.kind === 'task') openModal({ kind: 'task', id: i.refId });
     else if (i.kind === 'event') openModal({ kind: 'event', id: i.refId });
+    else if (i.kind === 'google') toast(i.title, { description: [i.time ? `${i.time}${i.end ? `–${i.end}` : ''}` : $t('All day'), i.sub, $t('From your linked calendar · read-only')].filter(Boolean).join(' · ') });
     else navigate(`/studio/${i.refId}`);
   };
 
   const moveItem = (i: CalItem, date: DateStr, time?: string) => {
+    if (i.kind === 'google') return;
     if (i.date === date && (time === undefined || time === i.time)) return;
     const label = format(parseDate(date)!, 'EEE d MMM') + (time ? ` · ${time}` : '');
     if (i.kind === 'publish') store.update('projects', i.refId, { publishDate: date, ...(time ? { publishTime: time } : {}) });
@@ -154,6 +177,8 @@ export default function CalendarPage() {
     else if (type === 'slot') moveItem(item, date!, `${hour}:00`);
   };
 
+  const kindOptions = gConnected ? KINDS : KINDS.filter((k) => k.id !== 'google');
+  const filtered = kindOptions.some((k) => !kinds.includes(k.id));
   const dragItem = dragKey ? items.find((i) => i.key === dragKey) : null;
 
   return (
@@ -163,8 +188,8 @@ export default function CalendarPage() {
         sub={$t("Publications, recording and editing days, tasks and personal events — drag to reschedule.")}
         actions={
           <>
-            <Button icon={<Filter />} onClick={() => setShowFilters((v) => !v)} aria-pressed={showFilters} variant={showFilters || kinds.length < 5 || plats.length ? 'primary' : 'default'}>
-              {$t("Filters")}{kinds.length < 5 || plats.length ? ' ·' : ''}
+            <Button icon={<Filter />} onClick={() => setShowFilters((v) => !v)} aria-pressed={showFilters} variant={showFilters || filtered || plats.length ? 'primary' : 'default'}>
+              {$t("Filters")}{filtered || plats.length ? ' ·' : ''}
             </Button>
             <Button icon={<CalendarPlus />} onClick={exportIcs} aria-label={$t('Export (.ics)')} tip={$t('Your next 60 days of publications, recordings and events, as a file Google Calendar (or any calendar) can import')}>
               <span className="hide-mobile">{$t('Export (.ics)')}</span>
@@ -177,7 +202,7 @@ export default function CalendarPage() {
         <div className="cal-filters panel">
           <div className="col" style={{ gap: 6 }}>
             <span className="eyebrow">{$t("Activity")}</span>
-            <ChipToggle sm options={KINDS.map((k) => ({ value: k.id, label: k.label, icon: <k.icon /> }))} value={kinds} onChange={(v) => setKinds(v as Kind[])} />
+            <ChipToggle sm options={kindOptions.map((k) => ({ value: k.id, label: k.label, icon: <k.icon /> }))} value={kinds} onChange={(v) => setKinds(v as Kind[])} />
           </div>
           <div className="col" style={{ gap: 6 }}>
             <span className="eyebrow">{$t("Platforms")} {plats.length ? $t("· tasks & events hidden") : ''}</span>
@@ -284,13 +309,16 @@ function CreateItems({ date, time, onDone }: { date: DateStr; time?: string; onD
 }
 
 function Chip({ item, overlay, onOpen }: { item: CalItem; overlay?: boolean; onOpen?: (i: CalItem) => void }) {
-  const drag = useDraggable({ id: item.key, disabled: overlay });
+  // Events of the linked calendar are read-only: they open their details but can't be dragged.
+  const fixed = item.kind === 'google';
+  const drag = useDraggable({ id: item.key, disabled: overlay || fixed });
   const Icon = KIND_ICON[item.kind];
+  const dnd = !overlay && !fixed;
   return (
     <div
-      ref={overlay ? undefined : drag.setNodeRef}
-      {...(overlay ? {} : drag.listeners)}
-      {...(overlay ? {} : drag.attributes)}
+      ref={dnd ? drag.setNodeRef : undefined}
+      {...(dnd ? drag.listeners : {})}
+      {...(dnd ? drag.attributes : fixed ? { role: 'button', tabIndex: 0 } : {})}
       className={cn('cal-chip', `cal-chip--${item.kind}`, item.done && 'cal-chip--done', drag.isDragging && 'cal-chip--ghost', overlay && 'cal-chip--overlay')}
       style={{ ['--c' as string]: item.color }}
       onClick={(e) => {
@@ -299,7 +327,7 @@ function Chip({ item, overlay, onOpen }: { item: CalItem; overlay?: boolean; onO
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') onOpen?.(item);
-        else drag.listeners?.onKeyDown?.(e);
+        else if (dnd) drag.listeners?.onKeyDown?.(e);
       }}
       title={`${item.title}${item.time ? ` · ${item.time}` : ''}`}
     >

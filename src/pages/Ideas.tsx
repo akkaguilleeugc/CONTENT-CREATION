@@ -2,6 +2,7 @@ import {
   Archive,
   ArchiveRestore,
   ArrowRightCircle,
+  ClipboardPaste,
   Columns3,
   Copy,
   LayoutGrid,
@@ -21,6 +22,7 @@ import { EmptyState, Menu, type MenuEntry } from '@/components/overlay';
 import { Button, PageHeader, PlatformDots, PriorityTag, SearchInput, Segmented, Select } from '@/components/ui';
 import { FORMATS, IDEA_STATUSES, priorityRank } from '@/lib/constants';
 import { usePlatforms } from '@/lib/hooks';
+import { pasteAsIdea } from '@/features/pasteIdea';
 import { useStore } from '@/lib/store';
 import type { Idea, IdeaStatus } from '@/lib/types';
 import { confirmDialog, openModal, toast } from '@/lib/ui';
@@ -219,6 +221,9 @@ export default function Ideas() {
                 { value: 'kanban', icon: <Columns3 />, tip: $t("Kanban") },
               ]}
             />
+            <Button icon={<ClipboardPaste />} onClick={pasteAsIdea} aria-label={$t('Paste as idea')} tip={$t('Save what you copied (a text or a link) as an idea')}>
+              <span className="hide-mobile">{$t('Paste')}</span>
+            </Button>
             <Button icon={<Mic />} onClick={() => void import('@/features/voice').then((m) => m.openVoiceCapture())} tip={$t('Say an idea out loud')}>
               <span className="hide-mobile">{$t('Voice')}</span>
             </Button>

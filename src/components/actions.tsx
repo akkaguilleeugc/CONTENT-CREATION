@@ -3,6 +3,7 @@ import {
   BarChart3,
   CalendarPlus,
   Clapperboard,
+  ClipboardPaste,
   Dumbbell,
   Flag,
   Lightbulb,
@@ -14,6 +15,7 @@ import {
   Wand2,
   type LucideIcon,
 } from 'lucide-react';
+import { pasteAsIdea } from '@/features/pasteIdea';
 import { openModal } from '@/lib/ui';
 
 /** Client-side navigation from outside React Router (the router listens to popstate). */
@@ -44,6 +46,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     },
   },
   { id: 'idea', label: $t("New idea"), sub: $t("Capture it before it’s gone"), icon: Lightbulb, key: 'I', run: () => openModal({ kind: 'idea' }) },
+  { id: 'paste', label: $t('Paste as idea'), sub: $t('What you copied, saved as an idea'), icon: ClipboardPaste, run: pasteAsIdea },
   { id: 'voice', label: $t('Voice idea'), sub: $t('Say it, Kroo writes it down'), icon: Mic, run: () => void import('@/features/voice').then((m) => m.openVoiceCapture()) },
   { id: 'plan', label: $t('Plan my week'), sub: $t('Kroo plans this week’s videos'), icon: Wand2, run: () => void import('@/features/planner').then((m) => m.openPlanner('week')) },
   { id: 'video', label: $t("New video"), sub: $t("Start a production"), icon: Clapperboard, key: 'V', run: () => openModal({ kind: 'project' }) },

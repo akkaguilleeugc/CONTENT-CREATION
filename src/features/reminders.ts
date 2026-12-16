@@ -3,8 +3,10 @@
    • When you're signed in, the upcoming reminders are handed to the KROOPY cloud, which delivers them as
      push notifications to your phone and computer even when the app is closed (src/lib/push.ts). */
 import { addDays } from 'date-fns';
+import { briefingText, buildReview, reviewText } from '@/features/kroo/briefing';
 import { habitScheduledOn } from '@/lib/metrics';
 import { useStore } from '@/lib/store';
+import { useSync } from '@/lib/sync';
 import { systemNotify } from '@/lib/pwa';
 import { toast } from '@/lib/ui';
 import { dateTime, toDateStr } from '@/lib/utils';
@@ -85,6 +87,29 @@ export function planReminders(s: State, from: number, to: number): PlannedRemind
       );
     }
   }
+  // KROO's morning summary (push at your time; on the island when KROOPY is open) and «Your week».
+  const k = s.settings.kroo ?? {};
+  if (s.settings.onboarded) {
+    const bt = k.briefingTime && /^\d{2}:\d{2}$/.test(k.briefingTime) ? k.briefingTime : '08:30';
+    for (let i = 0; i < Math.min(days, 3); i++) {
+      const dayStr = toDateStr(addDays(start, i));
+      const at = dateTime(dayStr, bt);
+      if (k.briefing === false || !at) break;
+      const text = briefingText(at);
+      const cut = text.indexOf('. ');
+      add(`briefing:${dayStr}`, at, cut > 0 ? text.slice(0, cut) : $t('Your day'), (cut > 0 ? text.slice(cut + 2) : text).slice(0, 320), '/?briefing=1');
+    }
+    if (k.weekReview !== false) {
+      for (let i = 0; i < days; i++) {
+        const day = addDays(start, i);
+        if ((day.getDay() - s.settings.weekStartsOn + 7) % 7 !== 6) continue;
+        const at = dateTime(toDateStr(day), '19:00');
+        if (!at) continue;
+        const r = buildReview(addDays(day, -6), at);
+        add(`review:${r.start}`, at, $t('Your week'), reviewText(r).slice(0, 320), '/?review=week');
+      }
+    }
+  }
   return out.sort((a, b) => a.at - b.at);
 }
 
@@ -95,6 +120,8 @@ export function checkReminders(now = new Date()) {
   for (const r of planReminders(s, t - WINDOW, t)) {
     if (s.firedReminders[r.key]) continue;
     s.markReminder(r.key);
+    // Signed in, the KROO island brings these up itself (and says them if you want).
+    if ((r.key.startsWith('briefing:') || r.key.startsWith('review:')) && useSync.getState().user) continue;
     const plan = r.url === '/?plan=week' ? { label: $t('Plan my week'), run: () => void import('@/features/planner').then((m) => m.openPlanner('week')) } : undefined;
     toast(r.title, { tone: 'info', description: r.body, action: plan });
     // Same tag as the push notification, so the phone never shows the same reminder twice.

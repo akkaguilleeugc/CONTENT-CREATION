@@ -444,6 +444,48 @@ export interface Settings {
   reviewAskedAt?: Timestamp;
   /** Gym: rest timer, water and sleep goals. */
   gym?: GymSettings;
+  /** KROO everywhere in KROOPY: the island, the morning summary, the Sunday review, routines, weather. */
+  kroo?: KrooSettings;
+}
+
+export type RoutineStepType = 'open_page' | 'open_web' | 'focus' | 'workout' | 'task' | 'habit' | 'reminder' | 'plan_day' | 'summary' | 'say';
+/** One step of a routine. `text`: page, address, task, habit or phrase; `n`: minutes; `action`: start/stop. */
+export interface RoutineStep {
+  type: RoutineStepType;
+  text?: string;
+  n?: number;
+  action?: 'start' | 'stop';
+}
+/** Say a phrase («modo grabar») and KROO does several things in a row — recognised on the device, no AI. */
+export interface Routine {
+  id: ID;
+  name: string;
+  /** Other phrases that start it (besides its name). */
+  phrases: string[];
+  steps: RoutineStep[];
+  on: boolean;
+  lastRun?: Timestamp;
+  template?: string;
+}
+export interface KrooSettings {
+  /** The floating KROO island on every page (on unless turned off). */
+  island?: boolean;
+  /** Morning summary: push notification + KROO on the island when you open the app. */
+  briefing?: boolean;
+  /** «HH:mm», default 08:30. */
+  briefingTime?: string;
+  /** KROO reads the summary out loud when you open KROOPY after that time. */
+  briefingVoice?: boolean;
+  /** Sunday evening «Your week» review (on unless turned off). */
+  weekReview?: boolean;
+  /** Last day the morning summary was shown on screen (yyyy-MM-dd), so it shows once. */
+  briefingShown?: string;
+  /** Last week reviewed on screen (Monday yyyy-MM-dd). */
+  reviewShown?: string;
+  /** City for the weather («Madrid»). */
+  city?: string;
+  /** Phrase routines. undefined = the templates. */
+  routines?: Routine[];
 }
 
 export type CreatorGoal = 'grow' | 'monetize' | 'consistency' | 'brand';

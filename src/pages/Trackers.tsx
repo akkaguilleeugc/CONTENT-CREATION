@@ -11,7 +11,7 @@ import { snapshot, useStore } from '@/lib/store';
 import type { Goal, Habit, WorkActivity } from '@/lib/types';
 import { confirmDialog, openModal, toast } from '@/lib/ui';
 import { cn, fmtDate, fmtMinutes, plural, toDateStr, todayStr, weekStart } from '@/lib/utils';
-import { newTimeLog } from '@/lib/factories';
+import { startFocus, stopFocus, useFocusTimer } from '@/lib/focusTimer';
 
 import { $t } from '@/lib/i18n';
 type Tab = 'habits' | 'goals' | 'productivity';
@@ -352,22 +352,9 @@ function GoalCard({ g, v }: { g: Goal; v: ReturnType<typeof goalValue> }) {
 }
 
 /* ═══════════════ Productivity ═══════════════ */
-const TIMER_KEY = 'creator-os:timer';
-interface RunningTimer {
-  start: number;
-  activity: WorkActivity;
-  projectId?: string;
-}
-
 function FocusTimer() {
   const projects = useStore((s) => s.projects);
-  const [timer, setTimer] = useState<RunningTimer | null>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(TIMER_KEY) ?? 'null');
-    } catch {
-      return null;
-    }
-  });
+  const timer = useFocusTimer((s) => s.timer);
   const [activity, setActivity] = useState<WorkActivity>(timer?.activity ?? 'editing');
   const [projectId, setProjectId] = useState(timer?.projectId ?? '');
   const [, tick] = useState(0);
@@ -376,25 +363,14 @@ function FocusTimer() {
     const id = setInterval(() => tick((x) => x + 1), 1000);
     return () => clearInterval(id);
   }, [timer]);
-  const persist = (t: RunningTimer | null) => {
-    setTimer(t);
-    try {
-      if (t) localStorage.setItem(TIMER_KEY, JSON.stringify(t));
-      else localStorage.removeItem(TIMER_KEY);
-    } catch {
-      /* ignore */
-    }
-  };
   const elapsed = timer ? Math.floor((Date.now() - timer.start) / 1000) : 0;
   const hh = String(Math.floor(elapsed / 3600)).padStart(2, '0');
   const mm = String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0');
   const ss = String(elapsed % 60).padStart(2, '0');
   const stop = () => {
     if (!timer) return;
-    const minutes = Math.round(elapsed / 60);
-    persist(null);
-    if (minutes < 1) return toast($t("Session under a minute — not logged"), { tone: 'info' });
-    useStore.getState().insert('timeLogs', newTimeLog({ minutes, activity: timer.activity, projectId: timer.projectId || undefined, date: toDateStr(new Date(timer.start)), note: 'Focus session' }));
+    const minutes = stopFocus();
+    if (!minutes) return toast($t("Session under a minute — not logged"), { tone: 'info' });
     toast($t("Session logged"), { description: `${fmtMinutes(minutes)} · ${timer.activity}` });
   };
   return (
@@ -411,7 +387,7 @@ function FocusTimer() {
             {$t("Stop & log")}
           </Button>
         ) : (
-          <Button variant="lime" icon={<Play />} onClick={() => persist({ start: Date.now(), activity, projectId: projectId || undefined })}>
+          <Button variant="lime" icon={<Play />} onClick={() => startFocus(activity, projectId || undefined)}>
             {$t("Start focus")}
           </Button>
         )}

@@ -96,3 +96,13 @@ export interface StyledScript {
 }
 export const writeScript = (req: { projectId: string; notes: string; lang: string; project: Record<string, unknown> }, signal?: AbortSignal) =>
   call<StyledScript>('/script', { method: 'POST', body: JSON.stringify(req), signal });
+
+/* ── the post's caption, in the person's own style ── */
+export interface WrittenCaption {
+  caption: string;
+  hashtags: string;
+  /** how many of their own captions were used as the style reference */
+  samples: number;
+}
+export const writeCaption = (req: { projectId: string; title: string; script: string; platform: string; lang: string; notes: string }, signal?: AbortSignal) =>
+  call<WrittenCaption>('/caption', { method: 'POST', body: JSON.stringify(req), signal });

@@ -1,79 +1,51 @@
-/* KROO for Windows — the newest published installer of the desktop assistant. The site looks it up on the public
-   GitHub repository (releases tagged «kroo-v1.5.1» with KROO-Setup-<version>.exe attached, the same ones KROO's
-   own updater reads), so visitors' browsers never call GitHub until they choose to download. Cached at the CDN. */
-import type { Config } from '@netlify/functions';
+/* ──────────────────────────────────────────────────────────────
+   KROO in KROOPY — the calendar connection (read-only, through the secret iCal address).
 
-const REPO = 'akkaguilleeugc/CONTENT-CREATION';
-const PAGE = `https://github.com/${REPO}/releases`;
-const TAG = /^(?:kroo-)?v(\d+)\.(\d+)\.(\d+)$/;
-const EXE = /^KROO-Setup-[\w.-]+\.exe$/i;
+   GET    /api/kroo/latest                           newest KROO for Windows installer (public, CDN-cached)
+   GET    /api/kroo/calendar/events?from=&to=&tz=   { connected, provider?, events? }
+   PUT    /api/kroo/calendar     { url, tz }          saves the address (encrypted) → { ok, provider, count }
+   DELETE /api/kroo/calendar                         forgets it
 
-interface GhAsset {
-  name: string;
-  size: number;
-  browser_download_url: string;
-}
-interface GhRelease {
-  tag_name: string;
-  draft: boolean;
-  prerelease: boolean;
-  published_at: string | null;
-  assets?: GhAsset[];
-}
-export interface KrooRelease {
-  version: string;
-  url: string;
-  size: number;
-  publishedAt: string | null;
-}
+   The address never comes back to the browser and is never logged (netlify/server/calendar.ts).
+   ────────────────────────────────────────────────────────────── */
+import type { Config, Context } from '@netlify/functions';
+import { authenticate, limitIp } from '../server/auth';
+import { calendarEvents, connectCalendar, disconnectCalendar } from '../server/calendar';
+import { HttpError, body, fail, json } from '../server/http';
+import { latestRelease } from '../server/krooRelease';
+import { scopeStores } from '../server/store';
 
-const newer = (a: number[], b: number[]) => {
-  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i]! > b[i]!;
-  return false;
-};
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-export function pickRelease(list: GhRelease[]): KrooRelease | null {
-  let best: { v: number[]; r: GhRelease; exe: GhAsset } | null = null;
-  for (const r of Array.isArray(list) ? list : []) {
-    if (!r || r.draft || r.prerelease) continue;
-    const m = TAG.exec(String(r.tag_name));
-    const exe = r.assets?.find((a) => EXE.test(String(a.name)));
-    if (!m || !exe) continue;
-    let url: URL;
-    try {
-      url = new URL(exe.browser_download_url);
-    } catch {
-      continue;
-    }
-    if (url.protocol !== 'https:' || url.hostname !== 'github.com') continue;
-    const v = m.slice(1).map(Number);
-    if (!best || newer(v, best.v)) best = { v, r, exe };
-  }
-  return best ? { version: best.v.join('.'), url: best.exe.browser_download_url, size: Number(best.exe.size) || 0, publishedAt: best.r.published_at ?? null } : null;
-}
-
-const reply = (body: unknown, cdnSeconds: number) =>
-  new Response(JSON.stringify(body), {
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'public, max-age=300',
-      'netlify-cdn-cache-control': `public, durable, s-maxage=${cdnSeconds}, stale-while-revalidate=86400`,
-    },
-  });
-
-export default async () => {
+export default async (req: Request, ctx: Context) => {
+  scopeStores(ctx.deploy?.context);
+  const url = new URL(req.url);
+  const path = url.pathname.replace(/^\/api\/kroo/, '').replace(/\/+$/, '') || '/';
+  const m = req.method;
+  if (path === '/latest' && m === 'GET') return latestRelease();
   try {
-    const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=30`, {
-      headers: { accept: 'application/vnd.github+json', 'user-agent': 'kroopy-site', 'x-github-api-version': '2022-11-28' },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) return reply({ release: null, page: PAGE, error: 'unavailable' }, 300);
-    const release = pickRelease((await res.json()) as GhRelease[]);
-    // A found installer stays put for an hour; «nothing yet» is rechecked every 10 minutes so a new release shows up soon.
-    return reply({ release, page: PAGE }, release ? 3600 : 600);
-  } catch {
-    return reply({ release: null, page: PAGE, error: 'unavailable' }, 300);
+    const s = await authenticate(req);
+    if (path === '/calendar/events' && m === 'GET') {
+      limitIp(ctx.ip, 120, 10 * 60_000);
+      const from = url.searchParams.get('from') ?? '';
+      const to = url.searchParams.get('to') ?? '';
+      if (!DAY.test(from) || !DAY.test(to) || from > to) throw new HttpError(400, 'bad_request', 'Invalid dates.');
+      if (Date.parse(to) - Date.parse(from) > 120 * 86_400_000) throw new HttpError(400, 'bad_request', 'At most 120 days.');
+      return json(await calendarEvents(s.uid, from, to, url.searchParams.get('tz')));
+    }
+    if (path === '/calendar' && m === 'PUT') {
+      limitIp(ctx.ip, 20, 10 * 60_000);
+      const input = await body<{ url?: string; tz?: string }>(req, 10_000);
+      return json(await connectCalendar(s.uid, input.url, input.tz));
+    }
+    if (path === '/calendar' && m === 'DELETE') {
+      await disconnectCalendar(s.uid);
+      return json({ ok: true });
+    }
+    return json({ error: 'Not found', code: 'not_found' }, { status: 404 });
+  } catch (e) {
+    return fail(e);
   }
 };
 
-export const config: Config = { path: '/api/kroo/latest' };
+export const config: Config = { path: ['/api/kroo', '/api/kroo/*'] };

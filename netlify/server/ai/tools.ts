@@ -3,7 +3,8 @@
 
    Read tools run here, on the server, on the signed-in account's own
    data only (the account id comes from the verified token):
-     search_kroopy · get_details · get_schedule · get_stats · get_gym · remember
+     search_kroopy · get_details · get_schedule · get_stats · get_gym · get_weather · remember
+   (plus web_search, run by the AI provider itself, when the provider is connected)
 
    Action tools have no `execute` here: the call goes to the app, which
    shows a confirmation card; only if the person accepts does the app
@@ -105,6 +106,46 @@ export interface ToolEnv {
   memories: Memory[];
   convs: ConvMeta[];
   today: string;
+  /** Their Google Calendar (cached copy), if connected. */
+  calendar?: { date: string; endDate?: string; startTime?: string; endTime?: string; title: string; allDay: boolean; location?: string }[] | null;
+  /** City for the weather (Settings → KROO). */
+  city?: string;
+  lang?: string;
+}
+
+/* Weather from Open-Meteo (no key, no account): place → coordinates → forecast. */
+const WMO: Record<number, string> = {
+  0: 'clear sky', 1: 'mainly clear', 2: 'partly cloudy', 3: 'overcast', 45: 'fog', 48: 'freezing fog', 51: 'light drizzle', 53: 'drizzle', 55: 'heavy drizzle', 56: 'freezing drizzle', 57: 'freezing drizzle',
+  61: 'light rain', 63: 'rain', 65: 'heavy rain', 66: 'freezing rain', 67: 'freezing rain', 71: 'light snow', 73: 'snow', 75: 'heavy snow', 77: 'snow grains', 80: 'light showers', 81: 'showers', 82: 'violent showers',
+  85: 'snow showers', 86: 'heavy snow showers', 95: 'thunderstorm', 96: 'thunderstorm with hail', 99: 'thunderstorm with heavy hail',
+};
+async function weather(place: string, days: number, lang: string) {
+  const g = (await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(place)}&count=1&language=${encodeURIComponent(lang.slice(0, 2))}&format=json`, { signal: AbortSignal.timeout(8000) })).json()) as {
+    results?: { name: string; country?: string; admin1?: string; latitude: number; longitude: number }[];
+  };
+  const loc = g.results?.[0];
+  if (!loc) return { error: 'place_not_found', place };
+  const q = new URLSearchParams({
+    latitude: String(loc.latitude),
+    longitude: String(loc.longitude),
+    current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset',
+    timezone: 'auto',
+    forecast_days: String(days),
+  });
+  const f = (await (await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { signal: AbortSignal.timeout(8000) })).json()) as {
+    current?: { time: string; temperature_2m: number; apparent_temperature: number; weather_code: number; wind_speed_10m: number; precipitation: number };
+    daily?: { time: string[]; weather_code: number[]; temperature_2m_max: number[]; temperature_2m_min: number[]; precipitation_probability_max: (number | null)[]; sunrise: string[]; sunset: string[] };
+  };
+  const d = f.daily;
+  return {
+    place: [loc.name, loc.admin1, loc.country].filter(Boolean).join(', '),
+    now: f.current ? { time: f.current.time, tempC: f.current.temperature_2m, feelsLikeC: f.current.apparent_temperature, sky: WMO[f.current.weather_code] ?? 'unknown', windKmh: f.current.wind_speed_10m, precipitationMm: f.current.precipitation } : null,
+    days: d
+      ? d.time.map((t, i) => ({ date: t, sky: WMO[d.weather_code[i]!] ?? 'unknown', maxC: d.temperature_2m_max[i], minC: d.temperature_2m_min[i], rainChancePct: d.precipitation_probability_max[i], sunrise: d.sunrise[i]?.slice(11), sunset: d.sunset[i]?.slice(11) }))
+      : [],
+    source: 'Open-Meteo',
+  };
 }
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('YYYY-MM-DD');
@@ -185,7 +226,26 @@ export function buildTools(env: ToolEnv) {
             .filter((p) => inRange(p.recordDate) || inRange(p.editDate) || inRange(p.publishDate))
             .slice(0, 60)
             .map((p) => ({ title: str(p.title, 100), stage: p.stage, record: p.recordDate, edit: p.editDate, publish: p.publishDate })),
+          googleCalendar: env.calendar
+            ? env.calendar
+                .filter((e) => e.date <= to && (e.endDate ?? e.date) >= from)
+                .slice(0, 80)
+                .map((e) => ({ date: e.date, until: e.endDate, start: e.startTime, end: e.endTime, allDay: e.allDay, title: str(e.title, 100), where: e.location ? str(e.location, 80) : undefined }))
+            : 'not connected (they can connect it in Settings → KROO)',
         };
+      },
+    }),
+    get_weather: tool({
+      description: 'Current weather and the forecast (up to 7 days) for a place. Without a place, uses the city they set in Settings → KROO. Use it for «what’s the weather like», «will it rain tomorrow», or to plan outdoor recordings.',
+      inputSchema: z.object({ place: z.string().min(2).max(80).optional().describe('City or town; omit to use their city'), days: z.number().int().min(1).max(7).optional() }),
+      execute: async ({ place, days }) => {
+        const where = place?.trim() || env.city?.trim();
+        if (!where) return { error: 'no_place', hint: 'Ask which city, or tell them they can set it in Settings → KROO.' };
+        try {
+          return await weather(where, days ?? 3, env.lang ?? 'es');
+        } catch {
+          return { error: 'weather_unavailable' };
+        }
       },
     }),
 

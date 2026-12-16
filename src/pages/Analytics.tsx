@@ -16,6 +16,7 @@ import { cn, compact, fmtDate, fmtNumber, toDateStr } from '@/lib/utils';
 import { $t } from '@/lib/i18n';
 import { openPlanner } from '@/features/planner';
 import { WhatWorksCard } from '@/features/whatWorks';
+import { MetricsImport } from '@/features/metricsImport';
 type Range = '7' | '30' | '90' | '365' | 'all';
 type Metric = 'views' | 'engagement' | 'followersGained' | 'saves' | 'shares';
 type SortKey = 'publishedDate' | 'views' | 'engagement' | 'likes' | 'followersGained';
@@ -134,21 +135,24 @@ export default function Analytics() {
         title={$t("Analytics")}
         sub={records.length ? $t('{n} post records · understand what works and do more of it.', { n: records.length }) : $t("Record the numbers behind every post and learn what really works.")}
         actions={
-          <Button variant="primary" icon={<Plus />} onClick={() => openModal({ kind: 'stats' })}>
-            {$t("Log statistics")}
-          </Button>
+          <>
+            <MetricsImport />
+            <Button variant="primary" icon={<Plus />} onClick={() => openModal({ kind: 'stats' })}>
+              {$t("Log statistics")}
+            </Button>
+          </>
         }
       />
       <div className="notice-bar">
         <Info size={15} />
         <span>
-          {$t("No platform API is connected, so statistics are entered manually from each app’s insights. The data layer is ready for official integrations — see")} <Link to="/settings#integrations">{$t("Settings → Integrations")}</Link>.
+          {$t('Log a post by hand, or import the metrics file of TikTok Studio, YouTube Studio or Meta Business Suite (CSV, Excel or .zip): importing it again updates the numbers. Connected accounts:')} <Link to="/settings#integrations">{$t("Settings → Integrations")}</Link>.
         </span>
       </div>
 
       {records.length === 0 ? (
         <div className="panel">
-          <EmptyState icon={<BarChart3 />} title={$t("No statistics yet")} text={$t("After a post has been live for a few days, log its views, likes, comments, shares, saves, reach and followers gained.")} actions={<Button variant="primary" icon={<Plus />} onClick={() => openModal({ kind: 'stats' })}>{$t("Log first post")}</Button>} />
+          <EmptyState icon={<BarChart3 />} title={$t("No statistics yet")} text={$t("After a post has been live for a few days, log its views, likes, comments, shares, saves, reach and followers gained.")} actions={<><Button variant="primary" icon={<Plus />} onClick={() => openModal({ kind: 'stats' })}>{$t("Log first post")}</Button><MetricsImport label={$t('Import a metrics file')} /></>} />
         </div>
       ) : (
         <>

@@ -15,11 +15,12 @@ import {
   Upload,
   Video,
   CalendarDays,
+  CalendarRange,
   Flame,
   Share2,
   Wand2,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatedNumber, BarChart, ProgressBar, ProgressRing } from '@/components/charts';
 import { InstallHint } from '@/components/Install';
@@ -35,6 +36,7 @@ import { agendaFor, kpis, projectProgress, publishStreak, weekly, type AgendaIte
 import { track } from '@/lib/usage';
 import { shareWeekCard } from '@/lib/weekCard';
 import { snapshot, useStore } from '@/lib/store';
+import { gcalBetween, refreshGcal, useGcal } from '@/lib/gcal';
 import { openModal, toast, useUI } from '@/lib/ui';
 import { cn, fmtMinutes, greeting, plural, relativeDay, todayStr } from '@/lib/utils';
 
@@ -46,8 +48,9 @@ const KIND_ICON = {
   editing: Scissors,
   event: CalendarDays,
   habit: Repeat,
+  google: CalendarRange,
 } as const;
-const KIND_LABEL = { task: $t('Task'), publish: $t('Publish'), recording: $t('Recording'), editing: $t('Editing'), event: $t('Event'), habit: $t('Habit') } as const;
+const KIND_LABEL = { task: $t('Task'), publish: $t('Publish'), recording: $t('Recording'), editing: $t('Editing'), event: $t('Event'), habit: $t('Habit'), google: $t('Linked calendar') } as const;
 
 export default function Overview() {
   const now = useNow();
@@ -57,7 +60,23 @@ export default function Overview() {
   const setQuick = useUI((s) => s.setQuick);
   const today = todayStr();
   const k = useMemo(() => kpis(db, now), [db, now]);
-  const agenda = useMemo(() => agendaFor(db, today, true), [db, today]);
+  const gEvents = useGcal((g) => g.events);
+  useEffect(() => void refreshGcal(), []);
+  const agenda = useMemo(() => {
+    const own = agendaFor(db, today, true);
+    // Read-only events from the linked Google / Outlook / iCloud calendar.
+    const linked: AgendaItem[] = gcalBetween(today, today, gEvents).map((e) => ({
+      key: `g-${e.id}`,
+      kind: 'google',
+      title: e.title,
+      time: e.date === today ? e.startTime : undefined,
+      refId: e.id,
+      meta: e.location,
+      done: !!e.endTime && e.date === today && (e.endDate ?? e.date) === today && e.endTime <= format(now, 'HH:mm'),
+    }));
+    if (!linked.length) return own;
+    return [...own, ...linked].sort((a, b) => (!!a.overdue !== !!b.overdue ? (a.overdue ? -1 : 1) : (a.time ?? '99:99').localeCompare(b.time ?? '99:99')));
+  }, [db, today, gEvents, now]);
   const week = useMemo(() => weekly(db, db.settings.weekStartsOn, now), [db, now]);
   const hasDemo = useMemo(() => [db.ideas, db.projects, db.tasks, db.habits, db.analytics].some((a) => a.some((r) => r.demo)), [db]);
   const name = db.settings.profile.name.split(' ')[0];
@@ -341,6 +360,7 @@ function TodayPanel({ agenda }: { agenda: AgendaItem[] }) {
     if (a.kind === 'task') openModal({ kind: 'task', id: a.refId });
     else if (a.kind === 'event') openModal({ kind: 'event', id: a.refId });
     else if (a.kind === 'habit') navigate('/trackers');
+    else if (a.kind === 'google') toast(a.title, { description: [a.time ?? $t('All day'), a.meta, $t('From your linked calendar · read-only')].filter(Boolean).join(' · ') });
     else navigate(`/studio/${a.refId}`);
   };
   const add = () => {

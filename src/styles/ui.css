@@ -840,7 +840,12 @@ input[type='color']::-webkit-color-swatch {
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 550;
-  white-space: nowrap;
+  /* Short tips stay on one line; long ones wrap instead of running off the screen (and widening the page). */
+  width: max-content;
+  max-width: min(260px, 70vw);
+  white-space: normal;
+  text-align: center;
+  line-height: 1.35;
   letter-spacing: 0;
   opacity: 0;
   pointer-events: none;
