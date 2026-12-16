@@ -625,3 +625,65 @@
     scroll-behavior: auto;
   }
 }
+
+/* KROO for your PC */
+.kroo-desk {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  margin-top: 20px;
+}
+.kroo-desk__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--lime, #d4f53c);
+  color: #0b0d12;
+}
+.kroo-desk__icon svg {
+  width: 24px;
+  height: 24px;
+}
+.kroo-desk__body {
+  flex: 1;
+  min-width: 0;
+}
+.kroo-desk__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+.kroo-desk__body p {
+  margin: 0;
+}
+.kroo-desk__note {
+  margin-top: 6px !important;
+  font-size: 12.5px;
+  color: var(--text-3, rgba(255, 255, 255, 0.55));
+}
+.kroo-desk__act {
+  flex: none;
+}
+@media (max-width: 720px) {
+  .kroo-desk {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .kroo-desk__body {
+    flex-basis: calc(100% - 64px);
+  }
+  .kroo-desk__act {
+    width: 100%;
+  }
+  .kroo-desk__act .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

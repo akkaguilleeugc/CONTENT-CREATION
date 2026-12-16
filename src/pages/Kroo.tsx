@@ -10,6 +10,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Mascot, type MascotState } from '@/components/Mascot';
 import { EmptyState, Modal } from '@/components/overlay';
 import { Button, Field, PageHeader, Select, Switch } from '@/components/ui';
+import { KrooDesktop } from '@/features/krooDesktop';
 import { ActionCard, isAction, runActionUndoable, ToolChip, toolName, VOICE_AUTO, type ActionName, type ToolPart } from '@/features/aiActions';
 import { matchWake } from '@/features/kroo/wake/engine';
 import { Enroller, loadModel, saveModel, WakeListener } from '@/features/kroo/wake/listener';
@@ -788,6 +789,7 @@ export default function KrooPage() {
       {gate ?? (
         <VoiceChat key={conv} id={conv} prefs={prefs} setPrefs={setPrefs} voiceName={st?.voice === 'elevenlabs' ? 'ElevenLabs' : 'OpenAI'} onNew={() => setConv(newId())} autoListen={auto && !!st} />
       )}
+      <KrooDesktop />
     </div>
   );
 }
