@@ -1,0 +1,13 @@
+# Material de terceros (referencias) y entregables pesados: no van al repositorio.
+propuesta/refs/
+*.pdf
+*.mp4
+*.mov
+*.wav
+*.aiff
+*.flac
+*.mp3
+*.m4a
+*.aac
+*.ogg
+**/frames-render/

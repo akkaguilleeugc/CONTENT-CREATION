@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>KROOPY «Todo encaja» · propuesta v1</title>
+<style>
+@font-face { font-family: 'Coolvetica'; src: url('../06-assets/fonts/Coolvetica-Regular.otf'); }
+@font-face { font-family: 'Baby'; src: url('../06-assets/fonts/212-Baby-Girl.otf'); }
+@font-face { font-family: 'Inter'; src: url('../06-assets/fonts/Inter-Variable-latin.woff2'); font-weight: 100 900; }
+@page { size: 1920px 1080px; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; color: #fff; background: #0b0f14; }
+.page { width: 1920px; height: 1080px; position: relative; overflow: hidden; page-break-after: always; padding: 90px 110px;
+  background: radial-gradient(ellipse 60% 50% at 10% 0%, rgba(47,91,255,.22), transparent 70%), radial-gradient(ellipse 50% 40% at 90% 110%, rgba(212,245,60,.12), transparent 70%), #0b0f14; }
+.page.light { background: linear-gradient(180deg,#f6fbff,#e8f1fb); color: #0b0f14; }
+h1, h2, .cool { font-family: 'Coolvetica', sans-serif; font-weight: 400; letter-spacing: -0.01em; line-height: .95; }
+h2 { font-size: 76px; margin-bottom: 34px; }
+.dot { color: #ff0055; }
+.k { font-size: 17px; letter-spacing: .26em; text-transform: uppercase; color: rgba(229,237,248,.5); margin-bottom: 18px; font-weight: 600; }
+.light .k { color: rgba(11,15,20,.45); }
+p, li, td { font-size: 23px; line-height: 1.5; color: rgba(229,237,248,.82); }
+.light p, .light li, .light td { color: rgba(11,15,20,.78); }
+b { color: #fff; font-weight: 650; } .light b { color: #0b0f14; }
+.lime { color: #d4f53c; }
+.num { position: absolute; right: 60px; bottom: 40px; font-size: 16px; letter-spacing: .16em; color: rgba(229,237,248,.35); }
+.cols { display: grid; gap: 40px; }
+.card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); border-radius: 22px; padding: 28px 30px; }
+.card h3 { font: 700 25px Inter; margin-bottom: 10px; color: #fff; }
+.card p, .card li { font-size: 19px; }
+ul { padding-left: 24px; } li { margin: 4px 0; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 9px 14px; border-bottom: 1px solid rgba(255,255,255,.08); vertical-align: top; text-align: left; }
+th { font: 600 15px Inter; letter-spacing: .14em; text-transform: uppercase; color: rgba(229,237,248,.45); }
+.script td { font-size: 18px; padding: 7px 12px; } .script td:first-child { white-space: nowrap; font-family: ui-monospace, monospace; font-size: 16px; color: rgba(229,237,248,.55); }
+.frame { position: relative; }
+.sb { display: grid; grid-template-columns: repeat(2, 690px); gap: 26px 60px; justify-content: center; }
+.sb .frame p { min-height: 52px; }
+.frame img { width: 100%; border-radius: 14px; display: block; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+.frame p { font-size: 17px; margin-top: 10px; line-height: 1.4; }
+.refrow { display: grid; grid-template-columns: 180px repeat(3, 1fr) 1.25fr; gap: 18px; align-items: center; margin-bottom: 18px; }
+.refrow img { width: 100%; border-radius: 10px; display: block; }
+.refrow .lab { font-family: 'Coolvetica'; font-size: 44px; line-height: 1; }
+.refrow .lab small { display: block; font: 600 15px Inter; letter-spacing: .1em; text-transform: uppercase; color: rgba(229,237,248,.5); margin-top: 10px; }
+.refrow p { font-size: 17px; line-height: 1.42; }
+.sw { display: flex; gap: 16px; } .sw div { width: 150px; height: 150px; border-radius: 22px; display: flex; flex-direction: column; justify-content: flex-end; padding: 14px; font: 600 15px Inter; }
+.tag { display: inline-block; padding: 6px 14px; border-radius: 99px; background: rgba(212,245,60,.14); color: #d4f53c; font: 600 16px Inter; margin-right: 8px; }
+.q { display: flex; gap: 22px; align-items: flex-start; margin: 16px 0; } .q span { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #d4f53c; color: #0b0f14; display: grid; place-items: center; font: 800 22px Inter; }
+.q p { font-size: 27px; }
+</style>
+</head>
+<body>
+
+<!-- 1 portada -->
+<section class="page" style="padding:0">
+  <img src="../04-storyboard/frames/F05.jpg" style="position:absolute;left:540px;top:-30px;width:1750px;-webkit-mask-image:radial-gradient(ellipse 34% 36% at 45% 45%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 34% 36% at 45% 45%,#000 55%,transparent 100%)">
+  <div style="position:absolute;left:110px;bottom:110px">
+    <div class="k">Propuesta v1 · 17 de diciembre de 2026 · anuncio de 60 s</div>
+    <h1 style="font-size:150px">KROOPY<br>«Todo encaja»<span class="dot">.</span></h1>
+    <p style="margin-top:26px;font-size:26px">Dirección creativa, guion, storyboard y plan de producción. Nada se renderiza ni se gasta hasta que lo apruebes.</p>
+  </div>
+</section>
+
+<!-- 2 resumen -->
+<section class="page">
+  <div class="k">En una página</div>
+  <h2>El anuncio, resumido<span class="dot">.</span></h2>
+  <div class="cols" style="grid-template-columns:1.1fr 1fr">
+    <div>
+      <p><b>La idea:</b> el símbolo de KROOPY son dos anillos entrelazados. Al principio giran sin tocarse (lo que imaginas y lo que haces,
+      cada cosa en una app). Con KROOPY <b>encajan</b>. Todo el anuncio cuenta eso con los cuatro lenguajes de tus referencias cosidos por los anillos.</p>
+      <p style="margin-top:22px"><b>La historia en 60 s:</b> el bucle del creador (idea, guion, grabar, editar, publicar… y otra vez) → diez cosas en
+      diez apps → «Esto es KROOPY» → cinco funciones reales en pantallas reales → «Díselo a Kroo» → «Crea. Planifica. Publica. Crece.» →
+      <b>«Todo encaja.»</b> → kroopy.es.</p>
+      <p style="margin-top:22px"><b>Dos versiones:</b> 16:9 en 4K y 9:16 recompuesta (no recortada), con zonas seguras de TikTok, Reels y Shorts.</p>
+    </div>
+    <div class="card">
+      <h3>Lo que necesito que apruebes</h3>
+      <ol style="padding-left:26px">
+        <li>El <b>concepto</b> «Todo encaja» y el titular.</li>
+        <li>El <b>guion</b> (texto exacto y tiempos).</li>
+        <li>El <b>storyboard</b> y la adaptación vertical.</li>
+        <li>El <b>sonido</b>: música generada con ElevenLabs Music (derechos comerciales) en vez de una canción.</li>
+        <li>El <b>método de producción</b>: animación y 3D en código (no hay After Effects ni GPU aquí).</li>
+        <li>El <b>gasto estimado</b>: ~4.750 créditos de ElevenLabs en total (te quedan ~122.450). Cada gasto se confirma antes.</li>
+      </ol>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:44px">
+    <div class="frame"><img src="../04-storyboard/frames/F01.jpg"><p>0:00 · el bucle</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/F04.jpg"><p>0:11 · «Hasta hoy.»</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/F06.jpg"><p>0:17 · la revelación</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/F12.jpg"><p>0:46 · el clímax</p></div>
+  </div>
+  <div class="num">02</div>
+</section>
+
+<!-- 3 referencias -->
+<section class="page">
+  <div class="k">Fase 1 · Análisis de tus cuatro referencias</div>
+  <h2 style="margin-bottom:26px">Qué tomamos de cada una<span class="dot">.</span></h2>
+  <div class="refrow"><div class="lab">A<small>Minimalista · 76 s</small></div><img src="refs/A1.jpg"><img src="refs/A2.jpg"><img src="refs/A3.jpg">
+    <p><b>Barrido líquido</b> del texto, <b>lente de cristal</b> refractiva, tarjetas blancas con sombra suave, prompts que se escriben. Solo 8 cortes en 76 s. → El tramo del problema, en el <b>tema Ice</b> real de KROOPY.</p></div>
+  <div class="refrow"><div class="lab">B<small>Tipografía · 9 s</small></div><img src="refs/B1.jpg"><img src="refs/B2.jpg"><img src="refs/B3.jpg">
+    <p><b>Tambor de palabras</b> con flecha fija; la activa nítida y las vecinas desenfocadas en cilindro; una cada ~0,45 s. → El gancho y el clímax, con Coolvetica.</p></div>
+  <div class="refrow"><div class="lab">C<small>Abstracto · 47 s</small></div><img src="refs/C1.jpg"><img src="refs/C2.jpg"><img src="refs/C3.jpg">
+    <p><b>Anillos de luz</b>, arcos, texto sobre curvas, panel en isométrico, un objeto que guía la cámara. → Los anillos son <b>el logo de KROOPY</b>; el verde pasa a navy, royal y lima.</p></div>
+  <div class="refrow"><div class="lab">D<small>Escaparate · 83 s</small></div><img src="refs/D1.jpg"><img src="refs/D2.jpg"><img src="refs/D3.jpg">
+    <p><b>Móvil 3D</b> que sale de un charco de luz, reflejos, varios dispositivos, el logo que se convierte en interfaz. → La revelación y las funciones, con <b>pantallas reales</b>.</p></div>
+  <div class="num">03</div>
+</section>
+
+<!-- 4 identidad -->
+<section class="page">
+  <div class="k">Fase 1 · La identidad, sacada de la app</div>
+  <h2>KROOPY tal como es<span class="dot">.</span></h2>
+  <div class="cols" style="grid-template-columns:1.25fr 1fr">
+    <div>
+      <div class="sw">
+        <div style="background:#0b0f14;border:1px solid rgba(255,255,255,.15)">Ink<br>#0B0F14</div>
+        <div style="background:#0b1a5c">Navy<br>#0B1A5C</div>
+        <div style="background:#2f5bff">Royal<br>#2F5BFF</div>
+        <div style="background:#d4f53c;color:#0b0f14">Lime<br>#D4F53C</div>
+        <div style="background:#eff8ff;color:#0b0f14">Ice<br>#EFF8FF</div>
+        <div style="background:#ff0055">Pink<br>#FF0055</div>
+      </div>
+      <div style="margin-top:44px;display:flex;gap:60px;align-items:flex-end">
+        <div><div class="cool" style="font-size:96px">Coolvetica</div><p>titulares · tambor de palabras</p></div>
+        <div><div style="font-family:Baby;font-size:64px;color:#d4f53c">a crear</div><p>un guiño, una vez</p></div>
+        <div><div style="font:600 54px Inter">Inter</div><p>etiquetas e interfaz</p></div>
+      </div>
+      <p style="margin-top:40px">Detalles firma: el <b>punto final rosa</b> de los titulares, botones <b>lima</b> para la acción, <b>royal</b> para crear,
+      superficies de <b>cristal líquido</b>, <b>anillos de progreso</b> y el mapa de hábitos (lima, royal, rosa, blanco).
+      Curvas de la app: <code>cubic-bezier(.16,1,.3,1)</code> y muelle <code>(.34,1.4,.64,1)</code>.</p>
+    </div>
+    <div>
+      <div style="display:flex;gap:30px;align-items:center">
+        <img src="../06-assets/brand/kroopy-app-icon-512.png" style="width:190px;border-radius:44px">
+        <img src="../06-assets/brand/kroo-mascot-happy.png" style="width:190px">
+      </div>
+      <img src="../06-assets/brand/kroopy-logo-white.png" style="width:520px;margin-top:40px">
+      <p style="margin-top:34px">Las pantallas del anuncio son <b>la app real</b>: 27 capturas nuevas en español (escritorio 2×, móvil 3×,
+      tema oscuro y claro) con datos de ejemplo de «Alex».</p>
+    </div>
+  </div>
+  <div class="num">04</div>
+</section>
+
+<!-- 5 concepto -->
+<section class="page">
+  <div class="k">Fase 2 · Concepto y dirección</div>
+  <h2>Todo encaja<span class="dot">.</span></h2>
+  <div class="cols" style="grid-template-columns:1fr 1.1fr">
+    <div>
+      <p>El <b>anillo royal</b> es lo que imaginas; el <b>anillo lima</b>, lo que haces. Mientras vas de app en app, giran sin tocarse.
+      Con KROOPY <b>encajan</b>: es el logo. Después, cada función nace de ellos (un anillo de progreso que se cierra, una tarjeta, la órbita de los dispositivos)
+      y al final vuelven a encajar con un clic.</p>
+      <p style="margin-top:22px">El titular dice lo que hace la app y describe su logo a la vez.</p>
+      <div class="card" style="margin-top:30px">
+        <h3>Reglas</h3>
+        <ul><li>El mundo es tinta y navy; el problema, en Ice (el tema claro real).</li>
+        <li>El <b class="lime">lima</b> es acción: solo cuando algo se hace.</li>
+        <li>El <b style="color:#ff0055">rosa</b> es la firma: el punto final.</li>
+        <li>Nada de verde ni amarillo de las referencias.</li>
+        <li>Premium por contención: un elemento protagonista por plano.</li></ul>
+      </div>
+    </div>
+    <div>
+      <table>
+        <tr><th>Tramo</th><th>Lenguaje</th><th>El anillo que lleva al siguiente</th></tr>
+        <tr><td>0–6 s</td><td><b>B</b> tipografía</td><td>el tambor gira tan rápido que las palabras se estiran en dos anillos de luz</td></tr>
+        <tr><td>6–13 s</td><td><b>A</b> minimalista</td><td>una lente de cristal líquido aspira el caos</td></tr>
+        <tr><td>13–22 s</td><td><b>C → D</b></td><td>los anillos encajan (logo); la cámara cruza el hueco y aterriza en el móvil</td></tr>
+        <tr><td>22–39 s</td><td><b>D + A</b></td><td>cada función entra con un barrido de anillo distinto</td></tr>
+        <tr><td>39–52 s</td><td><b>B + C + D</b></td><td>el tambor vuelve, ordenado y en lima; los dispositivos orbitan</td></tr>
+        <tr><td>52–60 s</td><td><b>A</b> sobre tinta</td><td>todo se aspira en los anillos, que encajan con un clic</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="num">05</div>
+</section>
+
+<!-- 6 guion -->
+<section class="page" style="padding-top:70px">
+  <div class="k">Fase 3 · Guion (texto exacto)</div>
+  <h2 style="font-size:64px;margin-bottom:20px">Guion v1 · 60 s<span class="dot">.</span></h2>
+  <table class="script">
+    <tr><th>Tiempo</th><th>Voz</th><th>Texto</th><th>Interpretación</th></tr>
+    <tr><td>0:00,6</td><td>Narrador</td><td><b>Idea. Guion. Grabar. Editar. Publicar.</b></td><td>seco, una palabra por golpe</td></tr>
+    <tr><td>0:04,4</td><td>Narrador</td><td><b>Y otra vez.</b></td><td>media sonrisa, algo cansado</td></tr>
+    <tr><td>0:06,4</td><td>Narrador</td><td><b>Ser creador es llevar diez cosas en la cabeza… repartidas en diez apps distintas.</b></td><td>cercano, de tú a tú</td></tr>
+    <tr><td>0:11,6</td><td>Narrador</td><td><b>Hasta hoy.</b></td><td>cómplice, más bajo</td></tr>
+    <tr><td>0:13,6</td><td>Narrador</td><td><b>Esto es KROOPY.</b></td><td>seguro, con presencia</td></tr>
+    <tr><td>0:16,2</td><td>Narrador</td><td><b>Tu estudio de creador. Todo, en un solo sitio.</b></td><td>cálido y claro</td></tr>
+    <tr><td>0:22,3</td><td>Narrador</td><td><b>Apunta cada idea en un segundo.</b></td><td>ágil</td></tr>
+    <tr><td>0:25,6</td><td>Narrador</td><td><b>Lleva cada vídeo del guion… a publicado.</b></td><td>pausa antes de la meta</td></tr>
+    <tr><td>0:29,0</td><td>Narrador</td><td><b>Organiza tu semana arrastrando.</b></td><td>fluido</td></tr>
+    <tr><td>0:32,2</td><td>Narrador</td><td><b>Descubre qué te funciona de verdad.</b></td><td>énfasis en «de verdad»</td></tr>
+    <tr><td>0:35,8</td><td>Narrador</td><td><b>Sin soltar tus hábitos… ni el gym.</b></td><td>ligero, con chispa</td></tr>
+    <tr><td>0:39,4</td><td>Narrador</td><td><b>¿Sin tiempo ni para eso?</b></td><td>pregunta cómplice</td></tr>
+    <tr><td>0:41,0</td><td>Narrador</td><td><b>Díselo a Kroo.</b></td><td>sonriendo</td></tr>
+    <tr><td>0:42,6</td><td><span class="lime">KROO (GUILLE)</span></td><td><b>Hecho. Tu día, en orden.</b></td><td>alegre y eficaz, como en la app</td></tr>
+    <tr><td>0:44,5</td><td>Narrador</td><td><b>Crea. Planifica. Publica. Crece.</b></td><td>energía creciente, una por golpe</td></tr>
+    <tr><td>0:52,6</td><td>Narrador</td><td><b>KROOPY.</b> · <b>Todo encaja.</b> · <b>Pruébalo en kroopy.es.</b></td><td>pausado · sonrisa firme · claro</td></tr>
+  </table>
+  <p style="font-size:17px;margin-top:14px">Pronunciación: KROOPY «KRÚ-pi» /ˈkɾupi/ · Kroo «krú» /ˈkɾu/ · kroopy.es «krúpi punto es» · gym «yim». Música a 120 BPM: cada frase cae en un golpe. Guion completo con indicaciones para ElevenLabs en <code>03-guion/guion-v1.md</code>.</p>
+  <div class="num">06</div>
+</section>
+
+<!-- 7-10 storyboard -->
+<section class="page" style="padding-top:70px">
+  <div class="k">Fase 4 · Storyboard 16:9 (1/4)</div>
+  <div class="sb">
+    <div class="frame"><img src="../04-storyboard/frames/F01.jpg"><p><b>0:00 · Impacto.</b> Tambor de palabras sobre negro; una palabra por golpe con desenfoque de movimiento. Sin logo estático.</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/F02.jpg"><p><b>0:04 · Y otra vez.</b> El tambor se acelera hasta ser rayas de luz que se curvan en dos anillos que no se tocan.</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/F03.jpg"><p><b>0:07 · El problema.</b> Espacio Ice, tarjetas de cristal sueltas (apps genéricas, sin logos), paralaje lento.</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/F04.jpg"><p><b>0:11 · Hasta hoy.</b> La lente de cristal líquido de la app refracta el texto y aspira las tarjetas.</p></div>
+  </div>
+  <div class="num">07</div>
+</section>
+<section class="page" style="padding-top:70px">
+  <div class="k">Fase 4 · Storyboard 16:9 (2/4)</div>
+  <div class="sb">
+    <div class="frame"><img src="../04-storyboard/frames/F05.jpg"><p><b>0:13 · Esto es KROOPY.</b> Caída de graves; los anillos 3D encajan en el símbolo OO con un clic afinado.</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/F06.jpg"><p><b>0:17 · Revelación.</b> El móvil sube del charco de luz lima; reflejo que barre el cristal; tarjetas reales despegadas en paralaje.</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/F07.jpg"><p><b>0:23 · Ideas.</b> Una idea entra volando con estela y aterriza en la cuadrícula; la estrella se rellena en lima.</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/F08.jpg"><p><b>0:26 · Content Studio.</b> Portátil en isométrico; el vídeo cruza el tablero hasta «Publicado».</p></div>
+  </div>
+  <div class="num">08</div>
+</section>
+<section class="page" style="padding-top:70px">
+  <div class="k">Fase 4 · Storyboard 16:9 (3/4)</div>
+  <div class="sb">
+    <div class="frame"><img src="../04-storyboard/frames/F09.jpg"><p><b>0:32 · Analítica.</b> Cifras gigantes que cuentan hacia arriba; el gráfico se dibuja con brillo; «Qué te funciona» se despega.</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/F10.jpg"><p><b>0:36 · Hábitos y gym.</b> Las casillas saltan; los anillos de progreso se cierran (el motivo de los anillos otra vez).</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/F11.jpg"><p><b>0:42 · Díselo a Kroo.</b> La isla escucha, Kroo asoma y el día se ordena solo. Responde con la voz de GUILLE.</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/F12.jpg"><p><b>0:46 · Clímax.</b> «Crea. Planifica. Publica. Crece.»: tambor en lima, dispositivos en órbita, partículas.</p></div>
+  </div>
+  <div class="num">09</div>
+</section>
+<section class="page" style="padding-top:70px">
+  <div class="k">Fase 4 · Storyboard 16:9 (4/4)</div>
+  <div style="display:grid;grid-template-columns:1180px 1fr;gap:50px;align-items:end">
+    <div class="frame"><img src="../04-storyboard/frames/F13.jpg"></div>
+    <div>
+      <h2 style="font-size:64px">El final<span class="dot">.</span></h2>
+      <p><b>0:52–1:00 · Marca.</b> Corte seco a negro. Todo lo que hemos visto se aspira hacia los anillos, que encajan en el icono de la app con la firma sonora. Sale el logotipo, «Todo encaja.» en Coolvetica con el punto rosa y la pastilla lima <b>kroopy.es</b>.</p>
+      <p style="margin-top:18px">El plano final queda <b>quieto 3 s</b> para que se pueda leer y hacer captura.</p>
+    </div>
+  </div>
+  <div class="num">10</div>
+</section>
+
+<section class="page" style="padding-top:70px">
+  <div class="k">Fase 4 · Vertical 9:16 (recompuesto, no recortado)</div>
+  <div style="display:grid;grid-template-columns:repeat(4,340px);gap:44px;justify-content:center">
+    <div class="frame"><img src="../04-storyboard/frames/V01.jpg"><p><b>Gancho.</b> El tambor es más alto: 5 palabras visibles.</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/V06.jpg"><p><b>Revelación.</b> Titular arriba, móvil al 60 % de la altura, anillos en vertical.</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/V11.jpg"><p><b>Kroo.</b> La isla queda por debajo de los 220 px de arriba.</p></div>
+    <div class="frame"><img src="../04-storyboard/frames/V13.jpg"><p><b>Final.</b> Todo centrado dentro de la zona segura.</p></div>
+  </div>
+  <p style="font-size:18px;margin-top:22px;text-align:center">Las líneas rosas discontinuas marcan las zonas seguras (arriba 220 px, abajo 420 px, derecha 120 px) y no salen en el vídeo. Son fotogramas fijos de estudio: el vídeo final lleva 3D real, reflejos, profundidad de campo y desenfoque de movimiento.</p>
+  <div class="num">11</div>
+</section>
+
+<!-- 11 sonido y voz -->
+<section class="page">
+  <div class="k">Sonido y voz</div>
+  <h2>Cómo suena<span class="dot">.</span></h2>
+  <div class="cols" style="grid-template-columns:1fr 1fr">
+    <div>
+      <div class="card">
+        <h3>Música · ElevenLabs Music v2.5 · 62 s · 120 BPM</h3>
+        <p>Pulso oscuro (0–6) → aire y claridad (6–13) → <b>caída de graves a 0:13</b> → ritmo nítido que crece (22–39) → subida y <b>clímax</b> con cuatro golpes (44,5–47,5) → <b>corte seco a 0:52</b> → pad cálido.
+        4 variaciones para que elijas; luego se ajusta al corte. Según ElevenLabs, la música de un plan de pago puede usarse comercialmente: confírmalo en sus condiciones antes de publicar.</p>
+      </div>
+      <div class="card" style="margin-top:22px">
+        <h3>Efectos y firma sonora</h3>
+        <p>Impactos, barridos (uno distinto por transición), subidas, sonidos de interfaz en cada acción y texturas de aire y chispas. <b>Firma «Encajar»</b>: dos notas de cristal que se unen en una quinta con un clic metálico, en 0:13 y en el logo final. Los efectos los sintetizo yo (son nuestros).</p>
+      </div>
+      <p style="margin-top:20px;font-size:19px">Mezcla: la voz manda (la música baja ~8 dB al hablar). Máster a −14 LUFS y −1 dBTP. Se entregan las pistas por separado.</p>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Voces (fase 6: eliges escuchando las muestras gratis)</h3>
+        <p><b class="lime">KROO = GUILLE</b> (tu voz profesional), como siempre. <b>Narrador</b>, candidatos de la biblioteca en castellano de España:</p>
+        <ul>
+          <li><b>Rodrigo</b>: cálida y segura, joven, tono comercial moderno.</li>
+          <li><b>Bobby</b>: potente y ágil, con carisma, madura.</li>
+          <li><b>Cristina</b>: femenina premium, cálida y clara.</li>
+          <li><b>GUILLE</b> también como narrador, si prefieres que todo el anuncio tenga la voz de la marca.</li>
+        </ul>
+      </div>
+      <div class="card" style="margin-top:22px">
+        <h3>Créditos estimados (tu cuenta, sin generar nada)</h3>
+        <table>
+          <tr><td>Narrador, 17 frases × 2 tomas</td><td style="text-align:right">~855</td></tr>
+          <tr><td>KROO, 1 frase × 2 tomas</td><td style="text-align:right">~46</td></tr>
+          <tr><td>Música, 62 s × 4 variaciones</td><td style="text-align:right">~3.410</td></tr>
+          <tr><td>Efectos con ElevenLabs (opcional)</td><td style="text-align:right">~440</td></tr>
+          <tr><td><b>Total</b> (te quedan ~122.450 de 131.000)</td><td style="text-align:right"><b>~4.750</b></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="num">12</div>
+</section>
+
+<!-- 12 producción -->
+<section class="page">
+  <div class="k">Fase 5 · Producción</div>
+  <h2>Cómo se hace, sin trampas<span class="dot">.</span></h2>
+  <div class="cols" style="grid-template-columns:1.15fr 1fr">
+    <div>
+      <p>Trabajo en un contenedor Linux en la nube: <b>no hay After Effects, Cinema 4D ni GPU</b>. La imagen se hace como el anuncio de KROO, un paso más arriba:</p>
+      <ul style="margin-top:14px">
+        <li><b>Línea de tiempo en código</b> con curvas Bézier y muelles por propiedad (equivale al editor de gráficas).</li>
+        <li><b>3D en three.js</b>: móvil y portátil modelados por código con las pantallas reales, anillos de cristal con borde emisivo, reflejos, sombras, profundidad de campo y brillo.</li>
+        <li><b>Desenfoque de movimiento real</b> (varios subfotogramas por fotograma), partículas, refracción de la lente, barridos líquidos y máscaras de anillo.</li>
+        <li>Render fotograma a fotograma a <b>3840×2160</b> y <b>1080×1920</b>, 30 fps; H.264 en MP4.</li>
+      </ul>
+      <div class="card" style="margin-top:22px">
+        <h3>«Proyecto editable de After Effects»</h3>
+        <p>No puedo crear un .aep real. Te propongo: el <b>proyecto en código</b> (lo regenera todo), los <b>pases por capas</b> en PNG con transparencia para montarlo en AE y, si lo quieres, un <b>script .jsx</b> de AE (sin probar). Los modelos 3D van en <b>.glb</b>, que se abren en Blender y Cinema 4D.</p>
+      </div>
+    </div>
+    <div>
+      <table>
+        <tr><th>Fase</th><th>Qué</th><th>Tu aprobación</th></tr>
+        <tr><td>1–5</td><td>Esta propuesta</td><td class="lime">ahora</td></tr>
+        <tr><td>6</td><td>Eliges el narrador (muestras gratis)</td><td>sí</td></tr>
+        <tr><td>7</td><td>Voz y música (~4.300 créditos)</td><td>confirmas el gasto</td></tr>
+        <tr><td>8</td><td>Animación y 3D; primero un <b>montaje de prueba</b> a baja resolución</td><td>revisas</td></tr>
+        <tr><td>9</td><td>Ajuste fino, sincronía y mezcla</td><td>—</td></tr>
+        <tr><td>10</td><td>Render 16:9 4K y 9:16</td><td>—</td></tr>
+        <tr><td>11</td><td>Control de calidad y entrega</td><td>revisión final</td></tr>
+      </table>
+      <p style="font-size:18px;margin-top:18px">Todo en <code>kroopy-anuncio-60s/</code>. Vídeos, audio y PDF no van al repositorio. No toco archivos de la app.</p>
+    </div>
+  </div>
+  <div class="num">13</div>
+</section>
+
+<!-- 13 decisiones -->
+<section class="page">
+  <div class="k">Para seguir</div>
+  <h2>Tres respuestas y empiezo<span class="dot">.</span></h2>
+  <div style="display:grid;grid-template-columns:1fr 640px;gap:70px;align-items:start">
+  <div>
+  <div class="q"><span>1</span><p><b>¿Apruebas el concepto, el guion y el storyboard?</b> Puedes cambiar cualquier frase o escena; por ejemplo, otro titular («Todo en uno.», «Crea con orden.») u otra llamada a la acción.</p></div>
+  <div class="q"><span>2</span><p><b>¿Qué narrador quieres escuchar?</b> Te paso las muestras gratuitas de Rodrigo, Bobby, Cristina y GUILLE (y más si quieres). KROO siempre con GUILLE.</p></div>
+  <div class="q"><span>3</span><p><b>¿Qué entrega editable prefieres?</b> Proyecto en código + pases por capas para After Effects (recomendado), y si quieres el .jsx sin probar.</p></div>
+  <p style="margin-top:40px">Con tu «sí» paso a la fase 6. No genero voz ni música hasta que elijas la voz y confirmes el gasto.</p>
+  </div>
+  <div class="frame"><img src="../04-storyboard/frames/F13.jpg"><img src="../04-storyboard/frames/F10.jpg" style="margin-top:26px"></div>
+  </div>
+  <div class="num">14</div>
+</section>
+
+<script>document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; })))).then(() => { document.body.dataset.ready = '1'; });</script>
+</body>
+</html>
