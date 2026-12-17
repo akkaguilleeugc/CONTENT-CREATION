@@ -41,8 +41,9 @@ siguiente plano. Esa es la lección principal.
 - **Objetos:** cubo de cristal con bordes iluminados, panel de interfaz en **isométrico** con tarjetas que se separan del plano, una línea que se
   dibuja como un camino («Clear actions»).
 - **Contraste:** pasa de oscuro a claro en los momentos de respiro («GROWTH», «Ready to grow?»). Titulares apilados al final.
-- **Para KROOPY:** los anillos de C son **el símbolo de KROOPY** (dos anillos entrelazados). Cambiamos el verde por la paleta de la marca:
-  tinta y navy con luz royal, y el lima como luz de acción.
+- **Para KROOPY:** de C tomamos el **panel en isométrico** (las tarjetas montan la interfaz de KROOPY en 3D), el objeto que guía la cámara
+  (una tarjeta) y la luz. Cambiamos el verde por la paleta de la marca: tinta y navy con luz royal, y el lima como luz de acción.
+  Los anillos se descartaron en la v2 de la propuesta.
 
 ## D · Escaparate cinemático (móviles 3D, neón)
 - **Espacio:** negro → oliva con un **charco de luz lima abajo**; el móvil sale de ese charco.
@@ -51,8 +52,8 @@ siguiente plano. Esa es la lección principal.
 - **Transiciones de forma:** el logo-moneda gira en 3D, se reduce a un punto, el punto **dibuja** el logo, un iris circular abre el plano y el
   logo **se convierte** en el anillo de la interfaz del móvil (corte por coincidencia).
 - **Tipografía:** una línea, peso medio, palabra clave en lima, entra con desenfoque.
-- **Para KROOPY:** revelación del producto y demostraciones. Los cortes por coincidencia se hacen con **los anillos de progreso reales**
-  de KROOPY («Progreso semanal») y el anillo del símbolo.
+- **Para KROOPY:** revelación del producto y demostraciones. Los cortes por coincidencia se hacen con **tarjetas**: una tarjeta
+  se despega de la pantalla, cruza el plano y se convierte en la siguiente.
 
 ## KROOPY: identidad extraída de la app
 - **Colores** (`src/styles/tokens.css`): Ink `#0B0F14`, Navy `#0B1A5C`, Royal `#2F5BFF`, Lime `#D4F53C`, White; secundarios Ice `#EFF8FF`,

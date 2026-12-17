@@ -1,4 +1,4 @@
-# Plan de sonido · KROOPY «Todo encaja»
+# Plan de sonido v2 · KROOPY «Todo en su sitio»
 
 ## Derechos
 Todo el audio de este anuncio tiene que poder usarse **en publicidad comercial** (YouTube, anuncios, redes). Por eso:
@@ -26,11 +26,11 @@ y la imagen se ajusta a los golpes reales de la pista elegida).
 | Tipo | Dónde |
 |---|---|
 | Golpes de graves / impactos | 0:00,5, 0:13,0 (caída), 0:52,0 (corte) |
-| Silbidos y barridos | cada transición de anillo (5 distintos, nunca el mismo dos veces seguidas) |
+| Silbidos y barridos | cada transición de tarjeta (5 distintos, nunca el mismo dos veces seguidas) |
 | Subidas (risers) | 3,0–5,0 s, 11,5–13 s, 48–52 s |
 | Sonidos de interfaz | tarjeta que aterriza, estrella, vídeo que pasa a «Publicado», evento arrastrado, cifras que cuentan, casillas de hábitos, checks de Kroo |
-| Texturas | aire, chispas, un leve zumbido eléctrico en los anillos |
-| **Firma sonora** | **«Encajar»**: dos notas de cristal que se unen en una quinta (mi y si) con un clic metálico debajo. Suena al encajar los anillos (0:13) y en el logo final (0:52 y 0:58). |
+| Texturas | aire, chispas, cristal que se rompe (0:05), el roce de las tarjetas al volar |
+| **Firma sonora** | **«En su sitio»**: el clic seco de una tarjeta de cristal que cae en su hueco, seguido de dos notas que se resuelven en una quinta (mi y si). Suena cuando las tarjetas montan KROOPY (0:13), cuando la tarjeta se convierte en el icono (0:52) y en el plano final (0:58). |
 
 ## Mezcla
 - La voz manda: la música baja sola cuando hay voz (unos −8 dB) y vuelve en los huecos.

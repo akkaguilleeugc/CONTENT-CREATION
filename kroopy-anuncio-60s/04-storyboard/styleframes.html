@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>KROOPY «Todo encaja» · fotogramas clave</title>
+<title>KROOPY «Todo en su sitio» · fotogramas clave</title>
 <style>
 @font-face { font-family: 'Coolvetica'; src: url('../06-assets/fonts/Coolvetica-Regular.otf'); }
 @font-face { font-family: 'Baby'; src: url('../06-assets/fonts/212-Baby-Girl.otf'); }
@@ -69,28 +69,44 @@ const stage = document.getElementById('stage');
 stage.style.width = W + 'px'; stage.style.height = H + 'px';
 const S = '../06-assets/screens/', U = '../06-assets/ui/', B = '../06-assets/brand/';
 
-// ── anillos entrelazados (símbolo OO) ──────────────────────────────────────────────
-function rings({ cx, cy, r, w = r * 0.22, squash = 1, rot = 0, sep = r * 1.1, glow = 1, colA = '#2f5bff', colB = '#d4f53c', interlock = true, id = 'r', opacity = 1 }) {
-  const ry = r * squash, ax = cx - sep / 2, bx = cx + sep / 2;
-  const ring = (x, col, extra = '') => `
-    <ellipse cx="${x}" cy="${cy}" rx="${r}" ry="${ry}" fill="none" stroke="${col}" stroke-width="${w * 1.6}" opacity="${0.55 * glow}" filter="url(#${id}halo)" ${extra}/>
-    <ellipse cx="${x}" cy="${cy}" rx="${r}" ry="${ry}" fill="none" stroke="url(#${id}body)" stroke-width="${w}" ${extra}/>
-    <ellipse cx="${x}" cy="${cy}" rx="${r + w * 0.42}" ry="${ry + w * 0.42 * squash}" fill="none" stroke="${col}" stroke-width="${w * 0.14}" filter="url(#${id}soft)" ${extra}/>
-    <ellipse cx="${x}" cy="${cy}" rx="${r - w * 0.42}" ry="${Math.max(1, ry - w * 0.42 * squash)}" fill="none" stroke="${col}" stroke-width="${w * 0.08}" opacity=".9" ${extra}/>
-    <ellipse cx="${x}" cy="${cy - w * 0.12}" rx="${r}" ry="${ry}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="${w * 0.035}" ${extra}/>`;
-  return `<svg class="abs" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="left:0;top:0;opacity:${opacity}">
-    <defs>
-      <filter id="${id}halo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${w * 0.9}"/></filter>
-      <filter id="${id}soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${w * 0.05}"/></filter>
-      <linearGradient id="${id}body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3142"/><stop offset=".45" stop-color="#0c111c"/><stop offset="1" stop-color="#05070b"/></linearGradient>
-      <clipPath id="${id}top"><rect x="${cx - r * 3}" y="${cy - ry - w * 3}" width="${r * 6}" height="${ry + w * 3}"/></clipPath>
-    </defs>
-    <g transform="rotate(${rot} ${cx} ${cy})">
-      ${ring(ax, colA)}
-      ${ring(bx, colB)}
-      ${interlock ? `<g clip-path="url(#${id}top)">${ring(ax, colA)}</g>` : ''}
-    </g></svg>`;
+// ── tarjetas: el motivo del anuncio (del caos al orden) ───────────────────────────
+let SEED = 1;
+const rnd = () => ((SEED = (SEED * 9301 + 49297) % 233280) / 233280);
+const ICON = { idea: 'linear-gradient(135deg,#ffe27a,#d4f53c)', video: 'linear-gradient(135deg,#7f9bff,#2f5bff)', fecha: 'linear-gradient(135deg,#ff7aa3,#ff0055)', dato: 'linear-gradient(135deg,#e5edf8,#8892a6)', habito: 'linear-gradient(135deg,#eaff8a,#bbef1f)' };
+// tarjeta de cristal oscuro (escenas de tinta)
+function glass(x, y, w, kind, label, title, { rot = 0, blur = 0, o = 1, glow = 0, tf = '' } = {}) {
+  return `<div class="abs" style="left:${x}px;top:${y}px;width:${w}px;padding:${w * .055}px ${w * .065}px;border-radius:${w * .07}px;background:linear-gradient(160deg,rgba(38,46,64,.92),rgba(14,18,27,.94));
+    border:1.5px solid rgba(255,255,255,.12);box-shadow:0 ${w * .12}px ${w * .25}px rgba(0,0,0,.55)${glow ? `,0 0 ${w * .25}px rgba(212,245,60,${glow})` : ''};opacity:${o};filter:blur(${blur}px);transform:${tf} rotate(${rot}deg)">
+    <div style="display:flex;gap:${w * .05}px;align-items:center">
+      <div style="width:${w * .14}px;height:${w * .14}px;border-radius:${w * .04}px;background:${ICON[kind]};flex:none"></div>
+      <div style="min-width:0"><div style="font:600 ${w * .042}px Inter;letter-spacing:.16em;text-transform:uppercase;color:rgba(229,237,248,.45)">${label}</div>
+      <div style="font:600 ${w * .062}px Inter;margin-top:${w * .01}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</div></div></div></div>`;
 }
+// estela de movimiento detrás de algo que vuela (ang en grados: dirección del movimiento)
+function streak(x, y, len, ang, col = '255,255,255', o = .5, th = 3) {
+  return `<div class="abs" style="left:${x}px;top:${y}px;width:${len}px;height:${th}px;border-radius:9px;transform-origin:100% 50%;transform:translate(${-len}px,${-th / 2}px) rotate(${ang}deg);
+    background:linear-gradient(90deg,rgba(${col},0),rgba(${col},${o}));filter:blur(1.5px)"></div>`;
+}
+// recorte de una pantalla real (2880×1800) dibujado a escala k
+const crop = (src, sx, sy, sw, sh, k, extra = '') => `<div class="abs" style="left:${sx * k}px;top:${sy * k}px;width:${sw * k}px;height:${sh * k}px;border-radius:${14 * k * 2}px;
+  background:url(${S + src}.png) no-repeat;background-size:${2880 * k}px ${1800 * k}px;background-position:${-sx * k}px ${-sy * k}px;${extra}"></div>`;
+// tarjeta clara (tema Ice)
+const iceCard = (x, y, w, z, icon, label, title, rot = 0, blur = 0, o = 1, extra = '') => `
+  <div class="abs" style="left:${x}px;top:${y}px;width:${w}px;padding:26px 28px;border-radius:28px;background:rgba(255,255,255,.72);border:1.5px solid rgba(255,255,255,.95);
+    box-shadow:0 ${30 + z}px ${70 + z * 2}px rgba(11,26,92,${0.10 + z * 0.002}), 0 2px 0 rgba(255,255,255,.9) inset${extra};transform:rotate(${rot}deg);filter:blur(${blur}px);opacity:${o};color:#0b0f14">
+    <div style="display:flex;gap:16px;align-items:center">
+      <div style="width:46px;height:46px;border-radius:14px;background:${icon};flex:none"></div>
+      <div><div style="font:600 15px Inter;letter-spacing:.14em;text-transform:uppercase;color:rgba(11,15,20,.45)">${label}</div>
+      <div style="font:600 25px Inter;margin-top:4px;line-height:1.25">${title}</div></div></div></div>`;
+const ICE = [
+  // [x, y, w, z, icono, etiqueta, título, giro, desenfoque] — el caos de la escena 2
+  [110, 120, 420, 10, 'linear-gradient(135deg,#ffd76a,#ffb703)', 'notas', 'Idea para el vídeo del sábado…', -4, 1.5],
+  [1380, 110, 440, 20, 'linear-gradient(135deg,#7bd88f,#2f9e44)', 'hoja de cálculo', 'contenido_final_v3.xlsx', 5, 0],
+  [1290, 760, 470, 30, 'linear-gradient(135deg,#9ab0ff,#2f5bff)', 'carpeta', 'Material sin editar · 248', -3, 0],
+  [180, 780, 430, 15, 'linear-gradient(135deg,#ff8fa3,#ff0055)', 'recordatorio', 'Grabar a las 11:00', 3, .8],
+  [640, 60, 380, 5, 'linear-gradient(135deg,#c3cbd9,#8892a6)', 'captura', 'estadísticas_semana.png', 2, 3],
+  [820, 880, 400, 8, 'linear-gradient(135deg,#b197fc,#7048e8)', 'mensaje', '¿Dónde dejé el guion?', -2, 2.2],
+];
 function sparks(n, box, seed = 1, col = '255,255,255') {
   let s = seed, out = '';
   const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
@@ -137,54 +153,74 @@ FR.F01 = () => `<div class="abs bg-black" style="inset:0"></div>
   ${drum({ words: ['idea', 'guion', 'grabar', 'editar', 'publicar', 'analizar', 'repetir'], active: 0, x: 640, y: 540, size: 190, step: 190, count: 3 })}
   ${pool(960, 1150, 1400, 260, '47,91,255', .25)}
   ${tc('0:00,6 · ESCENA 1')}${end}`;
-FR.F02 = () => `<div class="abs bg-black" style="inset:0"></div>
-  ${drum({ words: ['grabar', 'editar', 'publicar', 'analizar', 'repetir', 'idea', 'guion'], active: 3, x: 640, y: 540, size: 190, step: 190, count: 3, smear: 10 })}
-  ${rings({ cx: 1260, cy: 540, r: 330, w: 10, squash: .22, rot: -14, sep: 760, glow: 1.3, interlock: false, id: 'a', opacity: .9 })}
-  ${tc('0:04,6 · EL TAMBOR SE ACELERA Y NACEN LOS ANILLOS')}${end}`;
-FR.F03 = () => {
-  const card = (x, y, w, z, icon, label, title, rot = 0, blur = 0) => `
-    <div class="abs" style="left:${x}px;top:${y}px;width:${w}px;padding:26px 28px;border-radius:28px;background:rgba(255,255,255,.72);border:1.5px solid rgba(255,255,255,.95);
-      box-shadow:0 ${30 + z}px ${70 + z * 2}px rgba(11,26,92,${0.10 + z * 0.002}), 0 2px 0 rgba(255,255,255,.9) inset;transform:rotate(${rot}deg);filter:blur(${blur}px);color:#0b0f14">
-      <div style="display:flex;gap:16px;align-items:center">
-        <div style="width:46px;height:46px;border-radius:14px;background:${icon};flex:none"></div>
-        <div><div style="font:600 15px Inter;letter-spacing:.14em;text-transform:uppercase;color:rgba(11,15,20,.45)">${label}</div>
-        <div style="font:600 25px Inter;margin-top:4px;line-height:1.25">${title}</div></div></div></div>`;
-  return `<div class="abs bg-ice light" style="inset:0"></div>
-  ${card(110, 120, 420, 10, 'linear-gradient(135deg,#ffd76a,#ffb703)', 'notas', 'Idea para el vídeo del sábado…', -4, 1.5)}
-  ${card(1380, 110, 440, 20, 'linear-gradient(135deg,#7bd88f,#2f9e44)', 'hoja de cálculo', 'contenido_final_v3.xlsx', 5)}
-  ${card(1290, 760, 470, 30, 'linear-gradient(135deg,#9ab0ff,#2f5bff)', 'carpeta', 'Material sin editar · 248', -3)}
-  ${card(180, 780, 430, 15, 'linear-gradient(135deg,#ff8fa3,#ff0055)', 'recordatorio', 'Grabar a las 11:00', 3, .8)}
-  ${card(640, 60, 380, 5, 'linear-gradient(135deg,#c3cbd9,#8892a6)', 'captura', 'estadísticas_semana.png', 2, 3)}
-  ${card(820, 880, 400, 8, 'linear-gradient(135deg,#b197fc,#7048e8)', 'mensaje', '¿Dónde dejé el guion?', -2, 2.2)}
+FR.F02 = () => {
+  SEED = 11;
+  const bits = [['idea', 'idea', 'Vídeo del sábado'], ['video', 'clip', 'IMG_2041.mov'], ['fecha', 'grabar', 'Hoy · 11:00'], ['dato', 'captura', 'stats_semana.png'],
+    ['video', 'guion', 'guion_v3_FINAL.docx'], ['habito', 'hábito', 'Gym · 19:00'], ['idea', 'idea', 'Cafeterías top'], ['fecha', 'marca', 'Responder DM'],
+    ['dato', 'factura', 'Octubre.pdf'], ['video', 'editar', 'Montaje v2'], ['idea', 'nota', '¿Y si pruebo vertical?'], ['habito', 'hábito', 'Leer 20 págs.'],
+    ['fecha', 'publicar', 'Jueves 18:00'], ['dato', 'hoja', 'contenido.xlsx'], ['video', 'subir', 'Reel de Lisboa'], ['idea', 'idea', 'Q&A 10K']];
+  let out = '';
+  bits.forEach(([k, l, t], i) => {
+    const d = rnd(), x = 1010 + rnd() * 760, y = 70 + rnd() * 880, w = 170 + d * 190, bl = d < .3 ? 5 + (.3 - d) * 20 : d > .85 ? 3 : 0;
+    const ang = -8 + rnd() * 16 + (y - 540) * 0.03;
+    out += streak(x + 4, y + w * .14, 140 + d * 260, ang, '212,245,60', .35 + d * .3, 2 + d * 3) + glass(x, y, w, k, l, t, { rot: -14 + rnd() * 28, blur: bl, o: .55 + d * .45 });
+  });
+  return `<div class="abs bg-black" style="inset:0"></div>
+  ${drum({ words: ['grabar', 'editar', 'publicar', 'analizar', 'repetir', 'idea', 'guion'], active: 3, x: 520, y: 540, size: 190, step: 190, count: 3, smear: 10 })}
+  ${sparks(70, [900, 300, 500, 480], 5, '212,245,60')}
+  ${out}
+  ${tc('0:04,6 · EL TAMBOR SE ROMPE EN MIL TARJETAS')}${end}`;
+};
+FR.F03 = () => `<div class="abs bg-ice light" style="inset:0"></div>
+  ${ICE.map((c) => iceCard(...c)).join('')}
   <div class="abs cool" style="left:0;right:0;top:440px;text-align:center;font-size:132px;color:#0b0f14">Diez cosas en la cabeza<span class="dot">.</span></div>
   <div class="abs" style="left:0;right:0;top:600px;text-align:center;font:500 30px Inter;color:rgba(11,15,20,.5)">y en diez apps distintas</div>
-  <div class="light">${tc('0:07,5 · ESCENA 2 · TEMA ICE (REFERENCIA A)')}</div><div class="grain" style="opacity:.04"></div>`;
-};
+  <div class="light">${tc('0:07,5 · ESCENA 2 · EL CAOS, EN TEMA ICE (REFERENCIA A)')}</div><div class="grain" style="opacity:.04"></div>`;
 FR.F04 = () => {
-  const txt = (extra = '') => `<div class="abs cool" style="left:0;right:0;top:455px;text-align:center;font-size:170px;color:#0b0f14;${extra}">Hasta hoy<span class="dot">.</span></div>`;
-  const lx = 1345, ly = 545, lr = 215;
+  // hueco de destino de cada tarjeta del caos y cuánto le falta (p = 1: ya está en su sitio)
+  const SLOT = [[120, 150, 1], [1380, 150, 1], [1380, 430, 1], [120, 430, .7], [120, 710, .86], [1380, 710, .8]];
+  let slots = '', cards = '';
+  ICE.forEach(([x0, y0, w, z, ic, l, t, r0], i) => {
+    const [sx, sy, p] = SLOT[i];
+    slots += `<div class="abs" style="left:${sx - 10}px;top:${sy - 10}px;width:440px;height:132px;border-radius:32px;border:2px dashed rgba(47,91,255,.28)"></div>`;
+    for (const g of [.36, .24, .12]) {
+      const q = Math.max(0, p - g); if (p === 1) break;
+      cards += iceCard(x0 + (sx - x0) * q, y0 + (sy - y0) * q, 420, z, ic, l, t, r0 * (1 - q), 4 + g * 18, .5 - g);
+    }
+    cards += iceCard(x0 + (sx - x0) * p, y0 + (sy - y0) * p, 420, p === 1 ? 4 : z, ic, l, t, r0 * (1 - p), 0, 1, p === 1 ? ', 0 0 0 3px rgba(212,245,60,.0)' : '');
+  });
   return `<div class="abs bg-ice light" style="inset:0"></div>
-  ${[[160, 150, -6], [1500, 170, 8], [1450, 760, -5], [260, 800, 6]].map(([x, y, r], i) => `<div class="abs" style="left:${x}px;top:${y}px;width:320px;height:110px;border-radius:26px;background:rgba(255,255,255,.7);box-shadow:0 30px 60px rgba(11,26,92,.12);transform:rotate(${r}deg) translate(${(lx - x) * 0.18}px,${(ly - y) * 0.18}px) scale(.85);filter:blur(${6 + i * 2}px)"></div>`).join('')}
-  ${txt()}
-  <div class="abs" style="left:${lx - lr}px;top:${ly - lr}px;width:${lr * 2}px;height:${lr * 2}px;border-radius:50%;overflow:hidden;">
-    <div class="abs" style="left:${-(lx - lr)}px;top:${-(ly - lr)}px;width:${W}px;height:${H}px;transform:scale(1.22);transform-origin:${lx}px ${ly}px;filter:saturate(1.3)">
-      <div class="abs" style="inset:0;background:linear-gradient(180deg,#f6fbff,#e8f1fb)"></div>${txt('text-shadow:-3px 0 rgba(47,91,255,.55), 3px 0 rgba(255,0,85,.45)')}</div>
-  </div>
-  <div class="abs" style="left:${lx - lr}px;top:${ly - lr}px;width:${lr * 2}px;height:${lr * 2}px;border-radius:50%;
-    background:radial-gradient(circle at 30% 22%, rgba(255,255,255,.7) 0, rgba(255,255,255,0) 12%), radial-gradient(circle at 50% 50%, transparent 70%, rgba(47,91,255,.22) 90%, rgba(255,255,255,.8) 99%);
-    box-shadow:0 50px 90px rgba(11,26,92,.22), inset 0 -20px 50px rgba(47,91,255,.18), inset 0 10px 30px rgba(255,255,255,.7)"></div>
-  <div class="light">${tc('0:11,8 · LA LENTE DE CRISTAL LÍQUIDO ASPIRA EL CAOS')}</div><div class="grain" style="opacity:.04"></div>`;
+  <div class="abs" style="inset:0;background-image:linear-gradient(rgba(47,91,255,.06) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(47,91,255,.06) 1.5px,transparent 1.5px);background-size:140px 140px;background-position:50px 10px"></div>
+  ${slots}${cards}
+  <div class="abs cool" style="left:0;right:0;top:455px;text-align:center;font-size:170px;color:#0b0f14">Hasta hoy<span class="dot">.</span></div>
+  <div class="light">${tc('0:11,8 · TODO SE PARA Y CADA COSA BUSCA SU SITIO')}</div><div class="grain" style="opacity:.04"></div>`;
 };
-FR.F05 = () => `<div class="abs bg-ink" style="inset:0"></div>
-  ${pool(960, 960, 1500, 260, '212,245,60', .35)}
-  <div class="abs" style="left:0;right:0;top:532px;height:3px;background:linear-gradient(90deg,transparent,rgba(160,190,255,.85),transparent);filter:blur(1.5px)"></div>
-  ${rings({ cx: 960, cy: 500, r: 250, w: 74, squash: .9, rot: -8, sep: 300, id: 'b' })}
-  ${sparks(60, [300, 120, 1320, 760], 7)}
-  <div class="abs cool" style="left:0;right:0;top:900px;text-align:center;font-size:58px">Esto es KROOPY<span class="dot">.</span></div>
-  ${tc('0:13,6 · ESCENA 3 · LOS ANILLOS ENCAJAN')}${end}`;
+FR.F05 = () => {
+  const k = 1300 / 2880, src = 'desk-dark-home';
+  const slot = (sx, sy, sw, sh) => `<div class="abs" style="left:${sx * k}px;top:${sy * k}px;width:${sw * k}px;height:${sh * k}px;border-radius:12px;background:rgba(5,7,11,.85);
+    border:2px dashed rgba(212,245,60,.7);box-shadow:0 0 30px rgba(212,245,60,.25) inset, 0 0 40px rgba(212,245,60,.25)"></div>`;
+  const shadow = (sx, sy, sw, sh, z) => `<div class="abs" style="left:${sx * k + z * .05}px;top:${sy * k + z * .05}px;width:${sw * k}px;height:${sh * k}px;border-radius:12px;background:rgba(0,0,0,${Math.max(.15, .7 - z / 1400)});filter:blur(${10 + z / 25}px)"></div>`;
+  const fly = (sx, sy, sw, sh, z, tf, bl) => `<div class="abs" style="left:0;top:0;width:0;height:0;transform:translateZ(${z}px) ${tf};transform-style:preserve-3d">${crop(src, sx, sy, sw, sh, k,
+    `box-shadow:0 0 0 2px rgba(212,245,60,.75),0 0 70px rgba(212,245,60,.35),0 40px 80px rgba(0,0,0,.6);filter:blur(${bl}px)`)}</div>`;
+  const FLY = [[584, 354, 2224, 206, 300, 'translate(-40px,-60px) rotateZ(-3deg) rotateX(10deg)', .4], [584, 596, 2224, 268, 640, 'translate(60px,-150px) rotateZ(5deg) rotateY(-8deg)', 2.2], [1836, 896, 972, 446, 110, 'translate(10px,-10px) rotateZ(-1.5deg)', 0]];
+  return `<div class="abs bg-ink" style="inset:0"></div>
+  ${pool(1080, 980, 1500, 300, '212,245,60', .4)}
+  <div class="abs" style="left:520px;top:170px;width:1300px;height:813px;transform:perspective(2600px) rotateX(54deg) rotateZ(-34deg);transform-style:preserve-3d">
+    <div class="abs" style="inset:-24px;border-radius:30px;background:#05070b;box-shadow:0 0 0 2px rgba(255,255,255,.08),0 80px 140px rgba(0,0,0,.7)"></div>
+    ${crop(src, 0, 0, 2880, 1800, k, 'opacity:.18')}
+    ${crop(src, 0, 0, 512, 1800, k)}${crop(src, 580, 30, 1700, 300, k)}${crop(src, 584, 896, 1220, 904, k)}
+    ${FLY.map(([x, y, w, h]) => slot(x, y, w, h)).join('')}
+    ${FLY.map(([x, y, w, h, z]) => shadow(x, y, w, h, z)).join('')}
+    ${FLY.map((f) => fly(...f)).join('')}
+  </div>
+  ${sparks(50, [300, 60, 1400, 600], 9, '212,245,60')}
+  ${[[1480, 60, 230, 'idea', 'idea', 'Cafeterías top', 3], [1700, 300, 190, 'video', 'vídeo', '3 trucos de edición', 1.5], [330, 120, 210, 'fecha', 'evento', 'Rodaje · 09:30', 2.5], [600, 30, 170, 'habito', 'hábito', 'Gym · 19:00', 4]]
+    .map(([x, y, w, k, l, t, b]) => streak(x + w * .5, y, 160, 90 + 18, '212,245,60', .45, 3) + glass(x, y, w, k, l, t, { rot: -8, blur: b, o: .9, glow: .25 })).join('')}
+  <div class="abs" style="left:110px;top:800px"><div class="cool" style="font-size:118px">Esto es KROOPY<span class="dot">.</span></div></div>
+  ${tc('0:13,6 · ESCENA 3 · LAS TARJETAS MONTAN KROOPY (REFERENCIA C)')}${end}`;
+};
 FR.F06 = () => `<div class="abs bg-ink" style="inset:0"></div>
   ${pool(1240, 1010, 1100, 300, '212,245,60', .55)}
-  ${rings({ cx: 1260, cy: 470, r: 430, w: 16, squash: .32, rot: -10, sep: 560, glow: .8, id: 'c', opacity: .55 })}
   ${phone('phone-dark-home', 1060, 90, 400, 'perspective(2200px) rotateY(-22deg) rotateX(6deg) rotateZ(2deg)')}
   ${chip('progreso-semanal', 1480, 250, 380, 'perspective(1800px) rotateY(-18deg) translateZ(120px)')}
   ${chip('kroo-resumen-movil', 760, 640, 400, 'perspective(1800px) rotateY(-14deg) translateZ(180px)', 'filter:blur(.4px)')}
@@ -192,7 +228,7 @@ FR.F06 = () => `<div class="abs bg-ink" style="inset:0"></div>
   <div class="abs" style="left:130px;top:350px">
     <div class="kicker">KROOPY</div>
     <div class="cool" style="font-size:112px;margin-top:22px">Tu estudio<br>de creador<span class="dot">.</span></div>
-    <div style="font:500 28px Inter;color:rgba(229,237,248,.62);margin-top:30px">Todo, en un solo sitio.</div>
+    <div style="font:500 28px Inter;color:rgba(229,237,248,.62);margin-top:30px">Todo junto, por fin.</div>
   </div>
   ${tc('0:17,5 · REVELACIÓN DEL PRODUCTO (REFERENCIA D)')}${end}`;
 FR.F07 = () => {
@@ -231,20 +267,24 @@ FR.F09 = () => `<div class="abs bg-ink" style="inset:0"></div>
   <div class="abs" style="left:120px;top:620px"><div class="cool" style="font-size:120px;color:var(--lime)">10,3 %</div><div style="font:600 26px Inter;color:rgba(229,237,248,.6);margin-top:10px">de interacción</div></div>
   ${tc('0:33,0 · ANALÍTICA: CIFRAS QUE CUENTAN')}${end}`;
 FR.F10 = () => {
-  const ring = (cx, cy, r, pct, col, label) => `<svg class="abs" style="left:${cx - r - 20}px;top:${cy - r - 20}px" width="${r * 2 + 40}" height="${r * 2 + 40}">
-    <defs><filter id="g${cx}"><feGaussianBlur stdDeviation="8"/></filter></defs>
-    <circle cx="${r + 20}" cy="${r + 20}" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="${r * 0.18}"/>
-    <circle cx="${r + 20}" cy="${r + 20}" r="${r}" fill="none" stroke="${col}" stroke-width="${r * 0.18}" stroke-linecap="round" stroke-dasharray="${2 * Math.PI * r * pct} 9999" transform="rotate(-90 ${r + 20} ${r + 20})" filter="url(#g${cx})" opacity=".7"/>
-    <circle cx="${r + 20}" cy="${r + 20}" r="${r}" fill="none" stroke="${col}" stroke-width="${r * 0.18}" stroke-linecap="round" stroke-dasharray="${2 * Math.PI * r * pct} 9999" transform="rotate(-90 ${r + 20} ${r + 20})"/>
-    <text x="${r + 20}" y="${r + 34}" text-anchor="middle" font-family="Coolvetica" font-size="${r * 0.62}" fill="#fff">${label}</text></svg>`;
+  SEED = 4;
+  const COL = ['#d4f53c', '#2f5bff', '#ff0055', '#d4f53c', '#2f5bff', '#d4f53c', '#ff0055', '#e5edf8', '#d4f53c'];
+  let sq = '';
+  COL.forEach((c, i) => {
+    const x = 1380 + rnd() * 420, y = 120 + rnd() * 700, d = .4 + rnd() * .6, w = 40 + d * 46, ang = 160 + rnd() * 40;
+    sq += `<div class="abs" style="left:${x}px;top:${y}px;width:${w}px;height:${w}px;border-radius:${w * .28}px;background:${c};
+      box-shadow:0 0 ${w * .8}px ${c}88;transform:rotate(${-20 + rnd() * 40}deg);filter:blur(${d < .55 ? 3 : 0}px)"></div>`
+      + `<div class="abs" style="left:${x + w}px;top:${y + w / 2 - 2}px;width:${160 * d}px;height:4px;border-radius:4px;background:linear-gradient(90deg,${c}aa,transparent);filter:blur(2px);transform-origin:0 50%;transform:rotate(${ang - 180}deg)"></div>`;
+  });
   return `<div class="abs bg-ink" style="inset:0"></div>
-  ${pool(1180, 1000, 1300, 280, '212,245,60', .4)}
-  ${chip('habitos-casillas', 1040, 170, 560, 'perspective(1600px) rotateY(-24deg) rotateX(10deg)')}
-  ${ring(860, 700, 120, .86, '#d4f53c', '86%')}${ring(1180, 840, 90, .76, '#2f5bff', '76%')}${ring(1440, 760, 76, .85, '#ff0055', '85%')}
-  <div class="pill pill--lime" style="left:1500px;top:900px;font-size:26px">▶ Empezar entreno</div>
+  ${pool(1050, 1010, 1200, 280, '212,245,60', .45)}
+  ${phone('phone-dark-trackers', 760, 90, 400, 'perspective(2200px) rotateY(16deg) rotateX(4deg)')}
+  ${chip('habitos-casillas', 1180, 330, 470, 'perspective(1600px) rotateY(-22deg) rotateX(8deg) translateZ(120px)')}
+  ${sq}
+  <div class="pill pill--lime" style="left:1260px;top:880px;font-size:26px">▶ Empezar entreno</div>
   <div class="abs" style="left:110px;top:200px"><div class="cool" style="font-size:96px">Sin soltar<br>tus hábitos<span class="dot">.</span></div>
     <div style="font:500 30px Inter;color:rgba(229,237,248,.6);margin-top:26px">…ni el gym.</div></div>
-  ${tc('0:36,5 · HÁBITOS Y GYM: LOS ANILLOS SE CIERRAN')}${end}`;
+  ${tc('0:36,5 · HÁBITOS Y GYM: CADA CASILLA CAE EN SU SITIO')}${end}`;
 };
 FR.F11 = (v) => {
   const cx = W / 2, top = v ? 330 : 120;
@@ -259,24 +299,44 @@ FR.F11 = (v) => {
     <span style="display:flex;gap:5px;align-items:center">${[18, 34, 26, 44, 22, 30, 16].map((h) => `<i style="display:block;width:6px;height:${h}px;border-radius:4px;background:var(--lime)"></i>`).join('')}</span></div>
   <img class="abs" src="${B}kroo-mascot-happy.png" style="left:${cx - (v ? 170 : 130)}px;top:${top + (v ? 170 : 140)}px;width:${v ? 340 : 260}px;filter:drop-shadow(0 30px 60px rgba(212,245,60,.35))">
   <div class="abs" style="left:${v ? 90 : cx - 380}px;top:${top + (v ? 560 : 430)}px;width:${v ? 900 : 760}px">
-    ${row('Día de rodaje: cafeterías', '09:30')}${row('Responder a la marca (Lisboa)', '11:00')}${row('Exportar el vídeo de trucos', '16:00')}${row('Gym', '19:00')}</div>
+    ${row('Día de rodaje: cafeterías', '09:30')}${row('Responder a la marca (Lisboa)', '11:00')}${row('Exportar el vídeo de trucos', '16:00')}
+    <div style="transform:translate(${v ? 60 : 140}px,${v ? 40 : 30}px) rotate(5deg);filter:blur(1.2px);opacity:.92">${row('Gym', '19:00')}</div></div>
+  <div class="abs" style="left:${v ? 90 + 900 : cx + 380 + 120}px;top:${top + (v ? 560 : 430) + 280}px;width:${v ? 0 : 260}px;height:5px;border-radius:5px;background:linear-gradient(90deg,rgba(212,245,60,.7),transparent);filter:blur(2px)"></div>
   <div class="abs cool" style="left:0;right:0;top:${v ? 1270 : 950}px;text-align:center;font-size:${v ? 74 : 54}px">Hecho. Tu día, en orden<span class="dot">.</span></div>
   ${tc('0:42,6 · ESCENA 5 · KROO (VOZ: GUILLE)')}${end}${v ? safe() : ''}`;
 };
-FR.F12 = () => `<div class="abs bg-ink" style="inset:0"></div>
-  ${rings({ cx: 960, cy: 560, r: 520, w: 46, squash: .38, rot: -16, sep: 620, glow: 1.2, id: 'd' })}
+FR.F12 = () => {
+  SEED = 21;
+  const K = ['idea', 'video', 'fecha', 'dato', 'habito'];
+  const T = [['idea', 'Cafeterías top'], ['vídeo', '3 trucos de edición'], ['evento', 'Rodaje · 09:30'], ['dato', '+12 % alcance'], ['hábito', 'Gym · 19:00'], ['idea', 'Q&A 10K'], ['vídeo', 'Guía de Lisboa'], ['evento', 'Publicar · 18:00']];
+  let back = '', front = '';
+  const N = 34, cx = 960, cy = 560, rx = 900, ry = 330, tilt = -10 * Math.PI / 180;
+  for (let i = 0; i < N; i++) {
+    const th = (i / N) * Math.PI * 2 + rnd() * .15, ex = rx * Math.cos(th), ey = ry * Math.sin(th);
+    const x = cx + ex * Math.cos(tilt) - ey * Math.sin(tilt), y = cy + ex * Math.sin(tilt) + ey * Math.cos(tilt);
+    const depth = Math.sin(th), w = 150 + (depth + 1) * 85, bl = depth > .55 ? 4 + depth * 5 : depth < -.4 ? 3 : 0;
+    const tx = -rx * Math.sin(th), ty = ry * Math.cos(th), ang = Math.atan2(ty, tx) * 180 / Math.PI + tilt * 180 / Math.PI;
+    const [l, t] = T[i % T.length];
+    const card = streak(x, y + w * .08, 180 + (depth + 1) * 150, ang, '212,245,60', .25 + (depth + 1) * .15, 2 + depth * 2) + glass(x - w / 2, y - w * .12, w, K[i % 5], l, t, { rot: ang * .25, blur: bl, o: depth < -.3 ? .55 : .95 });
+    if (depth > 0 && Math.abs(x - cx) < 560 && Math.abs(y - cy) < 200) continue;
+    (depth > 0 ? (front += card) : (back += card));
+  }
+  return `<div class="abs bg-ink" style="inset:0"></div>
   ${laptop('desk-dark-home', -120, 560, 760, 'perspective(2000px) rotateY(38deg) rotateZ(-6deg)', 4)}
   ${phone('phone-dark-analytics', 1500, 90, 300, 'perspective(1800px) rotateY(-34deg) rotateZ(10deg)', ';filter:blur(3px)')}
-  ${[0, 1, 2, 3].map((i) => `<div class="abs cool" style="left:${300 - i * 46}px;right:0;top:395px;text-align:center;font-size:300px;color:var(--lime);opacity:${i ? 0.16 / i : 1};filter:blur(${i * 6}px)">Publica<span class="dot">${i ? '.' : '.'}</span></div>`).reverse().join('')}
-  ${sparks(90, [0, 0, 1920, 1080], 3, '212,245,60')}
-  ${tc('0:46,5 · CLÍMAX: «CREA · PLANIFICA · PUBLICA · CRECE»')}${end}`;
+  ${back}
+  ${[0, 1, 2, 3].map((i) => `<div class="abs cool" style="left:${300 - i * 46}px;right:0;top:395px;text-align:center;font-size:300px;color:var(--lime);opacity:${i ? 0.16 / i : 1};filter:blur(${i * 6}px)">Publica<span class="dot">.</span></div>`).reverse().join('')}
+  ${front}
+  ${sparks(70, [0, 0, 1920, 1080], 3, '212,245,60')}
+  ${tc('0:46,5 · CLÍMAX: TORBELLINO DE TARJETAS · «CREA · PLANIFICA · PUBLICA · CRECE»')}${end}`;
+};
 FR.F13 = (v) => {
   if (v) return `<div class="abs bg-ink" style="inset:0"></div>
     ${pool(540, 1420, 1000, 300, '212,245,60', .35)}
     ${phone('phone-dark-home', 610, 1180, 420, 'perspective(2200px) rotateY(-18deg) rotateZ(4deg)', ';filter:blur(5px);opacity:.55')}
     <img class="abs" src="${B}kroopy-app-icon-512.png" style="left:${540 - 120}px;top:420px;width:240px;border-radius:56px;box-shadow:0 0 90px rgba(212,245,60,.45)">
     <img class="abs" src="${B}kroopy-logo-white.png" style="left:${540 - 330}px;top:730px;width:660px">
-    <div class="abs cool" style="left:0;right:0;top:960px;text-align:center;font-size:110px">Todo encaja<span class="dot">.</span></div>
+    <div class="abs cool" style="left:0;right:0;top:960px;text-align:center;font-size:104px">Todo en su sitio<span class="dot">.</span></div>
     <div class="pill pill--lime" style="left:50%;top:1150px;transform:translateX(-50%);font-size:40px;padding:24px 48px">kroopy.es</div>
     ${tc('0:57 · ESCENA 6 · FINAL')}${end}${safe()}`;
   return `<div class="abs bg-ink" style="inset:0"></div>
@@ -284,7 +344,7 @@ FR.F13 = (v) => {
   ${phone('phone-dark-home', 1290, 120, 360, 'perspective(2200px) rotateY(-20deg) rotateX(4deg) rotateZ(2deg)')}
   <img class="abs" src="${B}kroopy-app-icon-512.png" style="left:170px;top:250px;width:170px;border-radius:40px;box-shadow:0 0 80px rgba(212,245,60,.4)">
   <img class="abs" src="${B}kroopy-logo-white.png" style="left:380px;top:282px;width:500px">
-  <div class="abs cool" style="left:170px;top:520px;font-size:150px">Todo encaja<span class="dot">.</span></div>
+  <div class="abs cool" style="left:170px;top:520px;font-size:140px">Todo en su sitio<span class="dot">.</span></div>
   <div class="pill pill--lime" style="left:170px;top:760px;font-size:36px;padding:22px 44px">kroopy.es</div>
   ${tc('0:57,0 · ESCENA 6 · PLANO FINAL QUIETO')}${end}`;
 };
@@ -294,7 +354,7 @@ FR.V01 = () => `<div class="abs bg-black" style="inset:0"></div>
   ${tc('0:00,6 · 9:16')}${end}${safe()}`;
 FR.V06 = () => `<div class="abs bg-ink" style="inset:0"></div>
   ${pool(540, 1500, 1000, 300, '212,245,60', .55)}
-  ${rings({ cx: 540, cy: 1000, r: 420, w: 14, squash: .3, rot: -76, sep: 520, glow: .8, id: 'v', opacity: .5 })}
+  ${[0, 1, 2, 3].map((i) => glass(640, 600 + i * 120, 300, ['idea', 'video', 'fecha', 'habito'][i], ['idea', 'vídeo', 'evento', 'hábito'][i], ['Cafeterías top', '3 trucos de edición', 'Rodaje · 09:30', 'Gym · 19:00'][i], { o: .35, blur: 2 })).join('')}
   <div class="abs" style="left:90px;top:260px"><div class="cool" style="font-size:104px">Tu estudio<br>de creador<span class="dot">.</span></div></div>
   ${phone('phone-dark-home', 320, 540, 420, 'perspective(2200px) rotateY(-16deg) rotateX(5deg)')}
   ${chip('progreso-semanal', 560, 1140, 380, 'perspective(1800px) rotateY(-16deg) translateZ(160px)')}

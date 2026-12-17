@@ -1,11 +1,12 @@
-// Renderiza propuesta-v1.html a PDF (páginas de 1920×1080).
-// Uso, desde kroopy-anuncio-60s/:  NODE_PATH=$(npm root -g) node propuesta/render-propuesta.cjs
+// Renderiza propuesta-<versión>.html a PDF (páginas de 1920×1080). Por defecto, la v2.
+// Uso, desde kroopy-anuncio-60s/:  [V=v2] NODE_PATH=$(npm root -g) node propuesta/render-propuesta.cjs [--png carpeta]
 const path = require('path');
 const { chromium } = require('playwright');
+const V = process.env.V || 'v2';
 
 (async () => {
-  const html = path.resolve(__dirname, 'propuesta-v1.html');
-  const out = path.resolve(__dirname, 'KROOPY-anuncio-60s-propuesta-v1.pdf');
+  const html = path.resolve(__dirname, `propuesta-${V}.html`);
+  const out = path.resolve(__dirname, `KROOPY-anuncio-60s-propuesta-${V}.pdf`);
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   await page.goto('file://' + html);

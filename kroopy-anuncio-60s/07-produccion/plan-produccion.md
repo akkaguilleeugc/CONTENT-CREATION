@@ -1,4 +1,4 @@
-# Plan de producción · KROOPY «Todo encaja»
+# Plan de producción v2 · KROOPY «Todo en su sitio»
 
 ## Con qué se hace (y qué no)
 Este entorno es un contenedor Linux en la nube: **no tiene After Effects, Cinema 4D ni GPU**. Lo digo claro para que sepas cómo se hace la
@@ -7,12 +7,12 @@ imagen y qué recibes.
 | Pide el encargo | Cómo lo hago aquí |
 |---|---|
 | Animación por fotogramas clave, editor de gráficas, curvas propias | Una **línea de tiempo en código** (HTML/CSS/JS) con curvas Bézier y muelles por propiedad, la misma técnica del anuncio de KROO. Cada valor y cada clave se pueden editar en un solo archivo. |
-| 3D (móvil realista, anillos, logo 3D, cámaras) | **three.js (WebGL)**: materiales físicos, reflejos con mapa de entorno, sombras, profundidad de campo, brillo, cámara 3D con lente de 50 mm. El móvil se modela por código (marco de aluminio, cristal, cámara) con las pantallas reales de KROOPY. |
+| 3D (móvil realista, tarjetas de cristal, montaje isométrico, cámaras) | **three.js (WebGL)**: materiales físicos, reflejos con mapa de entorno, sombras, profundidad de campo, brillo, cámara 3D con lente de 50 mm. El móvil se modela por código (marco de aluminio, cristal, cámara) con las pantallas reales de KROOPY. |
 | Desenfoque de movimiento | Real: cada fotograma mezcla varios subfotogramas (acumulación), no un filtro. |
-| Partículas, luz, cristal líquido, máscaras animadas | Sistemas propios en WebGL y Canvas (partículas, refracción de la lente, barridos líquidos, máscaras de anillo). |
+| Partículas, luz, cristal líquido, máscaras animadas | Sistemas propios en WebGL y Canvas (partículas, tarjetas con física y estela, barridos líquidos, máscaras). |
 | Render | Fotograma a fotograma en Chromium sin pantalla, a **3840×2160** y **1080×1920**, 30 fps; después **ffmpeg** (H.264 High, MP4). |
 | Proyecto editable de After Effects | **No puedo crear un .aep real** sin After Effects. Opciones: (a) el **proyecto en código** (regenera todo); (b) **pases por capas** (fondo, 3D, interfaz, tipografía, efectos) en secuencias PNG con transparencia para montarlos en AE; (c) un **script .jsx** que reconstruye en AE las composiciones de tipografía y las claves (sin probar, porque aquí no hay AE). |
-| Proyecto de Blender o Cinema 4D | Entrego los modelos en **.glb** (móvil, portátil, anillos, logo 3D), que se abren en Blender y Cinema 4D. No renderizo en Blender: sin GPU, 3.600 fotogramas a 4K tardarían días. |
+| Proyecto de Blender o Cinema 4D | Entrego los modelos en **.glb** (móvil, portátil, tarjeta de cristal, icono 3D), que se abren en Blender y Cinema 4D. No renderizo en Blender: sin GPU, 3.600 fotogramas a 4K tardarían días. |
 
 ## Fases y aprobaciones
 | Fase | Qué | Espera tu aprobación |
