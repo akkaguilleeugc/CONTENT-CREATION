@@ -120,6 +120,8 @@ const E = {
   brand: (u) => { if (u <= 0) return 0; if (u >= 1) return 1; let s = u; for (let k = 0; k < 8; k++) { const x = 3 * (1 - s) ** 2 * s * 0.16 + 3 * (1 - s) * s * s * 0.3 + s ** 3; const dx = 3 * (1 - s) ** 2 * 0.16 + 6 * (1 - s) * s * (0.3 - 0.16) + 3 * s * s * (1 - 0.3); s = clamp(s - (x - u) / (dx || 1e-6)); } return 3 * (1 - s) ** 2 * s * 1 + 3 * (1 - s) * s * s * 1 + s ** 3; },
 };
 const pr = (t, a, b, e = E.out) => e(clamp((t - a) / (b - a)));
+/** de 0 a 1 entre a y b, suave en los dos extremos (smoothstep) */
+const sm = (a, b, u) => { const x = clamp((u - a) / (b - a)); return x * x * (3 - 2 * x); };
 /** muelle: 0 → 1 con rebote (f en Hz, z amortiguación) */
 const spr = (t, a, f = 1.8, z = 0.5) => { const x = t - a; if (x <= 0) return 0; const w = 2 * Math.PI * f; return 1 - Math.exp(-z * w * x) * (Math.cos(w * Math.sqrt(1 - z * z) * x) + (z / Math.sqrt(1 - z * z)) * Math.sin(w * Math.sqrt(1 - z * z) * x)); };
 const vis = (t, a, b, fi = 0.3, fo = 0.3) => Math.min(pr(t, a, a + fi), 1 - pr(t, b - fo, b, E.io));
@@ -185,12 +187,13 @@ const pill = (parent, cls, html, fs) => mk('div', 'a pill ' + cls, parent, html,
 function blob(parent, w, h, col) { return mk('div', 'blob', parent, null, `width:${w}px;height:${h}px;background:${col}`); }
 /** Estela de movimiento: se dibuja detrás de algo que vuela, en la dirección contraria a su movimiento. */
 function streak(parent, col = '212,245,60') { return mk('div', 'streak', parent, null, `background:linear-gradient(90deg,rgba(${col},0),rgba(${col},.75))`); }
-function drawStreak(el, p, q, k = 0.09, max = 520, o = 1, th = 4) {
+function drawStreak(el, p, q, k = 0.09, max = 520, o = 1, th = 4, bl = 0) {
   const dx = p.x - q.x, dy = p.y - q.y, v = Math.hypot(dx, dy) * D.fps;
   const len = Math.min(max, v * k);
   if (len < 18 || o <= 0.01) { hide(el); return; }
   el.style.width = len.toFixed(1) + 'px'; el.style.height = th + 'px';
-  put(el, { x: p.x, y: p.y, z: p.z || 0, rz: Math.atan2(dy, dx) * 180 / Math.PI, ax: 1, o: clamp(o * (len / 200)) });
+  // bl > 0: estela más suave que la de serie (blur 2 px de la clase), a juego con lo desenfocada que va su tarjeta
+  put(el, { x: p.x, y: p.y, z: p.z || 0, rz: Math.atan2(dy, dx) * 180 / Math.PI, ax: 1, o: clamp(o * (len / 200)), blur: bl > 0 ? 2 + bl : 0 });
 }
 /** Algo que vuela con desenfoque de movimiento simulado: copias «fantasma» detrás y una estela. */
 function flyer(parent, makeEl, { ghosts = 2, col = '212,245,60', trail = true } = {}) {
@@ -199,13 +202,14 @@ function flyer(parent, makeEl, { ghosts = 2, col = '212,245,60', trail = true } 
   const el = makeEl(parent);
   return { el, gh, st };
 }
-function drawFly(f, fn, t, { gap = 0.016, go = 0.32, sk = 0.09, smax = 520, so = 0.8 } = {}) {
+// sth/sbl/sbf: grosor de la estela, desenfoque extra y cuánto del desenfoque de la tarjeta hereda; p.so la atenúa fotograma a fotograma
+function drawFly(f, fn, t, { gap = 0.016, go = 0.32, sk = 0.09, smax = 520, so = 0.8, sth = 4, sbl = 0, sbf = 0 } = {}) {
   const p = fn(t), q = fn(t - 1 / D.fps);
   put(f.el, p);
   const v = Math.hypot(p.x - q.x, p.y - q.y) * D.fps;
   const amt = clamp((v - 250) / 1400);
   f.gh.forEach((g, i) => { const r = fn(t - gap * (i + 1)); put(g, { ...r, o: (r.o ?? 1) * go * amt / (i + 1), blur: (r.blur || 0) + 2 + i * 2 }); });
-  if (f.st) drawStreak(f.st, p, q, sk, smax, (p.o ?? 1) * so);
+  if (f.st) drawStreak(f.st, p, q, sk, smax, (p.o ?? 1) * (p.so ?? 1) * so, sth, sbl + sbf * (p.blur || 0));
 }
 /** Título que aparece palabra a palabra con la voz. Devuelve los spans de palabra. */
 function title(parent, lines, size, { cls = 'disp', align = 'left', color = '#fff', lh = 0.98 } = {}) {
@@ -304,7 +308,11 @@ scene(0, T.ice + 0.05, (root) => {
   // la tarjeta que llega a cámara: su cara blanca es el fondo Ice de la escena 2 (corte por coincidencia)
   const hero = iceCard(root, 'nota', 'notas', 'Idea para el sábado…', 420);
   const fill = mk('div', 'layer', root, null, 'background:linear-gradient(180deg,#f6fbff,#e6f0fb)');
-  return { els, size, step, arrow, shards, hero, drum, fill };
+  // 9:16: la cara de la tarjeta se tiñe del color del fondo desde dentro (sigue su silueta aunque aún esté girada) y,
+  // ya plana, el fondo crece desde su rectángulo exacto, con sus mismas esquinas
+  const tint = mk('div', null, hero, null, 'position:absolute;inset:-1.5px;border-radius:inherit;opacity:0');
+  const fillV = mk('div', null, root, null, `position:absolute;display:none;background:linear-gradient(180deg,#f6fbff,#e6f0fb) no-repeat;background-size:${W}px ${H}px`);
+  return { els, size, step, arrow, shards, hero, drum, fill, tint, fillV, heroR: 420 * 0.07 };
 }, (t, x) => {
   const cx = L(640, 250), cy = H / 2;
   // índice del tambor: un salto con muelle en cada palabra, y después se acelera sin parar
@@ -342,17 +350,28 @@ scene(0, T.ice + 0.05, (root) => {
   if (t >= h0) {
     const u = clamp((t - h0) / (h1 - h0));
     const s = 0.45 * Math.exp(Math.log(L(13, 17) / 0.45) * E.in2(u));
-    put(x.hero, { x: mix(cx + L(420, 300), W / 2, E.out(u)), y: mix(cy + L(-40, -120), H / 2 + L(60, 40), E.out(u)), z: 0, rz: mix(-18, 0, E.out(u)), rx: mix(25, 0, u) * (1 - pr(u, 0.6, 0.8)), s, o: 1 });
+    // en 9:16 la tarjeta queda del todo plana y recta en u = 0,72, que es cuando el fondo toma su rectángulo
+    const fz = V ? E.out(clamp(u / 0.72)) : E.out(u), fx = V ? 1 - pr(u, 0.5, 0.72) : 1 - pr(u, 0.6, 0.8);
+    put(x.hero, { x: mix(cx + L(420, 300), W / 2, E.out(u)), y: mix(cy + L(-40, -120), H / 2 + L(60, 40), E.out(u)), z: 0, rz: mix(-18, 0, fz), rx: mix(25, 0, u) * fx, s, o: 1 });
     if (!V) put(x.fill, { x: 0, y: 0, ax: 0, ay: 0, o: pr(u, 0.8, 0.97, E.in2) });
-    else if (u < 0.6) hide(x.fill);
     else {
-      // en vertical la tarjeta (apaisada) no llega a cubrir el plano: el fondo hielo crece desde su silueta hasta llenarlo
-      const r = x.hero.getBoundingClientRect(), v = pr(u, 0.6, 0.95, E.io);
-      const ins = [Math.max(r.top, 0), Math.max(W - r.right, 0), Math.max(H - r.bottom, 0), Math.max(r.left, 0)].map((d) => (d * (1 - v)).toFixed(1) + 'px');
-      x.fill.style.clipPath = `inset(${ins.join(' ')} round ${(36 * (1 - v)).toFixed(1)}px)`;
-      put(x.fill, { x: 0, y: 0, ax: 0, ay: 0, o: pr(u, 0.6, 0.72) });
+      // en vertical la tarjeta (apaisada) no llega a cubrir el plano. Antes el relleno salía de la caja que la contiene
+      // (más grande que la tarjeta mientras gira) y asomaba un halo rectangular; ahora: 1) la cara de la tarjeta se tiñe
+      // del color del fondo desde dentro; 2) ya plana, el fondo arranca de su rectángulo exacto y crece hasta llenar el plano
+      hide(x.fill);
+      const r = x.hero.getBoundingClientRect();
+      const ice = (y) => `rgb(${[[246, 230], [251, 240], [255, 251]].map(([a, b]) => Math.round(a + (b - a) * clamp(y / H))).join(',')})`;
+      x.tint.style.opacity = pr(u, 0.56, 0.7).toFixed(3);
+      x.tint.style.background = `linear-gradient(180deg,${ice(r.top)},${ice(r.bottom)})`;
+      if (u < 0.72) x.fillV.style.display = 'none';
+      else {
+        const v = pr(u, 0.72, 0.96, E.io);
+        const l = r.left * (1 - v), tp = r.top * (1 - v), rt = r.right + (W - r.right) * v, bt = r.bottom + (H - r.bottom) * v;
+        Object.assign(x.fillV.style, { display: '', left: l.toFixed(1) + 'px', top: tp.toFixed(1) + 'px', width: (rt - l).toFixed(1) + 'px', height: (bt - tp).toFixed(1) + 'px',
+          borderRadius: (x.heroR * s * (1 - v)).toFixed(1) + 'px', backgroundPosition: `${(-l).toFixed(1)}px ${(-tp).toFixed(1)}px` });
+      }
     }
-  } else { hide(x.hero); hide(x.fill); }
+  } else { hide(x.hero); hide(x.fill); x.fillV.style.display = 'none'; }
 });
 
 // ===== 2 · El caos (tema Ice) y «Hasta hoy.» (0:07,4–0:14,2) =====
@@ -466,6 +485,8 @@ scene(T.drop, T.f[0] + 0.02, (root) => {
   const ch1 = chipImg(cam, 'progreso-semanal', L(380, 400));
   const ch2 = chipImg(cam, 'kroo-plan-movil', L(400, 420));
   const ch3 = pill(cam, 'pill--glass', '<span style="width:12px;height:12px;border-radius:50%;background:var(--lime);box-shadow:0 0 14px var(--lime)"></span>Hoy: 5 tareas, 1 grabación', L(24, 26));
+  // en 9:16 la pastilla queda sobre el móvil (por encima de la franja de abajo): fondo opaco como las tarjetas, o se transparentaba el icono de Kroo
+  if (V) Object.assign(ch3.style, { background: '#151b26', borderColor: 'rgba(255,255,255,.14)', boxShadow: '0 30px 60px rgba(0,0,0,.5)' });
   const kick = mk('div', 'a kicker', top, 'KROOPY');
   const t6 = title(top, ['Tu estudio', 'de creador.'], L(112, 104));
   const t6b = title(top, ['Todo junto, por fin.'], L(42, 46), { cls: 'sub' });
@@ -508,9 +529,10 @@ scene(T.drop, T.f[0] + 0.02, (root) => {
   const gl = pr(t, 18.1, 19.2, E.io);
   x.ph._glare.style.left = (-50 + 160 * gl).toFixed(1) + '%';
   const peel = (el, t0, tx, ty, tz, ry) => { const u = spr(t, t0, 1.5, 0.6); put(el, { x: mix(PX, tx, u), y: mix(PY, ty, u), z: mix(-40, tz, clamp(u)), ry: mix(rot, ry, clamp(u)), s: mix(0.5, 1, clamp(u)), o: clamp((t - t0) * 6) }); };
-  peel(x.ch1, wt(6, 1) + 0.2, L(1560, 770), L(270, 1250), 120, -18);
-  peel(x.ch2, wt(6, 3) + 0.15, L(860, 330), L(720, 1390), 180, -14);
-  peel(x.ch3, wt(6, 5), L(1550, 745), L(790, 1500), 140, -18);
+  // en 9:16 los tres quedan por encima de los 420 px de abajo, donde TikTok y Reels ponen el texto y los botones
+  peel(x.ch1, wt(6, 1) + 0.2, L(1560, 770), L(270, 1150), 120, -18);
+  peel(x.ch2, wt(6, 3) + 0.15, L(860, 330), L(720, 1285), 180, -14);
+  peel(x.ch3, wt(6, 5), L(1550, 745), L(790, 1370), 140, -18);
   put(x.kick, { x: L(132, 84), y: L(330, 270), ax: 0, ay: 0.5, o: pr(t, 17.0, 17.5) });
   put(x.t6.el, { x: L(130, 80), y: L(470, 410), ax: 0, ay: 0.5, o: 1 });
   drawTitle(x.t6, [wt(6, 0), wt(6, 1), wt(6, 2), wt(6, 3)], t);
@@ -543,22 +565,35 @@ function featScene(i, build, draw) {
     draw(t, x, a, b);
   });
 }
-// tarjetas que cruzan el plano en cada cambio de función
-scene(T.f[0] - 0.5, T.f[4] + 0.5, (root) => {
+// tarjetas que cruzan el plano en cada cambio de función (su capa se pasa delante de las cinco escenas más abajo)
+const cruces = scene(T.f[0] - 0.5, T.f[4] + 0.5, (root) => {
   const K = [['idea', 'idea', 'Ruta de cafeterías'], ['video', 'vídeo', '3 trucos de edición'], ['fecha', 'evento', 'Rodaje · 09:30'],
     ['dato', 'dato', '224,1K visualizaciones'], ['habito', 'hábito', 'Gym · 19:00']];
-  return { cards: K.map((k) => flyer(root, (p) => glass(p, k[0], k[1], k[2], L(560, 520)), { ghosts: 3 })) };
+  // ancho mínimo común y, si el título no cabe, la tarjeta crece: «224,1K visualizaciones» salía cortado («visualizacion…»)
+  return { cards: K.map((k) => flyer(root, (p) => glass(p, k[0], k[1], k[2], L(560, 520), 'glass', `width:max-content;min-width:${L(560, 520)}px`), { ghosts: 3 })) };
 }, (t, x) => {
   x.cards.forEach((f, i) => {
     const tc = T.f[i], d = DIRS[i];
+    // recorrido justo para que la tarjeta entre y salga entera por fuera del cuadro: en diagonal (y en 9:16 en horizontal)
+    // asomaba quieta en una esquina al empezar y al acabar desaparecía de golpe a medio salir. Nunca más corto que antes.
+    if (!f.sz) { const d0 = f.el.style.display; f.el.style.display = ''; f.sz = [f.el.offsetWidth, f.el.offsetHeight]; f.el.style.display = d0; }
+    const S = 1.6, R = 8 * Math.PI / 180, M = 40;
+    const bw = (f.sz[0] * Math.cos(R) + f.sz[1] * Math.sin(R)) * S / 2, bh = (f.sz[1] * Math.cos(R) + f.sz[0] * Math.sin(R)) * S / 2;
+    const k = d.length === 3 ? 0 : Math.max(0.75, Math.min(d[0] ? (W / 2 + bw + M) / (Math.abs(d[0]) * W) : 9, d[1] ? (H / 2 + bh + M) / (Math.abs(d[1]) * H) : 9));
     drawFly(f, (tt) => {
       const u = clamp((tt - (tc - 0.3)) / 0.55), e = E.io(u);
       if (d.length === 3) {
         const z = d[2] < 0 ? mix(900, -2600, e) : mix(-1800, 1100, e);   // alejándose (calendario → analítica) o acercándose (analítica → hábitos)
-        return { x: W / 2 + mix(-60, 60, e), y: H / 2 + mix(40, -40, e), z, rz: mix(-12, 10, e), o: u > 0 && u < 1 ? Math.sin(Math.PI * u) : 0, blur: Math.abs(z) / 260 };
+        // la que se aleja se apaga mientras entra desenfocada la analítica (no se queda diminuta flotando sobre ella ya nítida);
+        // la que se acerca aparece cuando la analítica ya se desenfoca (en 9:16 nacía encima de «Tema: Lifestyle») y se va antes de taparlo todo
+        const o = u <= 0 || u >= 1 ? 0 : d[2] < 0 ? sm(0, 0.3, u) * (1 - sm(0.5, 0.72, u)) : sm(0.3, 0.48, u) * (1 - sm(0.66, 0.88, u));
+        return { x: W / 2 + mix(-60, 60, e), y: H / 2 + mix(40, -40, e), z, rz: mix(-12, 10, e), o, blur: Math.abs(z) / 260 };
       }
-      return { x: W / 2 + d[0] * mix(-1, 1, e) * W * 0.75, y: H / 2 + d[1] * mix(-1, 1, e) * H * 0.75, s: 1.6, rz: d[0] ? mix(8, -8, e) : mix(-6, 6, e), o: u > 0 && u < 1 ? 1 : 0, blur: Math.sin(Math.PI * u) * 3 };
-    }, t, { gap: 0.02, go: 0.45, sk: 0.11, smax: 700 });
+      const px = W / 2 + d[0] * mix(-1, 1, e) * W * k, py = H / 2 + d[1] * mix(-1, 1, e) * H * k;
+      // la estela se apaga en cuanto el centro de la tarjeta sale del cuadro: no se queda colgando sola del borde
+      const out = Math.max(0, -px, px - W, -py, py - H);
+      return { x: px, y: py, s: S, rz: d[0] ? mix(8, -8, e) : mix(-6, 6, e), o: u > 0 && u < 1 ? 1 : 0, blur: Math.sin(Math.PI * u) * 3, so: clamp(1 - out / 60) };
+    }, t, { gap: 0.02, go: 0.45, sk: 0.11, smax: 700, sth: 6, sbl: 2, sbf: 1.5 });
   });
 }, 1400);
 
@@ -623,14 +658,20 @@ featScene(1, (cam, top) => {
 // 4.3 Calendario
 featScene(2, (cam, top) => {
   const lap = laptop(cam, 'desk-dark-calendar', L(980, 860));
-  const ph = phone(cam, 'phone-dark-calendar', L(360, 430));
+  // el móvil va en una capa 3D propia, encima de la del portátil, con la misma cámara: así se pinta siempre delante.
+  // En la misma capa, Chromium no siempre podía ordenarlos (el portátil lleva desenfoque y no se puede partir por el plano
+  // del móvil) y en el render salía el portátil por delante: tapaba la primera columna del calendario (16:9) y la
+  // cabecera del móvil (9:16)
+  const cam2 = mk('div', 'layer p3'); top.before(cam2);
+  const ph = phone(cam2, 'phone-dark-calendar', L(360, 430));
   // capa 3D propia por encima del portátil y del móvil: lo que se arrastra no se mete nunca dentro de una pantalla
   const ov = mk('div', 'layer p3', top, null, 'perspective:2200px');
   const ev = [['fecha', 'evento', 'Rodaje · 09:30'], ['idea', 'publicar', 'Jueves · 18:00']].map((e) => flyer(ov, (p) => glass(p, e[0], e[1], e[2], L(330, 320)), { ghosts: 1 }));
   const rings = [0, 1].map(() => mk('div', 'a', ov, null, 'width:360px;height:120px;border-radius:30px;border:3px solid rgba(212,245,60,.9);box-shadow:0 0 40px rgba(212,245,60,.5)'));
   const tt = title(top, ['Organiza tu semana,', 'arrastrando.'], L(96, 84));
-  return { lap, ph, ev, rings, tt };
+  return { lap, ph, ev, rings, tt, cam2 };
 }, (t, x) => {
+  x.cam2.style.transform = x.cam.style.transform;   // la misma cámara que la capa del portátil
   put(x.lap, { x: L(860, 565), y: L(678, 750), ry: 16, rx: 4, blur: L(1.5, 3), o: L(1, 0.55) });
   put(x.ph, { x: L(1440, 540), y: L(590, 1170), ry: -18, rx: 4 });   // 16:9: el móvil tapa con claridad el canto del portátil
   // mismas celdas de la pantalla del calendario que antes (medidas sobre el portátil ya reducido)
@@ -739,6 +780,9 @@ featScene(4, (cam, top) => {
   put(x.t2.el, { x: L(114, 84), y: L(372, 540), ax: 0, ay: 0.5 });
   drawTitle(x.t2, [wt(11, 4), wt(11, 5), wt(11, 6)], t, { blur: 8 });
 });
+// la tarjeta que cruza va por delante de las escenas de función: su capa se creó antes que ellas y el móvil o el portátil
+// la tapaban a medio cruce; la que se acerca a cámara (analítica → hábitos) solo asomaba el icono por un lado del móvil
+world.appendChild(cruces);
 
 // ===== 5 · Clímax: KROO ordena el día y el torbellino de tarjetas (0:39,9–0:51,9) =====
 scene(T.isla - 0.05, T.crea[0] + 0.4, (root) => {

@@ -164,6 +164,8 @@ const TRAD = `(o, ES, TAGS) => { const go = (x) => { if (Array.isArray(x)) retur
           else if (PRIO[t.toLowerCase()] && e.closest('.prio')) e.textContent = PRIO[t.toLowerCase()];
         }
         document.querySelectorAll('.prio span[style*="capitalize"]').forEach((e) => (e.style.textTransform = 'none'));
+        // la agenda pone en mayúscula cada palabra de su subtítulo («Evento · Día De Grabación»): en español no va así
+        document.querySelectorAll('.agenda__meta[style*="capitalize"]').forEach((e) => (e.style.textTransform = 'none'));
       });
       await p.waitForTimeout(150);
       await p.screenshot({ path: path.join(OUT, `${name}${r === '/' ? '-home' : r.replace('/', '-')}.png`) });
