@@ -45,7 +45,7 @@ Primero se grabó la v3 (abajo). Al escucharla comentaste dos cosas:
 ### Voces y modelo
 | Papel | Voz de ElevenLabs | voice_id | Notas |
 |---|---|---|---|
-| **KROO** | **GUILLE**: tu clon profesional, castellano | `FlzIUXBUk0AteLf7qBH9` | KROO siempre usa esta voz |
+| **KROO** | **GUILLE**: tu clon profesional, castellano | En la variable `ELEVENLABS_VOICE_ID` | KROO siempre usa esta voz |
 | **PERSONA** | **Álvaro**: «Cercano y claro», unos 25 años, castellano | `3xATW5paiEuC6JI5e3fg` | Voz de la biblioteca de ElevenLabs |
 
 **Modelo: Eleven v4.** Lo elegí en lugar de Multilingual v2, que es el que usa la app KROO por defecto (`kroo/src/store.ts`). El motivo es que v4
