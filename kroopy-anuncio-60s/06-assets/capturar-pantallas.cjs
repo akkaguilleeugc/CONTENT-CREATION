@@ -1,10 +1,46 @@
 // Real KROOPY screens with Spanish demo data, for the 60 s ad proposal.
 // Uso: con «npx vite --port 5182 --strictPort» en marcha en la raíz del repo,
-//   NODE_PATH=$(npm root -g) node kroopy-anuncio-60s/06-assets/capturar-pantallas.cjs kroopy-anuncio-60s/06-assets/screens
+//   NODE_PATH=$(npm root -g) node kroopy-anuncio-60s/06-assets/capturar-pantallas.cjs kroopy-anuncio-60s/06-assets/screens [kroopy-anuncio-60s/06-assets/ui]
+// Con la segunda carpeta, además recorta elementos sueltos de la interfaz (PNG con esquinas transparentes, al borde exacto del elemento).
 const { chromium } = require('playwright');
 const path = require('path');
 const BASE = 'http://localhost:5182';
 const OUT = process.argv[2] || path.join(__dirname, 'shots');
+const UI = process.argv[3];
+// recortes: [archivo, texto que contiene, selector del elemento, preparación]
+const CROPS = {
+  'desk-dark/studio': [['kanban-tarjeta', 'Por qué dejé de perseguir', '.kcard']],
+  'desk-dark/analytics': [['que-te-funciona-1', 'Tema: Lifestyle', '.ww__item'], ['que-te-funciona-2', 'Plataforma: TikTok', '.ww__item'],
+    ['que-te-funciona-3', 'Formato: Vídeo vertical', '.ww__item'], ['que-te-funciona-4', 'Día: martes', '.ww__item']],
+  'desk-dark/': [['progreso-semanal', 'Progreso semanal', '.panel.weekly', 'aros']],
+  'phone-dark/': [['kroo-plan-movil', 'Deja que Kroo', '.panel.kroo-week']],
+};
+async function recorta(p, file, txt, sel, prep) {
+  const h = await p.evaluateHandle(({ txt, sel, prep }) => {
+    const leaf = [...document.querySelectorAll('body *')].find((e) => !e.children.length && (e.textContent || '').includes(txt));
+    const el = leaf && leaf.closest(sel);
+    if (!el) return null;
+    if (prep === 'aros') {       // solo la cabecera y los cuatro aros, sin la gráfica de debajo
+      for (let n = el.querySelector('.rings').nextElementSibling; n; n = n.nextElementSibling) n.style.display = 'none';
+      el.style.height = 'auto'; el.style.alignSelf = 'start';
+    }
+    // todo lo que hay detrás del elemento, transparente; fuera lo fijo (barra de abajo, botón de KROO)
+    const st = document.createElement('style');
+    st.textContent = '.rc-anc::before,.rc-anc::after{display:none!important}html,body{background:transparent!important}';
+    document.head.appendChild(st);
+    for (let a = el.parentElement; a; a = a.parentElement) {
+      a.classList.add('rc-anc');
+      for (const [k, v] of [['background', 'transparent'], ['box-shadow', 'none'], ['backdrop-filter', 'none'], ['border-color', 'transparent']]) a.style.setProperty(k, v, 'important');
+    }
+    for (const e of document.querySelectorAll('body *')) if (!e.contains(el) && !el.contains(e) && getComputedStyle(e).position === 'fixed') e.style.visibility = 'hidden';
+    el.scrollIntoView({ block: 'center' });
+    return el;
+  }, { txt, sel, prep });
+  const el = h.asElement();
+  if (!el) { console.log('recorte no encontrado:', file); return; }
+  await p.waitForTimeout(300);
+  await el.screenshot({ path: path.join(UI, file + '.png'), omitBackground: true });
+}
 const ES = {
   '24h in Madrid with a €50 budget': '24 h en Madrid con 50 €',
   '3 editing tricks that doubled my retention': '3 trucos de edición que duplicaron mi retención',
@@ -35,7 +71,34 @@ const ES = {
   'Publish 12 videos this month': 'Publicar 12 vídeos este mes',
   'Reach 10K followers on TikTok': 'Llegar a 10K en TikTok',
   '2 long-form YouTube videos': '2 vídeos largos de YouTube',
+  // hábitos, descripciones, etiquetas y registros de analítica (se ven en el móvil y el portátil)
+  'Record content': 'Grabar contenido',
+  'Read 20 pages': 'Leer 20 páginas',
+  'Workout': 'Entreno',
+  'Review analytics': 'Revisar analítica',
+  'Challenge format: every euro on screen, tally at the end.': 'Formato reto: cada euro en pantalla y la cuenta al final.',
+  'Lights, mic, arm — real costs and what I would skip.': 'Luces, micro y brazo: lo que cuesta de verdad y lo que me ahorraría.',
+  'Pattern interrupts, J-cuts, captions in the safe zone.': 'Cortes de ritmo, cortes en J y subtítulos en la zona segura.',
+  'Reach + follows': 'Alcance + seguidores',
+  'Colour pass': 'Color', 'Captions': 'Subtítulos', 'Export 4K': 'Exportar en 4K',
+  'Weekend in Porto (carousel)': 'Finde en Oporto (carrusel)',
+  'Studio lights explained': 'Las luces de mi estudio',
+  'Day in my life — launch week': 'Un día conmigo: semana de lanzamiento',
+  'My first brand deal (story time)': 'Mi primera colaboración (storytime)',
+  'Desk tour (old)': 'Tour del escritorio (antiguo)',
+  'Q&A teaser': 'Avance de las preguntas',
+  'Wide establishing shot of the street': 'Plano general de la calle',
+  'Close-up latte art pour': 'Primer plano del arte latte',
+  'Talking head intro': 'Intro hablando a cámara',
+  'Ask barista first': 'Preguntar antes al barista',
 };
+// etiquetas: solo dentro de «tags» (palabras como «editing» también son estados internos de la app y no se tocan)
+const TAGS = { challenge: 'reto', city: 'ciudad', setup: 'escritorio', gear: 'equipo', editing: 'edición', tutorial: 'tutorial', opinion: 'opinión' };
+/** Traduce los textos de los datos de ejemplo que estén en ES (títulos, nombres, descripciones...) y las etiquetas. */
+const TRAD = `(o, ES, TAGS) => { const go = (x) => { if (Array.isArray(x)) return x.map((v) => (v && typeof v === 'object' ? go(v) : v));
+  if (x && typeof x === 'object') { for (const k of Object.keys(x)) { const v = x[k];
+    if (k === 'tags' && Array.isArray(v)) x[k] = v.map((g) => TAGS[g] || g);
+    else if (typeof v === 'string' && v.length > 3 && ES[v]) x[k] = ES[v]; else if (v && typeof v === 'object') x[k] = go(v); } } return x; }; return go(o); }`;
 (async () => {
   const b = await chromium.launch();
   const mk = async (opts) => {
@@ -59,17 +122,19 @@ const ES = {
   const seed = async (p, theme) => {
     await p.goto(BASE + '/');
     await p.waitForTimeout(2000);
-    await p.evaluate(async ({ ES, theme }) => {
+    await p.evaluate(async ({ ES, theme, TRAD, TAGS }) => {
       const { useStore } = await import('/src/lib/store.ts');
       const { buildSample } = await import('/src/lib/sample.ts');
       for (let i = 0; i < 100 && !useStore.getState().hydrated; i++) await new Promise((r) => setTimeout(r, 100));
       await new Promise((r) => setTimeout(r, 1200));
       const st = useStore.getState();
-      st.setSettings({ onboarded: true, usageStats: false, theme, profile: { ...st.settings.profile, name: 'Alex' } });
+      // sin el aviso «Tu día» de KROO: en las capturas tapaba el inicio
+      st.setSettings({ onboarded: true, usageStats: false, theme, profile: { ...st.settings.profile, name: 'Alex' }, kroo: { ...(st.settings.kroo || {}), briefing: false } });
       const s = buildSample(useStore.getState().settings);
-      for (const k of Object.keys(s)) for (const it of s[k] || []) { if (it && typeof it === 'object' && 'demo' in it) it.demo = false; if (it && it.title && ES[it.title]) it.title = ES[it.title]; }
+      for (const k of Object.keys(s)) for (const it of s[k] || []) if (it && typeof it === 'object' && 'demo' in it) it.demo = false;
+      (0, eval)(TRAD)(s, ES, TAGS);
       useStore.getState().loadSample(s);
-    }, { ES, theme });
+    }, { ES, theme, TRAD, TAGS });
     await p.waitForTimeout(2500);
   };
   const pages = ['/', '/ideas', '/studio', '/calendar', '/tasks', '/trackers', '/analytics', '/gym', '/kroo'];
@@ -86,7 +151,23 @@ const ES = {
     for (const r of pages) {
       await p.goto(BASE + r);
       await p.waitForTimeout(2200);
+      await p.evaluate(() => {
+        // textos de la interfaz que la app aún muestra en inglés con el idioma en español (ver README del anuncio)
+        const PRIO = { high: 'Alta', urgent: 'Urgente', medium: 'Media', low: 'Baja' };
+        // React parte «of {n}» en varios nodos de texto: se corrige el elemento entero cuando solo tiene texto
+        for (const e of document.querySelectorAll('body *')) {
+          if (e.children.length) continue;
+          const t = (e.textContent || '').trim();
+          let m;
+          if ((m = t.match(/^of (\d+)$/))) e.textContent = `de ${m[1]}`;
+          else if ((m = t.match(/^\+(\d+) more$/))) e.textContent = `+${m[1]} más`;
+          else if (PRIO[t.toLowerCase()] && e.closest('.prio')) e.textContent = PRIO[t.toLowerCase()];
+        }
+        document.querySelectorAll('.prio span[style*="capitalize"]').forEach((e) => (e.style.textTransform = 'none'));
+      });
+      await p.waitForTimeout(150);
       await p.screenshot({ path: path.join(OUT, `${name}${r === '/' ? '-home' : r.replace('/', '-')}.png`) });
+      if (UI) for (const c of CROPS[name + r] || []) await recorta(p, ...c);
     }
     await ctx.close();
   }

@@ -65,12 +65,18 @@ propia pista (`stems/stem-musica.wav`): se puede cambiar sin tocar la voz ni los
 
 ## Efectos
 
-174 sonidos sintetizados en `efectos.py` (nuestros, sin bancos de terceros), colocados en los mismos instantes que la
+158 sonidos sintetizados en `efectos.py` (nuestros, sin bancos de terceros), colocados en los mismos instantes que la
 animación: el tambor y su carraca, el cristal que se rompe, el corte a blanco, cada tarjeta que encaja, las seis piezas de
 KROOPY con notas que suben, el aire de cada cambio de función, los sonidos de cada interfaz, la campanita de KROO, el
 tecleo, los checks, el remolino, un golpe por palabra en «Crea…», la subida y el corte seco.
 La firma **«en su sitio»** (un clic y dos notas, mi y si) suena cuando algo queda ordenado: al encajar las tarjetas
 (13,6 s), cuando la tarjeta se vuelve el icono (52,7 s) y en el último golpe (57,1 s).
+
+Tras el pulido de la animación, los efectos se rehicieron con los mismos tiempos que la versión final: los tres saltos
+de la tarjeta del estudio (con su aire justo antes de cada caída) y «✓ Publicado»; en analítica, los ticks del contador
+y el trazo de la línea suenan a la vez y frenan con la cifra; las tarjetas de «qué te funciona»; la isla de KROO, que
+suena cuando aparece (0,14 s antes del golpe); y el aire de la composición final, que empieza 0,3 s antes del cierre.
+La música no se ha tocado.
 
 ## Mezcla
 

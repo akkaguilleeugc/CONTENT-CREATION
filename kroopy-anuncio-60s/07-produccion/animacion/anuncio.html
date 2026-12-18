@@ -21,13 +21,15 @@
   .layer { position: absolute; inset: 0; }
   .a { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
   .scene { position: absolute; inset: 0; perspective: 2200px; }
+  /* las capas que se mueven en bloque (cámara, títulos) escalan desde el centro del plano, no desde una esquina */
+  .scene > .layer { transform-origin: 0 0; }
   .p3 { transform-style: preserve-3d; }
   .blob { position: absolute; left: 0; top: 0; border-radius: 50%; filter: blur(70px); transform-origin: 0 0; }
   .disp { font-family: 'Coolvetica', sans-serif; font-weight: 400; letter-spacing: -.01em; line-height: .94; white-space: nowrap; }
   .dot { color: var(--pink); display: inline-block; }
   .tw { display: inline-block; will-change: transform, opacity, filter; }
   .sub { font: 500 30px/1.35 Inter; color: var(--t2); white-space: nowrap; }
-  .kicker { font: 600 18px Inter; letter-spacing: .3em; text-transform: uppercase; color: var(--t3); }
+  .kicker { font: 600 20px Inter; letter-spacing: .3em; text-transform: uppercase; color: rgba(212, 245, 60, .9); }
   /* tarjeta de cristal oscuro */
   .glass { border-radius: 26px; background: linear-gradient(160deg, rgba(40, 48, 67, .94), rgba(14, 18, 27, .96));
     border: 1.5px solid rgba(255, 255, 255, .13); box-shadow: 0 34px 70px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08); }
@@ -36,7 +38,7 @@
   .glab { font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: rgba(229, 237, 248, .48); white-space: nowrap; }
   .gtit { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
   /* tarjeta clara (tema Ice) */
-  .icec { border-radius: 28px; background: rgba(255, 255, 255, .78); border: 1.5px solid rgba(255, 255, 255, .96); color: #0b0f14;
+  .icec { border-radius: 28px; background: rgba(255, 255, 255, .95); border: 1.5px solid rgba(255, 255, 255, .96); color: #0b0f14;
     box-shadow: 0 30px 70px rgba(11, 26, 92, .13), inset 0 2px 0 rgba(255, 255, 255, .9); }
   .icec .glab { color: rgba(11, 15, 20, .45); }
   .icec .gtit { color: #0b0f14; }
@@ -60,7 +62,8 @@
   .pill { display: inline-flex; align-items: center; gap: 14px; padding: 18px 30px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
   .pill--lime { background: var(--lime); color: var(--ink); box-shadow: 0 0 60px rgba(212, 245, 60, .45); }
   .pill--glass { background: rgba(255, 255, 255, .08); border: 1.5px solid rgba(255, 255, 255, .16); color: #fff; }
-  .streak { position: absolute; left: 0; top: 0; height: 4px; border-radius: 9px; transform-origin: 100% 50%; filter: blur(2px); }
+  /* origen 0 0 como todo lo que coloca put(): con otro origen la estela se despegaba de su tarjeta al girar */
+  .streak { position: absolute; left: 0; top: 0; height: 4px; border-radius: 9px; transform-origin: 0 0; filter: blur(2px); }
   .crop { position: absolute; background-repeat: no-repeat; border-radius: 12px; }
   .isoslot { position: absolute; border-radius: 12px; border: 2px dashed rgba(212, 245, 60, .75); background: rgba(5, 7, 11, .85);
     box-shadow: 0 0 30px rgba(212, 245, 60, .22) inset, 0 0 40px rgba(212, 245, 60, .22); }
@@ -72,8 +75,14 @@
   .task .ck { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 800 21px Inter; flex: none; }
   .task .tt { font: 600 27px Inter; flex: 1; white-space: nowrap; }
   .task .hh { font: 500 23px ui-monospace, 'DejaVu Sans Mono', monospace; color: rgba(229, 237, 248, .55); }
-  .hgrid { display: grid; gap: 12px; }
-  .hgrid i { display: block; border-radius: 12px; border: 2px dashed rgba(255, 255, 255, .14); }
+  .hgrid { display: grid; gap: 12px; align-items: center; }
+  .hgrid .hc { display: block; position: relative; border-radius: 12px; border: 2px dashed rgba(255, 255, 255, .14); }
+  .hgrid .hd { font: 600 15px Inter; text-align: center; color: var(--t3); letter-spacing: .06em; }
+  .hlab { display: flex; align-items: center; gap: 10px; font: 500 17px Inter; color: var(--t2); white-space: nowrap; }
+  .hlab i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  /* casilla marcada: va dentro de su celda, así cae siempre en su sitio */
+  .hsq { position: absolute; inset: -2px; border-radius: 12px; transform-origin: 50% 50%; will-change: transform, opacity; }
+  .hsq svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   #grain { position: absolute; inset: -128px; opacity: .065; mix-blend-mode: overlay; pointer-events: none; }
   #vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, .55) 100%); }
   #flash { position: absolute; inset: 0; pointer-events: none; }
@@ -142,6 +151,15 @@ function put(el, o) {
   if (el._f !== f) { el.style.filter = f; el._f = f; }
 }
 const hide = (el) => put(el, { o: 0 });
+/** Desenfoque, brillo u otro filtro de una escena entera. Va en la raíz de la escena (plana) y no en sus capas 3D:
+ *  un filtro sobre una capa preserve-3d la aplana y lo que lleva dentro perdería la perspectiva de golpe. */
+function rootFx(root, blur = 0, br = 1, extra = '') {
+  let f = '';
+  if (blur > 0.2) f += `blur(${blur.toFixed(1)}px) `;
+  if (Math.abs(br - 1) > 0.01) f += `brightness(${br.toFixed(2)}) `;
+  f += extra;
+  if (root._f !== f) { root.style.filter = f; root._f = f; }
+}
 
 // ---------- piezas ----------
 const KIND = { idea: 'linear-gradient(135deg,#ffe27a,#d4f53c)', video: 'linear-gradient(135deg,#7f9bff,#2f5bff)', fecha: 'linear-gradient(135deg,#ff7aa3,#ff0055)',
@@ -159,7 +177,10 @@ function phone(parent, src, w) {
   el._glare = el.querySelector('.glare i'); return el;
 }
 const laptop = (parent, src, w) => mk('div', 'a', parent, `<div class="laptop__lid"><img src="${A}screens/${src}.png"></div><div class="laptop__base"></div>`, `width:${w}px`);
-const chipImg = (parent, img, w, extra = '') => mk('div', 'a chipimg', parent, `<img src="${A}ui/${img}.png">`, `width:${w}px;${extra}`);
+// recortes de la interfaz (06-assets/ui, PNG al borde exacto del elemento y con las esquinas transparentes):
+// ancho CSS del elemento en la app y radio de sus esquinas, para que la sombra y el recorte sigan su forma exacta
+const UIR = { 'kanban-tarjeta': [268, 14], 'progreso-semanal': [488, 22], 'kroo-plan-movil': [358, 22], 'que-te-funciona-1': [262, 12], 'que-te-funciona-2': [262, 12], 'que-te-funciona-3': [262, 12], 'que-te-funciona-4': [262, 12] };
+const chipImg = (parent, img, w, extra = '') => { const [cw, cr] = UIR[img] || [w, 22]; return mk('div', 'a chipimg', parent, `<img src="${A}ui/${img}.png">`, `width:${w}px;border-radius:${(w * cr / cw).toFixed(2)}px;${extra}`); };
 const pill = (parent, cls, html, fs) => mk('div', 'a pill ' + cls, parent, html, `font-size:${fs}px`);
 function blob(parent, w, h, col) { return mk('div', 'blob', parent, null, `width:${w}px;height:${h}px;background:${col}`); }
 /** Estela de movimiento: se dibuja detrás de algo que vuela, en la dirección contraria a su movimiento. */
@@ -221,7 +242,10 @@ const bgInk = mk('div', 'layer', bg, null, 'background:linear-gradient(180deg,#0
 const bRoyal = blob(bg, L(1500, 1300), L(1000, 1300), 'rgba(47,91,255,.30)');
 const bNavy = blob(bg, L(1400, 1200), L(900, 1200), 'rgba(11,26,92,.85)');
 const bLime = blob(bg, L(1500, 1100), L(380, 460), 'rgba(212,245,60,.42)');
+// la viñeta oscurece solo el fondo: los títulos y el logotipo quedan blancos de punta a punta
+const vig = document.getElementById('vig'); bg.appendChild(vig);
 function drawBg(t) {
+  vig.style.opacity = t >= T.ice && t < T.drop ? '.5' : '';
   const ink = t >= T.drop;
   put(bgBlack, { o: t < T.ice ? 1 : 0, ax: 0, ay: 0 });
   put(bgIce, { o: t >= T.ice && t < T.drop ? 1 : 0, ax: 0, ay: 0 });
@@ -278,7 +302,7 @@ scene(0, T.ice + 0.05, (root) => {
       rx: -60 + rnd() * 120, d0: rnd() * 0.12 });
   }
   // la tarjeta que llega a cámara: su cara blanca es el fondo Ice de la escena 2 (corte por coincidencia)
-  const hero = iceCard(root, 'nota', 'notas', 'Idea para el vídeo del sábado…', 420);
+  const hero = iceCard(root, 'nota', 'notas', 'Idea para el sábado…', 420);
   const fill = mk('div', 'layer', root, null, 'background:linear-gradient(180deg,#f6fbff,#e6f0fb)');
   return { els, size, step, arrow, shards, hero, drum, fill };
 }, (t, x) => {
@@ -337,43 +361,51 @@ scene(T.ice, T.drop, (root) => {
   const grid = mk('div', 'layer', cam, null, `background-image:linear-gradient(rgba(47,91,255,.07) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(47,91,255,.07) 1.5px,transparent 1.5px);background-size:140px 140px;background-position:${L(50, 30)}px 10px`);
   // [x, y, ancho, profundidad 0–1, tipo, etiqueta, título, giro]
   const MAIN = L([
-    [320, 185, 420, .35, 'nota', 'notas', 'Idea para el vídeo del sábado…', -4], [1600, 175, 440, .6, 'hoja', 'hoja de cálculo', 'contenido_final_v3.xlsx', 5],
-    [1525, 830, 470, .95, 'carpeta', 'carpeta', 'Material sin editar · 248', -3], [395, 845, 430, .55, 'fecha', 'recordatorio', 'Grabar a las 11:00', 3],
-    [830, 120, 380, .08, 'dato', 'captura', 'estadísticas_semana.png', 2], [1020, 950, 400, .2, 'msg', 'mensaje', '¿Dónde dejé el guion?', -2]],
-  [[300, 330, 420, .35, 'nota', 'notas', 'Idea para el vídeo del sábado…', -4], [790, 470, 420, .6, 'hoja', 'hoja de cálculo', 'contenido_final_v3.xlsx', 5],
-    [760, 1330, 440, .95, 'carpeta', 'carpeta', 'Material sin editar · 248', -3], [310, 1180, 420, .55, 'fecha', 'recordatorio', 'Grabar a las 11:00', 3],
-    [560, 220, 380, .08, 'dato', 'captura', 'estadísticas_semana.png', 2], [420, 1560, 420, .2, 'msg', 'mensaje', '¿Dónde dejé el guion?', -2]]);
+    [320, 185, 420, .35, 'nota', 'notas', 'Idea para el sábado…', -4], [1600, 175, 440, .6, 'hoja', 'hoja de cálculo', 'plan_final_v3.xlsx', 5],
+    [1525, 830, 470, .95, 'carpeta', 'carpeta', 'Brutos · 248 clips', -3], [395, 845, 430, .55, 'fecha', 'recordatorio', 'Grabar a las 11:00', 3],
+    [830, 120, 380, .08, 'dato', 'captura', 'stats_semana.png', 2], [1020, 950, 400, .2, 'msg', 'mensaje', '¿Dónde dejé el guion?', -2]],
+  [[300, 330, 420, .35, 'nota', 'notas', 'Idea para el sábado…', -4], [790, 470, 420, .6, 'hoja', 'hoja de cálculo', 'plan_final_v3.xlsx', 5],
+    [760, 1330, 440, .95, 'carpeta', 'carpeta', 'Brutos · 248 clips', -3], [310, 1180, 420, .55, 'fecha', 'recordatorio', 'Grabar a las 11:00', 3],
+    [560, 220, 380, .08, 'dato', 'captura', 'stats_semana.png', 2], [420, 1560, 420, .2, 'msg', 'mensaje', '¿Dónde dejé el guion?', -2]]);
   const EXTRA = [['nota', 'nota de voz', 'Audio 0:42 · idea'], ['dato', 'navegador', '27 pestañas abiertas'], ['fecha', 'calendario', 'Reunión · 17:30'],
     ['msg', 'correo', 'Re: colaboración (3)'], ['carpeta', 'descargas', 'IMG_2041.mov'], ['hoja', 'tareas', 'Editar reel · pendiente'],
     ['dato', 'fotos', '1.284 sin ordenar'], ['fecha', 'aviso', 'Publicar hoy 18:00']];
-  seed = 5;
+  // sitios fijos en los huecos libres: llenan el plano sin tapar el texto de otra tarjeta ni el título
+  // (antes eran aleatorios y algunas caían unas encima de otras)
+  const EXP = L([[300, 320], [1580, 650], [330, 650], [1200, 250], [760, 290], [1640, 320], [930, 680], [1600, 985]],
+    [[330, 480], [800, 1150], [330, 1000], [820, 320], [240, 150], [760, 980], [300, 1380], [830, 1455]]);
+  const EXW = L([380, 400, 360, 400, 360, 400, 380, 380], [380, 360, 380, 360, 340, 380, 380, 360]);
+  const EXR = [-6, 5, 4, -5, 3, -4, -3, 6], EXF = [-200, 150, 250, -150, -250, 200, 100, -100], EXD = [.4, .7, .5, .3, .2, .6, .8, .45];
   const EX = EXTRA.map((e, i) => {
     const side = i % 2 ? 1 : -1;
-    const band = rnd() < 0.5;
-    return { e, w: 340 + rnd() * 80, x: L(300 + rnd() * 1320, 140 + rnd() * 800), y: band ? L(250 + rnd() * 110, 380 + rnd() * 200) : L(640 + rnd() * 200, 1000 + rnd() * 450), rz: -10 + rnd() * 20,
-      fx: side * L(1500, 1100), fy: -300 + rnd() * 600, t0: wt(3, 9) + i * 0.2, d: .3 + rnd() * .6 };
+    return { e, w: EXW[i], x: EXP[i][0], y: EXP[i][1], rz: EXR[i], fx: side * L(1500, 1100), fy: EXF[i], t0: wt(3, 9) + i * 0.2, d: EXD[i] };
   });
   // huecos: dos columnas (16:9) o una (9:16)
   const SLOT = L([[300, 195], [1620, 195], [1620, 765], [300, 765], [300, 480], [1620, 480]],
-    [[540, 760], [540, 885], [540, 1385], [540, 1260], [540, 1010], [540, 1135]]);
+    [[540, 960], [540, 1085], [540, 1585], [540, 1460], [540, 1210], [540, 1335]]);
   const SW = L(430, 440), SH = L(128, 112);
   const slots = SLOT.map(() => mk('div', 'a slot', cam, null, `width:${SW + 24}px;height:${SH + 20}px`));
   const extra = EX.map((x) => ({ ...x, f: flyer(cam, (p) => iceCard(p, x.e[0], x.e[1], x.e[2], x.w), { ghosts: 1, col: '47,91,255' }) }));
   const main = MAIN.map((m) => ({ m, f: flyer(cam, (p) => iceCard(p, m[4], m[5], m[6], m[2]), { ghosts: 2, col: '47,91,255' }) }));
+  const t0 = title(root, ['Ser creador es llevar…'], L(46, 48), { cls: 'sub', color: 'rgba(11,15,20,.6)', align: 'center' });
   const t1 = title(root, L(['Diez cosas en la cabeza.'], ['Diez cosas', 'en la cabeza.']), L(132, 116), { color: '#0b0f14', align: 'center' });
   const t2 = title(root, L(['En diez apps distintas.'], ['En diez apps', 'distintas.']), L(132, 116), { color: '#0b0f14', align: 'center' });
   const t3 = title(root, ['Hasta hoy.'], L(170, 150), { color: '#0b0f14', align: 'center' });
-  return { cam, grid, main, extra, slots, SLOT, SW, t1, t2, t3 };
+  return { root, cam, grid, main, extra, slots, SLOT, SW, t0, t1, t2, t3 };
 }, (t, x) => {
   const frz = Math.min(t, T.hoy);                                    // todo se congela con «Hasta hoy.»
   const settle = pr(t, T.ice, T.ice + 1.1, E.brand);
   const push = pr(t, T.drop - 0.32, T.drop, E.in2);
-  put(x.cam, { x: W / 2, y: H / 2, s: mix(1.1, 1, settle) * (1 + 0.05 * push), br: 1 - 0.18 * push, o: 1 });
+  put(x.cam, { x: W / 2, y: H / 2, s: mix(1.1, 1, settle) * (1 + 0.05 * push), o: 1 });
+  rootFx(x.root, 0, 1 - 0.18 * push);
   const g = pr(t, T.hoy, T.hoy + 0.35);
   put(x.grid, { x: W / 2, y: H / 2, o: g });
   x.slots.forEach((s, i) => put(s, { x: x.SLOT[i][0], y: x.SLOT[i][1], o: pr(t, T.hoy + 0.02 + i * 0.03, T.hoy + 0.3 + i * 0.03), s: mix(0.9, 1, pr(t, T.hoy, T.hoy + 0.4, E.brand)) }));
   const drift = (i, d, tt) => ({ dx: Math.sin(tt * 0.45 + i * 1.7) * 22 * (0.3 + d), dy: Math.cos(tt * 0.37 + i * 2.3) * 16 * (0.3 + d), dr: Math.sin(tt * 0.3 + i) * 1.6 });
   const SW = x.SW;
+  // en 9:16 las tarjetas de arriba bajan a la columna pasando por detrás de «Hasta»: a mitad de vuelo se desenfocan
+  // (como si pasaran más al fondo) para que el título se lea limpio. En 16:9 no cruzan el título y no cambia nada.
+  const flyBlur = (u) => (V ? 6 * Math.sin(Math.PI * clamp(u)) : 0);
   x.main.forEach(({ m, f }, i) => {
     const [mx, my, mw, d, , , , r0] = m;
     const k0 = T.hoy + 0.08 + i * 0.07;
@@ -383,7 +415,7 @@ scene(T.ice, T.drop, (root) => {
       const u = spr(tt, k0, 1.7, 0.62);
       const [tx, ty] = x.SLOT[i];
       return { x: mix(sx, tx, u), y: mix(sy, ty, u), z: mix(d * 120, 0, clamp(u)), rz: mix(r0 + dr.dr, 0, clamp(u)), s: mix(1, SW / mw, clamp(u)),
-        blur: mix(d < 0.15 ? 3 : 0, 0, clamp(u)), o: 1 };
+        blur: mix(d < 0.15 ? 3 : 0, 0, clamp(u)) + flyBlur(u), o: 1 };
     }, t, { go: 0.4, sk: 0.06, smax: 300, so: 0.35 });
   });
   x.extra.forEach((e, i) => {
@@ -393,12 +425,15 @@ scene(T.ice, T.drop, (root) => {
       const sx = mix(e.x + e.fx, e.x, a) + dr.dx, sy = mix(e.y + e.fy, e.y, a) + dr.dy;
       const u = spr(tt, k0, 1.7, 0.62); const [tx, ty] = x.SLOT[slot];
       return { x: mix(sx, tx, u), y: mix(sy, ty - 10 - (i >> 1) % 3 * 6, u), z: mix(e.d * 100, -30, clamp(u)), rz: mix(e.rz + dr.dr, 0, clamp(u)), s: mix(1, SW / e.w * 0.96, clamp(u)),
-        o: (tt < e.t0 ? 0 : 1) * (1 - 0.4 * clamp(u)) };
+        blur: flyBlur(u), o: (tt < e.t0 ? 0 : 1) * (1 - 0.4 * clamp(u)) };
     }, t, { go: 0.35, sk: 0.07, smax: 360, so: 0.4 });
   });
   // títulos
   const sw = pr(t, wt(3, 9) - 0.15, wt(3, 9) + 0.25, E.in2);       // barrido líquido del título 1 al 2
-  const ty = L(470, 760), ty3 = L(500, 470);
+  // en 9:16 «Hasta hoy.» sale donde estaba «En diez apps distintas.»: así no cae encima de las tarjetas de arriba
+  const ty = L(470, 760), ty3 = L(500, 720);
+  put(x.t0.el, { x: W / 2 - sw * 160, y: ty - L(120, 175), sx: 1 + sw * 0.35, o: 1 - sw, blur: sw * 24, ay: 0.5 });
+  drawTitle(x.t0, [wt(3, 0), wt(3, 1), wt(3, 2), wt(3, 3)], t, { blur: 8 });
   put(x.t1.el, { x: W / 2 - sw * 160, y: ty, sx: 1 + sw * 0.35, o: 1 - sw, blur: sw * 24, ay: 0.5 });
   drawTitle(x.t1, [wt(3, 4), wt(3, 5), wt(3, 6), wt(3, 7), wt(3, 8)], t);
   const o2 = 1 - pr(t, T.hoy - 0.02, T.hoy + 0.1);
@@ -409,8 +444,8 @@ scene(T.ice, T.drop, (root) => {
 });
 
 // ===== 3 · Revelación: las tarjetas montan KROOPY (0:14,2–0:22,8) =====
-scene(T.drop, T.f[0] + 0.3, (root) => {
-  const PW = L(1300, 900), k = PW / 2880, PH = 1800 * k;
+scene(T.drop, T.f[0] + 0.02, (root) => {
+  const PW = L(1200, 800), k = PW / 2880, PH = 1800 * k;
   const cam = mk('div', 'layer p3', root), top = mk('div', 'layer', root);
   const iso = mk('div', 'a p3', cam, null, `width:${PW}px;height:${PH}px`);
   const src = 'desk-dark-home';
@@ -425,33 +460,37 @@ scene(T.drop, T.f[0] + 0.3, (root) => {
     const pc = crop(wrap, sx, sy, sw, sh, `left:0;top:0`);
     return { slot, sh: sh_, wrap, pc, cx: (sx + sw / 2) * k, cy: (sy + sh / 2) * k };
   });
-  // tarjetas que caen alrededor
-  seed = 9;
-  const fall = [['idea', 'idea', 'Cafeterías top'], ['video', 'vídeo', '3 trucos de edición'], ['fecha', 'evento', 'Rodaje · 09:30'], ['habito', 'hábito', 'Gym · 19:00'], ['dato', 'dato', '+12 % alcance']]
-    .map((b, i) => ({ f: flyer(cam, (p) => glass(p, b[0], b[1], b[2], 200 + rnd() * 60), { ghosts: 1 }), x: L(250 + i * 360, 120 + i * 210) + rnd() * 80, t0: T.drop + 0.1 + i * 0.38 + rnd() * 0.2, b: 1 + rnd() * 3 }));
   const t5 = title(top, L(['Esto es KROOPY.'], ['Esto es', 'KROOPY.']), L(118, 120));
   // el móvil sube del charco de luz
   const ph = phone(cam, 'phone-dark-home', L(400, 430));
   const ch1 = chipImg(cam, 'progreso-semanal', L(380, 400));
-  const ch2 = chipImg(cam, 'kroo-resumen-movil', L(400, 420));
+  const ch2 = chipImg(cam, 'kroo-plan-movil', L(400, 420));
   const ch3 = pill(cam, 'pill--glass', '<span style="width:12px;height:12px;border-radius:50%;background:var(--lime);box-shadow:0 0 14px var(--lime)"></span>Hoy: 5 tareas, 1 grabación', L(24, 26));
   const kick = mk('div', 'a kicker', top, 'KROOPY');
   const t6 = title(top, ['Tu estudio', 'de creador.'], L(112, 104));
-  const t6b = title(top, ['Todo junto, por fin.'], L(32, 36), { cls: 'sub' });
-  return { iso, pieces, fall, t5, ph, ch1, ch2, ch3, kick, t6, t6b, PW, PH };
+  const t6b = title(top, ['Todo junto, por fin.'], L(42, 46), { cls: 'sub' });
+  return { root, cam, top, iso, pieces, t5, ph, ch1, ch2, ch3, kick, t6, t6b, PW, PH };
 }, (t, x) => {
+  // salida: el mismo barrido que entre funciones (todo se va a la derecha y «Ideas» entra desde la izquierda)
+  const w = whip(t, T.drop, T.f[0], null, DIRS[0]);
+  // empuje lento de cámara mientras se ve el estudio; los títulos se quedan quietos
+  const push = 1 + L(0.035, 0.025) * clamp((t - 17.3) / (T.f[0] - 17.3));
+  put(x.cam, { x: W / 2 + w.x, y: H / 2 + w.y, s: w.s * push, o: 1 });
+  put(x.top, { x: W / 2 + w.x, y: H / 2 + w.y, s: w.s, o: 1 });
+  rootFx(x.root, w.blur);
   // cámara isométrica que se acerca despacio; después se va hacia arriba y deja paso al móvil
   const away = pr(t, 16.75, 17.55, E.in2);
   const shake = Math.exp(-(t - T.drop) * 9) * 7;
-  put(x.iso, { x: L(1170, 600) + shake * Math.sin(t * 90), y: L(560, 820) - away * L(520, 700) + shake * Math.cos(t * 77),
+  put(x.iso, { x: L(1250, 540) + shake * Math.sin(t * 90), y: L(530, 800) - away * L(520, 700) + shake * Math.cos(t * 77),
     rx: mix(57, 52, pr(t, T.drop, 16.7, E.io)) + away * 18, rz: mix(-40, -32, pr(t, T.drop, 16.7, E.io)), s: mix(0.9, 1, pr(t, T.drop, 16.7, E.out)) * (1 - 0.15 * away), o: 1 - away });
   x.pieces.forEach((p, i) => {
     const tl = T.drop + i * BEAT, t0 = tl - 0.42;
     const u = pr(t, t0, tl, E.in2), land = t >= tl;
-    const bounce = land ? 26 * Math.exp(-(t - tl) * 9) * Math.abs(Math.sin((t - tl) * 20)) : 0;
-    const z = land ? bounce : mix(720, 0, u);
-    const vis_ = t >= t0 ? 1 : 0;
-    p.wrap.style.opacity = vis_; p.sh.style.opacity = vis_ ? (0.65 - z / 1600).toFixed(3) : 0;
+    const bounce = land ? L(26, 16) * Math.exp(-(t - tl) * 9) * Math.abs(Math.sin((t - tl) * 20)) : 0;
+    // caen desde una altura proporcional a la placa y aparecen en 0,12 s (sin «tablones» oscuros que surgen de golpe)
+    const z = land ? bounce : mix(L(720, 420), 0, u);
+    const vis_ = t >= t0 ? clamp((t - t0) / 0.12) : 0;
+    p.wrap.style.opacity = vis_ >= 1 ? '' : vis_.toFixed(3); p.sh.style.opacity = (vis_ * (0.65 - z / 1600)).toFixed(3);
     p.wrap.style.transform = `translateZ(${z.toFixed(1)}px) rotateZ(${(land ? 0 : (1 - u) * (i % 2 ? 5 : -5)).toFixed(2)}deg) rotateX(${(land ? 0 : (1 - u) * 12).toFixed(2)}deg)`;
     p.sh.style.transform = `translate(${(z * 0.06).toFixed(1)}px,${(z * 0.06).toFixed(1)}px) scale(${(1 + z / 1800).toFixed(3)})`;
     p.sh.style.filter = `blur(${(8 + z / 22).toFixed(1)}px)`;
@@ -459,10 +498,7 @@ scene(T.drop, T.f[0] + 0.3, (root) => {
     p.pc.style.boxShadow = glow > 0.02 ? `0 0 0 2px rgba(212,245,60,${(0.85 * glow).toFixed(2)}),0 0 70px rgba(212,245,60,${(0.4 * glow).toFixed(2)})` : '';
     p.slot.style.opacity = land ? (1 - pr(t, tl, tl + 0.4)).toFixed(3) : 1;
   });
-  x.fall.forEach((f, i) => drawFly(f.f, (tt) => {
-    const k = tt - f.t0; return { x: f.x + k * 60, y: -150 + k * L(900, 1500), rz: -8, blur: f.b, o: (k > 0 ? 0.85 : 0) * (1 - away) * (1 - pr(k, 1.0, 1.4)) };
-  }, t, { sk: 0.1, smax: 260, so: 0.5 }));
-  put(x.t5.el, { x: L(110, 80), y: L(870, 1300), ax: 0, ay: 0.5, o: 1 - pr(t, 16.55, 16.8) });
+  put(x.t5.el, { x: L(110, 80), y: L(290, 1300), ax: 0, ay: 0.5, o: 1 - pr(t, 16.55, 16.8) });
   drawTitle(x.t5, [wt(5, 0), wt(5, 1), wt(5, 2)], t);
   // móvil
   const r = spr(t, 16.95, 1.25, 0.62);
@@ -472,13 +508,13 @@ scene(T.drop, T.f[0] + 0.3, (root) => {
   const gl = pr(t, 18.1, 19.2, E.io);
   x.ph._glare.style.left = (-50 + 160 * gl).toFixed(1) + '%';
   const peel = (el, t0, tx, ty, tz, ry) => { const u = spr(t, t0, 1.5, 0.6); put(el, { x: mix(PX, tx, u), y: mix(PY, ty, u), z: mix(-40, tz, clamp(u)), ry: mix(rot, ry, clamp(u)), s: mix(0.5, 1, clamp(u)), o: clamp((t - t0) * 6) }); };
-  peel(x.ch1, wt(6, 1) + 0.2, L(1630, 790), L(270, 1250), 120, -18);
+  peel(x.ch1, wt(6, 1) + 0.2, L(1560, 770), L(270, 1250), 120, -18);
   peel(x.ch2, wt(6, 3) + 0.15, L(860, 330), L(720, 1390), 180, -14);
-  peel(x.ch3, wt(6, 5), L(1590, 760), L(790, 1500), 140, -18);
+  peel(x.ch3, wt(6, 5), L(1550, 745), L(790, 1500), 140, -18);
   put(x.kick, { x: L(132, 84), y: L(330, 270), ax: 0, ay: 0.5, o: pr(t, 17.0, 17.5) });
   put(x.t6.el, { x: L(130, 80), y: L(470, 410), ax: 0, ay: 0.5, o: 1 });
   drawTitle(x.t6, [wt(6, 0), wt(6, 1), wt(6, 2), wt(6, 3)], t);
-  put(x.t6b.el, { x: L(134, 84), y: L(640, 560), ax: 0, ay: 0.5, o: 1 });
+  put(x.t6b.el, { x: L(134, 84), y: L(650, 572), ax: 0, ay: 0.5, o: 1 });
   drawTitle(x.t6b, [wt(6, 4), wt(6, 5), wt(6, 6), wt(6, 7)], t, { blur: 8 });
 });
 
@@ -499,16 +535,17 @@ function whip(t, a, b, dIn, dOut) {
 }
 function featScene(i, build, draw) {
   const a = T.f[i], b = i < 4 ? T.f[i + 1] : T.isla;
-  scene(a - 0.02, b + 0.02, (root) => { const cam = mk('div', 'layer p3', root); const top = mk('div', 'layer', root); const ctx = build(cam, top) || {}; ctx.cam = cam; ctx.top = top; return ctx; }, (t, x) => {
+  scene(a - 0.02, b + 0.02, (root) => { const cam = mk('div', 'layer p3', root); const top = mk('div', 'layer', root); const ctx = build(cam, top) || {}; ctx.cam = cam; ctx.top = top; ctx.root = root; return ctx; }, (t, x) => {
     const w = whip(t, a, b, DIRS[i], i < 4 ? DIRS[i + 1] : null);
     const dark = i === 4 ? pr(t, T.isla - 0.15, T.isla, E.in2) : 0;
-    for (const el of [x.cam, x.top]) put(el, { x: W / 2 + w.x, y: H / 2 + w.y, s: w.s, blur: w.blur, br: 1 - dark * 0.8, o: 1 });
+    for (const el of [x.cam, x.top]) put(el, { x: W / 2 + w.x, y: H / 2 + w.y, s: w.s, o: 1 });
+    rootFx(x.root, w.blur, 1 - dark * 0.8);
     draw(t, x, a, b);
   });
 }
 // tarjetas que cruzan el plano en cada cambio de función
 scene(T.f[0] - 0.5, T.f[4] + 0.5, (root) => {
-  const K = [['idea', 'idea', 'Cafeterías que tienes que probar'], ['video', 'vídeo', '3 trucos de edición'], ['fecha', 'evento', 'Rodaje · 09:30'],
+  const K = [['idea', 'idea', 'Ruta de cafeterías'], ['video', 'vídeo', '3 trucos de edición'], ['fecha', 'evento', 'Rodaje · 09:30'],
     ['dato', 'dato', '224,1K visualizaciones'], ['habito', 'hábito', 'Gym · 19:00']];
   return { cards: K.map((k) => flyer(root, (p) => glass(p, k[0], k[1], k[2], L(560, 520)), { ghosts: 3 })) };
 }, (t, x) => {
@@ -517,7 +554,7 @@ scene(T.f[0] - 0.5, T.f[4] + 0.5, (root) => {
     drawFly(f, (tt) => {
       const u = clamp((tt - (tc - 0.3)) / 0.55), e = E.io(u);
       if (d.length === 3) {
-        const z = d[2] < 0 ? mix(-2600, 900, e) : mix(1100, -1800, e);
+        const z = d[2] < 0 ? mix(900, -2600, e) : mix(-1800, 1100, e);   // alejándose (calendario → analítica) o acercándose (analítica → hábitos)
         return { x: W / 2 + mix(-60, 60, e), y: H / 2 + mix(40, -40, e), z, rz: mix(-12, 10, e), o: u > 0 && u < 1 ? Math.sin(Math.PI * u) : 0, blur: Math.abs(z) / 260 };
       }
       return { x: W / 2 + d[0] * mix(-1, 1, e) * W * 0.75, y: H / 2 + d[1] * mix(-1, 1, e) * H * 0.75, s: 1.6, rz: d[0] ? mix(8, -8, e) : mix(-6, 6, e), o: u > 0 && u < 1 ? 1 : 0, blur: Math.sin(Math.PI * u) * 3 };
@@ -527,7 +564,7 @@ scene(T.f[0] - 0.5, T.f[4] + 0.5, (root) => {
 
 // 4.1 Ideas
 featScene(0, (cam, top) => {
-  const ph = phone(cam, 'phone-dark-ideas', L(390, 400));
+  const ph = phone(cam, 'phone-dark-ideas', L(390, 460));
   const card = mk('div', 'a', cam, `<div style="display:flex;justify-content:space-between"><span style="font:600 14px Inter;letter-spacing:.2em;color:rgba(229,237,248,.45)">LIFESTYLE</span><span class="star" style="font-size:30px;color:rgba(229,237,248,.35);display:inline-block">★</span></div>
     <div style="font:700 30px Inter;margin-top:12px;line-height:1.2">Cafeterías que tienes que probar</div>
     <div style="font:500 19px Inter;color:rgba(229,237,248,.55);margin-top:10px">Ruta de 5 sitios, con precio de cada café.</div>
@@ -538,42 +575,44 @@ featScene(0, (cam, top) => {
   const tt = title(top, ['Cada idea,', 'en un segundo.'], L(96, 100));
   return { ph, f: { el: card, gh, st }, star: card.querySelector('.star'), tt };
 }, (t, x) => {
-  put(x.ph, { x: L(930, 470), y: L(545, 1060), ry: mix(20, 12, pr(t, T.f[0], T.f[1])), rx: 4 });
+  put(x.ph, { x: L(930, 500), y: L(545, 1050), ry: mix(20, 12, pr(t, T.f[0], T.f[1])), rx: 4 });   // en 9:16 más grande y más centrado
   const land = wt(7, 2) + 0.05;
   drawFly(x.f, (tt) => {
     const u = pr(tt, land - 0.55, land, E.in2), s = spr(tt, land, 2.4, 0.45);
-    const lx = L(1480, 560), ly = L(470, 1290);
+    const lx = L(1480, 610), ly = L(470, 1340);
     return { x: tt < land ? mix(lx + 900, lx, u) : lx + (1 - s) * -20, y: tt < land ? mix(ly - 350, ly, u) : ly, rz: tt < land ? mix(30, -4, u) : -4 + (1 - s) * 6,
-      z: L(0, 150), ry: L(-16, -10), o: tt >= land - 0.55 ? 1 : 0, s: L(1, 0.86) };
+      z: L(0, 150), ry: L(-16, -10), o: tt >= land - 0.55 ? 1 : 0, s: L(1, 0.88) };
   }, t, { gap: 0.03, go: 0.5, sk: 0.12, smax: 600 });
   const k = spr(t, wt(7, 5) - 0.1, 3, 0.4);
   x.star.style.color = k > 0.05 ? 'var(--lime)' : 'rgba(229,237,248,.35)';
   x.star.style.transform = `scale(${(1 + (t > wt(7, 5) - 0.1 ? (1 - k) * 0.9 : 0)).toFixed(3)})`;
   x.star.style.textShadow = k > 0.05 ? '0 0 18px rgba(212,245,60,.8)' : '';
-  put(x.tt.el, { x: L(120, 80), y: L(330, 380), ax: 0, ay: 0.5 });
+  put(x.tt.el, { x: L(110, 80), y: L(200, 380), ax: 0, ay: 0.5 });
   drawTitle(x.tt, [wt(7, 1), wt(7, 2), wt(7, 3), wt(7, 4), wt(7, 5)], t);
 });
 
 // 4.2 Content Studio
 featScene(1, (cam, top) => {
-  const lap = laptop(cam, 'desk-dark-studio', L(1240, 920));
+  const lap = laptop(cam, 'desk-dark-studio', L(1080, 780));
   // capa 3D propia por encima del portátil: las etiquetas y la tarjeta no se cruzan con el plano de la pantalla
   const ov = mk('div', 'layer p3', top, null, 'perspective:2200px');
-  const cols = ['Guion', 'Grabación', 'Edición', 'Publicado'].map((n, i) => pill(ov, i === 3 ? 'pill--lime' : 'pill--glass', (i === 3 ? '✓ ' : '') + n, L(22, 22)));
-  const f = flyer(ov, (p) => chipImg(p, 'kanban-tarjeta', L(400, 360), 'box-shadow:0 60px 120px rgba(0,0,0,.7),0 0 0 2px rgba(212,245,60,.7),0 0 80px rgba(212,245,60,.35)'), { ghosts: 2 });
+  const cols = ['Guion', 'Grabación', 'Edición', 'Publicado'].map((n, i) => pill(ov, i === 3 ? 'pill--lime' : 'pill--glass', (i === 3 ? '✓ ' : '') + n, L(22, 24)));
+  const f = flyer(ov, (p) => chipImg(p, 'kanban-tarjeta', L(400, 340), 'box-shadow:0 60px 120px rgba(0,0,0,.7),0 0 0 2px rgba(212,245,60,.7),0 0 80px rgba(212,245,60,.35)'), { ghosts: 2 });
   const tt = title(top, ['Del guion', 'a publicado.'], L(96, 100));
   return { lap, cols, f, tt };
 }, (t, x) => {
-  put(x.lap, { x: L(1010, 540), y: L(650, 1120), rx: 48, rz: -26, s: mix(0.96, 1, pr(t, T.f[1], T.f[2])) });
+  // en 16:9 el portátil entra entero (antes se salía por la esquina de abajo y parecía un recorte por error)
+  put(x.lap, { x: L(1060, 500), y: L(600, 1120), rx: L(54, 48), rz: L(-22, -18), s: mix(0.96, 1, pr(t, T.f[1], T.f[2])) });
   // etiquetas de columna justo encima de la pantalla; la tarjeta salta por debajo de cada una
-  const Q = L([[520, 400], [800, 340], [1080, 280], [1360, 220]], [[140, 830], [350, 760], [560, 690], [770, 620]]);
-  const P = Q.map(([qx, qy]) => [qx + 70, qy + L(200, 185)]);   // la tarjeta va centrada en P, por debajo de su etiqueta
-  const hops = [T.f[1] + 0.35, c(37, 1) + 0.12, c(37, 2) + 0.12, wt(8, 6)];
+  const Q = L([[520, 400], [800, 340], [1080, 280], [1360, 220]], [[250, 881], [430, 842], [610, 803], [790, 764]]);
+  const P = Q.map(([qx, qy], i) => [qx + L(70, 30 - 10 * i), qy + L(200, 185)]);   // la tarjeta va en P, por debajo de su etiqueta (en 9:16 acaba centrada bajo «Publicado»)
+  // en «guion» la tarjeta está en Guion; salta a Grabación y Edición con los golpes y cae en Publicado con «publicado»
+  const hops = [T.f[1] + 0.35, c(38), c(38, 1) - 0.06, wt(8, 6)], HD = 0.24;
   x.cols.forEach((el, i) => put(el, { x: Q[i][0], y: Q[i][1], o: pr(t, T.f[1] + 0.1 + i * 0.08, T.f[1] + 0.4 + i * 0.08) * (i === 3 ? 0.35 + 0.65 * (t >= hops[3] ? 1 : 0) : 1),
     s: i === 3 ? 1 + (t >= hops[3] ? (1 - spr(t, hops[3], 3, 0.4)) * 0.4 : 0) : 1 }));
   drawFly(x.f, (tt) => {
-    let k = 0; for (let i = 1; i < 4; i++) if (tt >= hops[i] - 0.28) k = i;
-    const u = k ? pr(tt, hops[k] - 0.28, hops[k], E.io) : 0, a = P[Math.max(0, k - 1)], b = P[k];
+    let k = 0; for (let i = 1; i < 4; i++) if (tt >= hops[i] - HD) k = i;
+    const u = k ? pr(tt, hops[k] - HD, hops[k], E.io) : 0, a = P[Math.max(0, k - 1)], b = P[k];
     const arc = Math.sin(Math.PI * u) * 60;
     return { x: k ? mix(a[0], b[0], u) : P[0][0], y: (k ? mix(a[1], b[1], u) : P[0][1]) - arc, z: 140, rx: 18, rz: -8, o: pr(tt, T.f[1] + 0.2, T.f[1] + 0.4), s: 1 + 0.08 * Math.sin(Math.PI * u) };
   }, t, { sk: 0.1, smax: 300 });
@@ -583,93 +622,121 @@ featScene(1, (cam, top) => {
 
 // 4.3 Calendario
 featScene(2, (cam, top) => {
-  const lap = laptop(cam, 'desk-dark-calendar', L(1150, 940));
+  const lap = laptop(cam, 'desk-dark-calendar', L(980, 860));
   const ph = phone(cam, 'phone-dark-calendar', L(360, 430));
-  const ev = [['fecha', 'evento', 'Rodaje · 09:30'], ['idea', 'publicar', 'Jueves · 18:00']].map((e) => flyer(cam, (p) => glass(p, e[0], e[1], e[2], L(330, 320)), { ghosts: 1 }));
-  const rings = [0, 1].map(() => mk('div', 'a', cam, null, 'width:360px;height:120px;border-radius:30px;border:3px solid rgba(212,245,60,.9);box-shadow:0 0 40px rgba(212,245,60,.5)'));
-  const tt = title(top, ['Organiza tu semana,', 'arrastrando.'], L(90, 84));
+  // capa 3D propia por encima del portátil y del móvil: lo que se arrastra no se mete nunca dentro de una pantalla
+  const ov = mk('div', 'layer p3', top, null, 'perspective:2200px');
+  const ev = [['fecha', 'evento', 'Rodaje · 09:30'], ['idea', 'publicar', 'Jueves · 18:00']].map((e) => flyer(ov, (p) => glass(p, e[0], e[1], e[2], L(330, 320)), { ghosts: 1 }));
+  const rings = [0, 1].map(() => mk('div', 'a', ov, null, 'width:360px;height:120px;border-radius:30px;border:3px solid rgba(212,245,60,.9);box-shadow:0 0 40px rgba(212,245,60,.5)'));
+  const tt = title(top, ['Organiza tu semana,', 'arrastrando.'], L(96, 84));
   return { lap, ph, ev, rings, tt };
 }, (t, x) => {
-  put(x.lap, { x: L(800, 540), y: L(640, 780), ry: 16, rx: 4, blur: L(1.5, 3), o: L(1, 0.55) });
-  put(x.ph, { x: L(1470, 540), y: L(560, 1170), ry: -18, rx: 4 });
-  const M = L([[[560, 520], [930, 690]], [[1020, 430], [690, 820]]], [[[300, 980], [700, 1150]], [[780, 900], [380, 1290]]]);
+  put(x.lap, { x: L(860, 565), y: L(678, 750), ry: 16, rx: 4, blur: L(1.5, 3), o: L(1, 0.55) });
+  put(x.ph, { x: L(1440, 540), y: L(590, 1170), ry: -18, rx: 4 });   // 16:9: el móvil tapa con claridad el canto del portátil
+  // mismas celdas de la pantalla del calendario que antes (medidas sobre el portátil ya reducido)
+  // en 9:16 se posan dentro del móvil, en la columna del jueves (17 y 31), y la segunda llega por abajo para no cruzarse con la primera
+  const M = L([[[656, 576], [971, 721]], [[1047, 499], [767, 831]]], [[[300, 980], [545, 1228]], [[860, 1480], [545, 1336]]]);
+  const LS = L(1, 0.8);
   const drops = [wt(9, 2) + 0.15, wt(9, 3) + 0.55];
   x.ev.forEach((f, i) => {
     const [a, b] = M[i], t1 = drops[i], t0 = t1 - 0.55;
     drawFly(f, (tt) => {
       const u = pr(tt, t0, t1, E.io), lift = Math.sin(Math.PI * u), land = tt >= t1 ? spr(tt, t1, 3, 0.45) : 0;
-      return { x: mix(a[0], b[0], u), y: mix(a[1], b[1], u) - lift * 70, z: 60 + lift * 80, s: 1 + lift * 0.08 + (tt >= t1 ? (1 - land) * -0.06 : 0), rz: lift * (i ? -6 : 6),
+      return { x: mix(a[0], b[0], u), y: mix(a[1], b[1], u) - lift * 70, z: 60 + lift * 80, s: mix(1, LS, u) * (1 + lift * 0.08 + (tt >= t1 ? (1 - land) * -0.06 : 0)), rz: lift * (i ? -6 : 6),
         o: pr(tt, T.f[2] + 0.1 + i * 0.15, T.f[2] + 0.35 + i * 0.15) };
     }, t, { sk: 0.08, smax: 240, so: 0.6 });
     const g = t >= t1 ? Math.exp(-(t - t1) * 2.5) : 0;
-    put(x.rings[i], { x: b[0], y: b[1], z: 60, s: 1 + (1 - g) * 0.15, o: g });
+    put(x.rings[i], { x: b[0], y: b[1], z: 60, s: LS * (1 + (1 - g) * 0.15), o: g });
   });
-  put(x.tt.el, { x: L(110, 80), y: L(160, 380), ax: 0, ay: 0.5 });
+  put(x.tt.el, { x: L(110, 80), y: L(200, 380), ax: 0, ay: 0.5 });
   drawTitle(x.tt, [wt(9, 0), wt(9, 1), wt(9, 2), wt(9, 3)], t);
 });
 
 // 4.4 Analítica
 featScene(3, (cam, top) => {
-  const lap = laptop(cam, 'desk-dark-analytics', L(1300, 1000));
+  const lap = laptop(cam, 'desk-dark-analytics', L(1100, 880));
+  // la gráfica, la cifra y las tarjetas van en la capa plana de encima: el portátil (en 3D) ya no puede cortarlas
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('class', 'a');
-  const d = L('M140 900 C 420 880, 520 760, 760 780 S 1100 560, 1320 600 S 1640 380, 1820 300', 'M60 1300 C 260 1280, 330 1180, 480 1200 S 700 1020, 820 1050 S 960 900, 1030 860');
-  svg.innerHTML = `<defs><filter id="lg"><feGaussianBlur stdDeviation="9"/></filter></defs><path id="p1" d="${d}" fill="none" stroke="#d4f53c" stroke-width="16" opacity=".55" filter="url(#lg)"/><path id="p2" d="${d}" fill="none" stroke="#eaff8a" stroke-width="5" stroke-linecap="round"/><circle id="dt" r="12" fill="#fff"/>`;
-  cam.appendChild(svg);
-  const n1 = mk('div', 'a', cam, `<div class="disp" style="font-size:${L(250, 190)}px;text-shadow:0 30px 80px rgba(0,0,0,.6)"><span class="num">0</span>K</div><div style="font:600 ${L(34, 34)}px Inter;margin-top:18px;color:rgba(229,237,248,.75)">visualizaciones · 90 días</div>`);
-  const n2 = mk('div', 'a', cam, `<div class="disp" style="font-size:${L(120, 120)}px;color:var(--lime)"><span class="num">0</span> %</div><div style="font:600 26px Inter;color:rgba(229,237,248,.6);margin-top:10px">de interacción</div>`);
-  const ch = chipImg(cam, 'que-te-funciona', L(900, 940));
+  // 16:9: la gráfica mide lo mismo que la cifra y acaba bajo la «K», sin entrar en el portátil
+  const d = L('M116 900 C 190 892, 236 846, 294 852 S 405 778, 463 786 S 554 706, 600 672', 'M86 892 C 250 885, 330 838, 470 846 S 700 780, 800 786 S 950 722, 994 694');
+  svg.innerHTML = `<defs><filter id="lg" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="8"/></filter></defs>
+    <path id="p1" d="${d}" fill="none" stroke="#d4f53c" stroke-width="14" stroke-linecap="round" opacity=".6" filter="url(#lg)"/><path id="p2" d="${d}" fill="none" stroke="#eaff8a" stroke-width="5" stroke-linecap="round"/>
+    <circle id="dh" r="26" fill="#d4f53c" opacity=".25" filter="url(#lg)"/><circle id="dt" r="11" fill="#fff"/>`;
+  top.appendChild(svg);
+  const n1 = mk('div', 'a', top, `<div class="disp" style="font-size:${L(210, 176)}px;text-shadow:0 30px 80px rgba(0,0,0,.6)"><span class="num">0</span>K</div><div style="font:600 ${L(32, 34)}px Inter;margin-top:14px;color:rgba(229,237,248,.75)">visualizaciones · 90 días</div>`);
+  // «Qué te funciona»: tarjetas reales de la pantalla de Analítica
+  const cards = [1, 2, 3].slice(0, L(3, 2)).map((i) => chipImg(top, 'que-te-funciona-' + i, L(620, 900)));
+  const tt = title(top, ['Qué te funciona,', 'de verdad.'], L(96, 100));
   const p2 = svg.querySelector('#p2'), len = p2.getTotalLength();
-  return { lap, svg, p1: svg.querySelector('#p1'), p2, dt: svg.querySelector('#dt'), len, n1, n2, num1: n1.querySelector('.num'), num2: n2.querySelector('.num'), ch };
+  return { lap, svg, p1: svg.querySelector('#p1'), p2, dt: svg.querySelector('#dt'), dh: svg.querySelector('#dh'), len, n1, num1: n1.querySelector('.num'), cards, tt };
 }, (t, x) => {
-  put(x.lap, { x: L(1070, 540), y: L(570, 1150), ry: -14, rx: 4, blur: 7, o: 0.9 });
+  put(x.lap, { x: L(1165, 516), y: L(560, 1280), ry: -14, rx: 4, blur: 7, o: L(0.75, 0.6) });   // detrás de las tarjetas, sin tocar la línea ni salirse del encuadre
   put(x.svg, { x: 0, y: 0, ax: 0, ay: 0 });
-  const u = pr(t, T.f[3] + 0.2, wt(10, 5) + 0.3, E.io);
+  const a = pr(t, T.f[3] + 0.15, wt(10, 3) + 0.2, E.out5);              // la cifra y la línea crecen juntas
+  const u = pr(t, T.f[3] + 0.15, wt(10, 3) + 0.25, E.io);
   for (const p of [x.p1, x.p2]) { p.style.strokeDasharray = x.len; p.style.strokeDashoffset = (x.len * (1 - u)).toFixed(1); }
-  const pt = x.p2.getPointAtLength(x.len * u); x.dt.setAttribute('cx', pt.x); x.dt.setAttribute('cy', pt.y); x.dt.style.opacity = u > 0.01 ? 1 : 0;
-  const a = pr(t, T.f[3] + 0.15, wt(10, 3) + 0.2, E.out5), b = pr(t, wt(10, 2), wt(10, 5) + 0.1, E.out5);
+  const pt = x.p2.getPointAtLength(x.len * u);
+  for (const c of [x.dt, x.dh]) { c.setAttribute('cx', pt.x.toFixed(1)); c.setAttribute('cy', pt.y.toFixed(1)); c.style.opacity = u > 0.01 ? '' : 0; }
+  const pulse = u >= 1 ? 1 + 0.35 * Math.exp(-(t - (wt(10, 3) + 0.25)) * 3) * Math.abs(Math.sin((t - wt(10, 3)) * 9)) : 1;
+  x.dh.setAttribute('r', (26 * pulse).toFixed(1));
   x.num1.textContent = (224.1 * a).toFixed(1).replace('.', ',');
-  x.num2.textContent = (10.3 * b).toFixed(1).replace('.', ',');
-  put(x.n1, { x: L(120, 80), y: L(250, 300), ax: 0, ay: 0, o: pr(t, T.f[3] + 0.05, T.f[3] + 0.3), s: mix(0.92, 1, a) });
-  put(x.n2, { x: L(120, 80), y: L(620, 640), ax: 0, ay: 0, o: pr(t, wt(10, 2) - 0.1, wt(10, 2) + 0.15) });
-  const k = spr(t, wt(10, 3), 1.6, 0.6);
-  put(x.ch, { x: L(1350, 540), y: mix(L(1300, 1700), L(830, 1370), k), z: 80, ry: L(-10, 0), o: t >= wt(10, 3) ? 1 : 0, s: L(1, 0.96) });
+  put(x.n1, { x: L(116, 86), y: L(380, 520), ax: 0, ay: 0, o: pr(t, T.f[3] + 0.05, T.f[3] + 0.3), s: mix(0.94, 1, a), blur: (1 - pr(t, T.f[3] + 0.05, T.f[3] + 0.35)) * 10 });
+  // tarjetas: suben una a una con «funciona»
+  const CX = L(1430, 530), CY0 = L(300, 940), CH = L(620, 900) * 160 / 524, CG = L(22, 14);
+  x.cards.forEach((el, i) => {
+    const t0 = wt(10, 3) - 0.08 + i * 0.2, k = spr(t, t0, 1.9, 0.62);
+    put(el, { x: CX, y: CY0 + CH / 2 + i * (CH + CG) + (1 - clamp(k)) * 90, s: mix(0.92, 1, clamp(k)), o: clamp((t - t0) * 5), blur: (1 - clamp(k)) * 8 });
+  });
+  put(x.tt.el, { x: L(110, 80), y: L(200, 380), ax: 0, ay: 0.5 });
+  drawTitle(x.tt, [wt(10, 1), wt(10, 2), wt(10, 3), wt(10, 4), wt(10, 5)], t);
 });
 
 // 4.5 Hábitos y gym
 featScene(4, (cam, top) => {
   const ph = phone(cam, 'phone-dark-trackers', L(400, 380));
-  const COLS = 7, ROWS = 4, CS = L(52, 48);
+  const COLS = 7, CS = L(52, 48), LW = L(128, 118);
+  // los mismos hábitos y colores que la pantalla del móvil; hoy es jueves (J)
+  const HAB = [['Grabar', '#d4f53c', '#0b0f14'], ['Leer', '#2f5bff', '#ffffff'], ['Entreno', '#ff0055', '#ffffff'], ['Analítica', '#e6eef8', '#0b0f14']];
   const panel = mk('div', 'a glass', cam, `<div style="font:600 22px Inter;margin-bottom:18px;display:flex;justify-content:space-between"><span>Hábitos</span><span style="color:var(--t3);font-weight:500">esta semana</span></div>
-    <div class="hgrid" style="grid-template-columns:repeat(${COLS},${CS}px)">${('<i style="height:' + CS + 'px"></i>').repeat(COLS * ROWS)}</div>`, 'padding:28px 30px');
-  const COLR = ['#d4f53c', '#2f5bff', '#ff0055', '#d4f53c'];
-  seed = 4;
-  const cells = [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2], [3, 2], [0, 3], [1, 3]];
-  const sq = cells.map(([cx, cy], i) => ({ cx, cy, col: COLR[cy], f: flyer(cam, (p) => mk('div', 'a', p, null, `width:${CS}px;height:${CS}px;border-radius:${CS * .26}px;background:${COLR[cy]};box-shadow:0 0 ${CS * .8}px ${COLR[cy]}88`), { ghosts: 1, col: '212,245,60' }),
-    fx: L(2050, 1180), fy: rnd() * H, r: -40 + rnd() * 80 }));
+    <div class="hgrid" style="grid-template-columns:${LW}px repeat(${COLS},${CS}px)"><span></span>${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => `<span class="hd"${i === 3 ? ' style="color:var(--lime)"' : ''}>${d}</span>`).join('')}
+    ${HAB.map(([n, col]) => `<span class="hlab"><i style="background:${col}"></i>${n}</span>` + `<i class="hc" style="height:${CS}px"></i>`.repeat(COLS)).join('')}</div>`, 'padding:28px 30px');
+  const cell = [...panel.querySelectorAll('.hc')];
+  // [fila, columna] en el orden en que se marcan: una fila tras otra, la de «Entreno» justo con «¡ni el gym!»
+  const DONE = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2], [2, 3], [3, 0], [3, 3]];
+  const sq = DONE.map(([r, c]) => {
+    const [, col, ink] = HAB[r];
+    const el = mk('div', 'hsq', cell[r * COLS + c], `<svg viewBox="0 0 100 100"><path d="M29 52 L44 66 L72 36" fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>`,
+      `background:${col};box-shadow:0 0 ${CS * 0.7}px ${col}77`);
+    return { el, ck: el.querySelector('path'), col, ga: r === 3 ? ['44', '88'] : ['77', 'cc'] };   // el blanco brilla menos
+  });
   const go = pill(cam, 'pill--lime', '▶ Empezar entreno', L(26, 30));
   const tt = title(top, ['Sin soltar', 'tus hábitos.'], L(96, 100));
-  const t2 = title(top, ['…ni el gym.'], L(34, 38), { cls: 'sub' });
-  return { ph, panel, sq, go, tt, t2, CS, COLS };
+  const t2 = title(top, ['…ni el gym.'], L(42, 46), { cls: 'sub' });
+  return { ph, panel, sq, go, tt, t2 };
 }, (t, x) => {
-  put(x.ph, { x: L(900, 360), y: L(545, 1080), ry: 16, rx: 4 });
-  const PX = L(1460, 720), PY = L(470, 1120);
+  put(x.ph, { x: L(900, 330), y: L(545, 1080), ry: 16, rx: 4 });
+  const PX = L(1440, 690), PY = L(470, 1120);
   put(x.panel, { x: PX, y: PY, z: 120, ry: L(-16, -10), rx: 6 });
-  // posición de cada casilla dentro del panel (centro del panel = PX, PY)
-  const gw = x.COLS * x.CS + (x.COLS - 1) * 12;
+  // cada casilla cae en su celda (es hija de la celda: hereda el giro del panel y no se puede salir de ella)
   x.sq.forEach((s, i) => {
     const tl = T.f[4] + 0.35 + i * (BEAT / 2);
-    const tx = PX - gw / 2 + x.CS / 2 + s.cx * (x.CS + 12), ty = PY - L(92, 86) + x.CS / 2 + s.cy * (x.CS + 12) + 30;
-    drawFly(s.f, (tt) => {
-      const u = pr(tt, tl - 0.4, tl, E.in2), land = tt >= tl ? spr(tt, tl, 3.2, 0.4) : 0;
-      return { x: mix(s.fx, tx, u), y: mix(s.fy, ty, u), z: 125, ry: L(-16, -10), rx: 6, rz: mix(s.r, 0, u), s: tt >= tl ? 1 + (1 - land) * 0.25 : 1, o: tt >= tl - 0.4 ? 1 : 0 };
-    }, t, { sk: 0.07, smax: 220, so: 0.5 });
+    if (t < tl - 0.2) { s.el.style.opacity = 0; return; }
+    const u = pr(t, tl - 0.2, tl, E.in2), land = spr(t, tl, 3.4, 0.42);
+    const sc = t < tl ? mix(1.85, 1, u) : 0.84 + 0.16 * land;          // cae desde arriba y se asienta con un pequeño rebote
+    s.el.style.opacity = t < tl ? clamp(u * 1.6).toFixed(3) : '';
+    s.el.style.transform = `translateY(${(t < tl ? (1 - u) * -16 : 0).toFixed(2)}px) scale(${sc.toFixed(4)})`;
+    s.el.style.filter = t < tl ? `blur(${((1 - u) * 3).toFixed(2)}px)` : '';
+    const fl = t >= tl ? Math.exp(-(t - tl) * 7) : 0;
+    s.el.style.boxShadow = `0 0 ${(36 + fl * 30).toFixed(0)}px ${s.col}${fl > 0.05 ? s.ga[1] : s.ga[0]}${fl > 0.02 ? `,0 0 0 ${(fl * 5).toFixed(1)}px rgba(255,255,255,${(fl * 0.8).toFixed(2)})` : ''}`;
+    s.ck.style.strokeDashoffset = (1 - pr(t, tl + 0.04, tl + 0.24, E.out)).toFixed(3);
   });
+  x.pH = x.pH || x.panel.offsetHeight;
   const g = spr(t, wt(11, 6) - 0.05, 2.6, 0.45);
-  put(x.go, { x: PX, y: PY + L(330, 330), z: 140, s: clamp(g, 0, 1.3), o: t >= wt(11, 6) - 0.05 ? 1 : 0 });
-  put(x.tt.el, { x: L(110, 80), y: L(300, 380), ax: 0, ay: 0.5 });
+  put(x.go, { x: PX, y: PY + x.pH / 2 + L(70, 80), z: 140, s: clamp(g, 0, 1.3), o: t >= wt(11, 6) - 0.05 ? 1 : 0 });
+  put(x.tt.el, { x: L(110, 80), y: L(200, 380), ax: 0, ay: 0.5 });
   drawTitle(x.tt, [wt(11, 0), wt(11, 1), wt(11, 2), wt(11, 3)], t);
-  put(x.t2.el, { x: L(114, 84), y: L(470, 540), ax: 0, ay: 0.5 });
+  put(x.t2.el, { x: L(114, 84), y: L(372, 540), ax: 0, ay: 0.5 });
   drawTitle(x.t2, [wt(11, 4), wt(11, 5), wt(11, 6)], t, { blur: 8 });
 });
 
@@ -683,19 +750,21 @@ scene(T.isla - 0.05, T.crea[0] + 0.4, (root) => {
   const kroo = mk('img', 'a', root); kroo.src = A + 'brand/kroo-mascot-happy.png'; kroo.style.width = L(260, 340) + 'px';
   const t12 = title(root, L(['¿Sin tiempo ni para eso?'], ['¿Sin tiempo', 'ni para eso?']), L(110, 110), { align: 'center' });
   const ROWS = [['Día de rodaje: cafeterías', '09:30'], ['Responder a la marca (Lisboa)', '11:00'], ['Exportar el vídeo de trucos', '16:00'], ['Gym', '19:00']];
-  seed = 31;
-  const rows = ROWS.map(([a, h]) => {
+  // de dónde sale cada tarea (x, y, giro): desordenadas a los lados de la lista, sin tapar a KROO, sin cruzarse entre ellas
+  // y sin tocar el rótulo de abajo (antes eran posiciones al azar y alguna pasaba por encima de la mascota)
+  const SC = L([[370, 610, -4], [1550, 650, 3], [390, 830, 4], [1530, 870, -3]], [[340, 940, -4], [740, 1050, 3], [360, 1170, 4], [720, 1290, -3]]);
+  const rows = ROWS.map(([a, h], i) => {
     const el = mk('div', 'a task', root, `<span class="ck" style="background:rgba(255,255,255,.08);color:transparent">✓</span><span class="tt">${a}</span><span class="hh">${h}</span>`, `width:${L(760, 900)}px`);
-    return { el, ck: el.querySelector('.ck'), dx: -340 + rnd() * 680, dy: -160 + rnd() * 320, r: -16 + rnd() * 32 };
+    return { el, ck: el.querySelector('.ck'), dx: SC[i][0] - W / 2, dy: SC[i][1] - (L(560, 980) + i * L(92, 104)), r: SC[i][2] };
   });
   const cap = title(root, ['¡Hecho! Tu día, en orden.'], L(56, 70), { align: 'center' });
   return { isle, tx: isle.querySelector('.tx'), bars: [...isle.querySelectorAll('.bars i')], halo, kroo, t12, rows, cap, IW, IH };
 }, (t, x) => {
   const IY = L(120, 330);
-  const open = spr(t, T.isla + 0.05, 2.2, 0.55), out = pr(t, T.crea[0] - 0.3, T.crea[0], E.in2);
+  const open = spr(t, T.kick, 2.2, 0.55), out = pr(t, T.crea[0] - 0.3, T.crea[0], E.in2);
   const w = mix(x.IH, x.IW, clamp(open, 0, 1.06));
   x.isle.style.width = w.toFixed(1) + 'px';
-  put(x.isle, { x: W / 2, y: IY - out * 200, o: (t >= T.isla ? 1 : 0) * (1 - out) });
+  put(x.isle, { x: W / 2, y: IY - out * 200, s: mix(0.5, 1, pr(t, T.kick - 0.14, T.kick, E.out)), o: (t >= T.kick - 0.14 ? 1 : 0) * (1 - out) });
   put(x.halo, { x: W / 2, y: IY, o: clamp(open) * (0.7 + 0.3 * golpe(t)) * (1 - out) });
   const typed = 'KROO, organízame el día', k0 = wt(13, 0) + 0.1, k1 = wt(13, 2) + 0.2;
   const nch = Math.round(typed.length * pr(t, k0, k1, E.lin));
@@ -710,7 +779,7 @@ scene(T.isla - 0.05, T.crea[0] + 0.4, (root) => {
   x.rows.forEach((r, i) => {
     const ap = wt(13, 2) + 0.05 + i * 0.07, tl = wt(14, 0) + 0.1 + i * BEAT * 0.9;
     const a = pr(t, ap, ap + 0.3), u = spr(t, tl, 2.2, 0.55);
-    put(r.el, { x: RX + mix(r.dx, 0, u), y: RY0 + i * GAP + mix(r.dy, 0, u), rz: mix(r.r, 0, u), blur: mix(2.5, 0, clamp(u)), o: a * mix(0.6, 1, clamp(u)) * (1 - out) });
+    put(r.el, { x: RX + mix(r.dx, 0, u), y: RY0 + i * GAP + mix(r.dy, 0, u), rz: mix(r.r, 0, u), s: mix(L(0.72, 0.6), 1, clamp(u)), blur: mix(2.5, 0, clamp(u)), o: a * mix(0.6, 1, clamp(u)) * (1 - out) });
     const ck = t >= tl + 0.12 ? spr(t, tl + 0.12, 3, 0.4) : 0;
     r.ck.style.background = ck > 0 ? 'var(--lime)' : 'rgba(255,255,255,.08)';
     r.ck.style.color = ck > 0 ? '#0b0f14' : 'transparent';
@@ -742,11 +811,14 @@ scene(T.crea[0] - 0.35, T.cut + 0.05, (root) => {
     const gh = [0, 1, 2].map(() => { const g = el.cloneNode(true); vtx.insertBefore(g, el); return g; });
     return { el, gh };
   });
-  return { vtx, lap, ph, cards, words };
+  return { root, vtx, lap, ph, cards, words };
 }, (t, x) => {
   const comp = pr(t, T.comp, T.cut - 0.12, E.in2);                 // compactación
   const tilt = L(-12, -8);
-  put(x.vtx, { x: W / 2, y: H / 2 + L(20, 0), rx: tilt, rz: L(-8, 0), o: 1, f: comp > 0.25 ? `drop-shadow(${(comp * 8).toFixed(1)}px 0 rgba(255,0,85,.45)) drop-shadow(${(-comp * 8).toFixed(1)}px 0 rgba(47,91,255,.45))` : '' });
+  // se compacta hacia el punto donde nace el icono de la escena 6 y se endereza, para que el relevo sea limpio
+  put(x.vtx, { x: W / 2, y: mix(H / 2 + L(20, 0), L(540, 860), comp), rx: tilt * (1 - comp), rz: L(-8, 0) * (1 - comp), o: 1 });
+  const ca = clamp((comp - 0.12) / 0.3);                            // la aberración cromática entra poco a poco
+  rootFx(x.root, 0, 1, ca > 0.01 ? `drop-shadow(${(comp * 8).toFixed(1)}px 0 rgba(255,0,85,${(0.45 * ca).toFixed(3)})) drop-shadow(${(-comp * 8).toFixed(1)}px 0 rgba(47,91,255,${(0.45 * ca).toFixed(3)}))` : '');
   const ang = (tt) => { const a = tt - (T.crea[0] - 0.35); const b = Math.max(0, tt - T.comp); return a * 0.55 + b * b * 2.2; };
   const R = L(900, 640) * (1 - comp), RZ = L(520, 520) * (1 - comp);
   x.cards.forEach((cd, i) => {
@@ -754,11 +826,12 @@ scene(T.crea[0] - 0.35, T.cut + 0.05, (root) => {
     drawFly(cd.f, (tt) => {
       const cc = pr(tt, T.comp, T.cut - 0.12, E.in2), th = cd.th0 + ang(tt);
       const r = L(900, 640) * (1 - cc) * cd.rr * clamp(intro, 0, 1.1), rz = L(520, 520) * (1 - cc) * cd.rr;
-      return { x: r * Math.cos(th), y: cd.y * (1 - cc) * (0.4 + 0.6 * clamp(intro)), z: rz * Math.sin(th), ry: -Math.cos(th) * 35, rz: Math.sin(th * 2) * 8,
-        o: clamp(intro) * (i === 0 ? 1 : 1 - pr(tt, T.cut - 0.3, T.cut - 0.05)), blur: 0 };
+      const k0 = i === 0 ? 1 - cc : 1;   // la última tarjeta acaba plana y de frente, igual que la que gira en la escena 6
+      return { x: r * Math.cos(th), y: cd.y * (1 - cc) * (0.4 + 0.6 * clamp(intro)), z: rz * Math.sin(th), ry: -Math.cos(th) * 35 * k0, rz: Math.sin(th * 2) * 8 * k0,
+        o: clamp(intro) * (i === 0 ? (tt < T.cut - 0.02 ? 1 : 0) : 1 - pr(tt, T.cut - 0.3, T.cut - 0.05)), blur: 0 };
     }, t, { gap: 0.02, go: 0.4 });
   });
-  put(x.lap, { x: -L(700, 380) * (1 - comp), y: L(260, 600) * (1 - comp), z: -300, ry: 38, rz: -6, blur: 4, o: 0.8 * (1 - comp) * pr(t, T.crea[0] - 0.35, T.crea[0]) });
+  put(x.lap, { x: -L(780, 410) * (1 - comp), y: L(260, 600) * (1 - comp), z: -300, ry: 38, rz: -6, blur: 4, o: 0.8 * (1 - comp) * pr(t, T.crea[0] - 0.35, T.crea[0]) });
   put(x.ph, { x: L(700, 330) * (1 - comp), y: -L(200, 560) * (1 - comp), z: -200, ry: -34, rz: 10, blur: 3, o: 0.85 * (1 - comp) * pr(t, T.crea[0] - 0.35, T.crea[0]) });
   // tambor ordenado: una palabra por golpe
   const crece = T.crea[3];
@@ -815,12 +888,23 @@ scene(T.cut - 0.02, 60.1, (root) => {
   const lw = mix(mix(LG[0][2], LG[1][2], clamp(lock)), LG[2][2], toFinal);
   x.logoW.style.width = lw.toFixed(1) + 'px';
   const rev = pr(t, wt(16, 0) - 0.05, wt(16, 0) + 0.5, E.brand);
-  x.logoW.style.clipPath = V ? `inset(0 0 ${((1 - rev) * 100).toFixed(1)}% 0)` : `inset(0 ${((1 - rev) * 100).toFixed(1)}% 0 0)`;
   const lx = mix(mix(LG[0][0], LG[1][0], clamp(lock)), LG[2][0], toFinal), ly = mix(mix(LG[0][1], LG[1][1], clamp(lock)), LG[2][1], toFinal);
-  put(x.logoW, { x: lx, y: ly, ax: L(0, 0.5), o: rev > 0.005 ? 1 : 0, ...(V ? { ay: 0.5 } : { ax: 0 }) });
+  // en 16:9 el logotipo sale de detrás del icono: se ve por una ventana de bordes suaves que nace en el borde derecho
+  // del icono y crece hacia la derecha, mientras el logotipo se desliza un poco en el mismo sentido
+  const slide = V ? 0 : (1 - rev) * 60;
+  // en 9:16 las letras suben desde la línea de abajo de su caja (la caja recorta, no un barrido que las corta a medias)
+  if (V) x.logo.style.transform = `translateY(${((1 - rev) * 105).toFixed(1)}%)`;
+  else {
+    const a = clamp(ix + isz / 2 - (lx - slide), 0, lw), b = a + rev * (lw + 80), ra = Math.min(18, a);
+    x.logoW.style.webkitMaskImage = x.logoW.style.maskImage = `linear-gradient(90deg, transparent ${a.toFixed(1)}px, #000 ${(a + ra).toFixed(1)}px, #000 ${b.toFixed(1)}px, transparent ${(b + 60).toFixed(1)}px)`;
+  }
+  put(x.logoW, { x: lx - slide, y: ly, ax: L(0, 0.5), o: rev > 0.005 ? 1 : 0, ...(V ? { ay: 0.5 } : { ax: 0 }) });
   // B) composición final
   const pp = spr(t, tf + 0.1, 1.2, 0.65);
-  put(x.ph, { x: L(1470, 820), y: mix(L(1500, 2300), L(560, 1560), pp), ry: L(-20, -18), rx: 4, rz: L(2, 4), o: t >= tf ? L(1, 0.55) : 0, blur: L(0, 5) });
+  // cuando ya ha llegado, el móvil flota muy despacio: el plano final no se queda congelado durante cuatro segundos
+  const fa = clamp((t - tf - 1.1) / 1.2), fy = Math.sin((t - tf - 1.1) * 1.25) * 9 * fa, fr = Math.sin((t - tf - 1.1) * 0.8) * 1.6 * fa;
+  // 16:9: el móvil deja a la derecha el mismo aire que el bloque de texto a la izquierda
+  put(x.ph, { x: L(1545, 540), y: mix(L(1500, 2400), L(560, 1720), pp) - fy, ry: L(-20, -14) + fr, rx: L(4, 8), rz: L(2, 0), o: t >= tf ? L(1, 0.7) : 0, blur: L(0, 3) });
   put(x.tt.el, { x: L(170, 540), y: L(600, 1010), ax: L(0, 0.5), ay: 0.5 });
   drawTitle(x.tt, [wt(17, 0), wt(17, 1), wt(17, 2), wt(17, 3)], t);
   const pu = spr(t, wt(18, 0), 2.2, 0.5);
@@ -861,11 +945,12 @@ const flash = document.getElementById('flash');
 function drawFlash(t) {
   let o = 0, col = '255,255,255';
   const hit = (a, k, m, cl) => { if (t >= a && t < a + 1) { const v = m * Math.exp(-(t - a) * k); if (v > o) { o = v; col = cl; } } };
-  hit(T.brk, 14, 0.55, '212,245,60');
-  hit(T.drop, 9, 0.45, '212,245,60');
+  hit(T.brk, 16, 0.55, '212,245,60');
+  hit(T.drop, 11, 0.45, '212,245,60');
   hit(T.crea[0], 12, 0.18, '212,245,60');
-  hit(T.cut - 0.05, 16, 0.6, '255,255,255');
-  flash.style.background = o > 0.005 ? `rgba(${col},${o.toFixed(3)})` : 'transparent';
+  hit(T.cut - 0.05, 26, 0.75, '255,255,255');
+  // estallido de luz desde el centro (no un velo plano que agrisa todo el plano)
+  flash.style.background = o > 0.005 ? `radial-gradient(ellipse at 50% 50%, rgba(${col},${o.toFixed(3)}) 0%, rgba(${col},${(o * 0.55).toFixed(3)}) 35%, rgba(${col},${(o * 0.12).toFixed(3)}) 100%)` : 'transparent';
 }
 // grano que cambia en cada fotograma
 const grain = document.getElementById('grain');

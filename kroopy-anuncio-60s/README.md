@@ -15,7 +15,8 @@ está producida entera.
 | 7 | Música: «Berlín» (K4OS), montada a 60 s sobre su rejilla real de 139,98 BPM | hecho · **solo uso personal** |
 | 8–9 | Animación en HTML + CSS 3D, 16:9 y 9:16 | hecho |
 | 10 | Efectos sintetizados, mezcla a −14 LUFS, render 4K y 9:16 | hecho |
-| 11 | Control de calidad y entrega | ver `10-entrega/README.md` |
+| 11 | Pulido fotograma a fotograma: recortes, márgenes, transiciones, efectos ajustados y nueva mezcla | hecho (18 dic 2026) |
+| 12 | Control de calidad y entrega | ver `10-entrega/README.md` |
 
 ## Estructura
 

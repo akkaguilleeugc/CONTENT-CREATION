@@ -11,6 +11,8 @@ animaciones CSS: el fotograma n es siempre `render(n / 30)`, y por eso se puede 
 | `preparar-datos.py` | Lee `05-sonido/voz/voz-master.tsv` y escribe `datos.js` y los subtítulos `10-entrega/KROOPY-60s.srt` |
 | `fotogramas-prueba.cjs` | Saca fotogramas sueltos para revisar sin renderizar todo |
 | `render.cjs` | Render fotograma a fotograma con Chromium sin ventana → ffmpeg (H.264) |
+| `revisar-textos.cjs` | Recorre el anuncio y avisa de títulos cortados con «…» y de textos que se salen del encuadre |
+| `revisar-bordes.cjs` | Avisa de dispositivos, imágenes y pastillas que se salen del encuadre o se quedan pegados a un borde |
 
 Comandos desde `kroopy-anuncio-60s/` (Playwright instalado globalmente):
 
@@ -37,6 +39,33 @@ Después se une el audio (ver `10-entrega/README.md`).
   según la velocidad. No es acumulación real de subfotogramas.
 - Curva de la marca `cubic-bezier(.16,1,.3,1)`, muelles con rebote para lo que aterriza, grano que cambia cada fotograma.
 - Las pantallas son capturas reales de KROOPY (`06-assets/screens/`) con datos de ejemplo («Alex»).
+
+## Pulido (revisión fotograma a fotograma, 18 dic 2026)
+
+Se revisaron las dos versiones fotograma a fotograma (hojas de contacto cada 0,25 s, y cada 0,1 s en las transiciones) y
+con los dos revisores automáticos. Lo que se corrigió:
+
+- **Hábitos:** las casillas van dentro de su celda (antes se salían de la rejilla).
+- **Analítica:** la línea ya no atraviesa el portátil ni pierde el brillo a mitad: va en la capa plana, mide lo mismo que
+  la cifra y crece a la vez que ella. El portátil es más pequeño y queda detrás de las tarjetas, entero dentro del encuadre.
+- **Recortes:** ningún portátil toca ya el borde (estudio, calendario y analítica, en las dos versiones): antes la base del
+  calendario rozaba el borde de abajo, la de analítica se salía por la derecha y en 9:16 se salían por los lados. En el
+  calendario 16:9 el móvil tapa con claridad el canto del portátil (antes coincidían justo). En el remolino el portátil
+  sangra a propósito por la esquina (antes su canto caía justo en el borde y parecía un error).
+- **Calendario:** las tarjetas se posan en sus celdas (16:9, en el portátil; 9:16, dentro del móvil, en la columna del
+  jueves), con su anillo centrado.
+- **Estudio:** en 9:16 la tarjeta acaba centrada bajo «Publicado» con el mismo margen que el título.
+- **Escena 2:** posiciones fijas y tarjetas opacas; en 9:16 «Hasta hoy.» ya no cae encima de las tarjetas, y las que
+  bajan a la columna pasan desenfocadas por detrás del título (como un cambio de foco) para que se lea limpio.
+- **KROO:** las cuatro tareas llegan desde posiciones fijas repartidas (antes eran aleatorias: tapaban a Kroo y se pisaban).
+- **Transiciones:** salida de la escena 3, zooms centrados, estela desde el objeto, destello radial en el corte, la
+  tarjeta pasa a icono sin salto, el logotipo vertical sube desde su línea base.
+- **Títulos:** misma posición en las cinco funciones; la viñeta ya no los oscurece.
+- **Cierre 16:9:** el móvil deja a la derecha el mismo aire que el texto a la izquierda.
+- **Pantallas:** recapturadas de la app en español, con datos de ejemplo limpios («Alex»).
+
+Lo que los revisores aún señalan y se deja así a propósito: el móvil que entra desde abajo (17 s y cierre), y el portátil
+y el móvil del remolino, que sangran por las esquinas mientras giran las tarjetas.
 
 ## Detalles del render
 

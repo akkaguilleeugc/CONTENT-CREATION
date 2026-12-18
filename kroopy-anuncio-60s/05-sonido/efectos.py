@@ -184,26 +184,25 @@ land = wt(7, 2) + 0.05                                                        # 
 ev(land - 0.55, aire(0.6, (600, 3500, 1500), 0.85), 'aire', 0.4)
 ev(land, encaje(900), 'soltar', 0.3)
 ev(wt(7, 5) - 0.1, aviso([NOTA(84), NOTA(91)], 0.07, 0.2), 'estrella', 0.3)
-hops = [T['f'][1] + 0.35, c(37, 1) + 0.12, c(37, 2) + 0.12, wt(8, 6)]        # estudio: la tarjeta salta de columna
-ev(hops[0] - 0.15, pop(800), 'etiqueta', -0.3)
+hops, HD = [T['f'][1] + 0.35, c(38), c(38, 1) - 0.06, wt(8, 6)], 0.24      # estudio: la tarjeta salta de columna (mismos tiempos
+ev(hops[0] - 0.15, pop(800), 'etiqueta', -0.3)                                # que la animación: cada salto dura HD y cae en hops[k])
 for k in (1, 2, 3):
-    ev(hops[k] - 0.28, aire(0.3, (1500, 5000, 2500), 0.6), 'aire', -0.3 + 0.25 * k, -3)
+    ev(hops[k] - HD - 0.02, aire(0.3, (1500, 5000, 2500), 0.6), 'aire', -0.3 + 0.25 * k, -3)
     ev(hops[k], encaje(1000 * 2 ** (k * 2 / 12)), 'soltar', -0.3 + 0.25 * k)
 ev(hops[3] + 0.04, aviso([NOTA(84), NOTA(88), NOTA(91)], 0.07, 0.22), 'aviso', 0.4)   # ✓ Publicado
 for k, t1 in enumerate([wt(9, 2) + 0.15, wt(9, 3) + 0.55]):                  # calendario: arrastrar y soltar
     ev(t1 - 0.55, aire(0.5, (500, 2500, 1200), 0.5), 'aire', -0.2, -4)
     ev(t1, encaje(1200 + 150 * k), 'soltar', -0.2 + 0.3 * k)
-for s, x in conteo(T['f'][3] + 0.15, wt(10, 3) + 0.2): ev(s, x, 'conteo', -0.3)   # analítica: contadores y la línea
-for s, x in conteo(wt(10, 2), wt(10, 5) + 0.1, n=18, f=3600): ev(s, x, 'conteo', -0.2)
-ev(T['f'][3] + 0.2, linea(wt(10, 5) + 0.1 - T['f'][3] - 0.2), 'linea', 0.2)
-ev(wt(10, 3), pop(950), 'etiqueta', 0.3)
+for s, x in conteo(T['f'][3] + 0.15, wt(10, 3) + 0.2): ev(s, x, 'conteo', -0.3)   # analítica: la cifra sube y los ticks frenan con ella
+ev(T['f'][3] + 0.15, linea(wt(10, 3) + 0.25 - T['f'][3] - 0.15), 'linea', 0.2)   # la línea se dibuja a la vez que sube la cifra
+for i in range(2): ev(wt(10, 3) - 0.08 + i * 0.2, pop(950 + 90 * i), 'etiqueta', 0.3)   # tarjetas de «qué te funciona» (16:9 añade una 3.ª, muda)
 for i in range(13):                                                           # hábitos: casillas en escala
     ev(T['f'][4] + 0.35 + i * BEAT / 2, pop(NOTA([60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88][i]) * 1.0, 0.1), 'casilla', 0.35)
 ev(wt(11, 6) - 0.05, toque(), 'toque', 0.3)
 ev(wt(11, 6), pop(1300), 'etiqueta', 0.3)
 
 # 5 · KROO y el clímax
-ev(T['isla'], aire(0.45, (1500, 6000, 3000), 0.4), 'isla')                   # la isla se abre
+ev(T['kick'] - 0.14, aire(0.45, (1500, 6000, 3000), 0.4), 'isla')            # la isla se abre con el golpe (igual que en pantalla)
 ev(wt(13, 0), bloop(), 'kroo-salta')                                          # Kroo asoma
 ev(wt(13, 2), kroo(), 'kroo', 0.1)                                            # «KROO»: te escucha
 k0, k1 = wt(13, 0) + 0.1, wt(13, 2) + 0.2
@@ -224,7 +223,7 @@ ev(T['cut'] + 0.05, aire(0.5, (1500, 7000, 3000), 0.5), 'flip')
 ev(T['cut'] + 0.75, firma(), 'firma')                                           # la tarjeta ya es el icono
 ev(T['cut'] + 0.75, brillo(0.6, 8, (3500, 8000)), 'brillo', -0.2)
 ev(wt(16, 0) - 0.05, aire(0.5, (800, 3500, 6000), 0.7), 'aire', 0.3, -3)        # sale el logotipo
-ev(T['fin'], aire(0.8, (300, 2500, 900), 0.5), 'transicion', 0.0, -4)           # todo va a su composición final
+ev(T['fin'] - 0.3, aire(0.8, (300, 2500, 900), 0.5), 'transicion', 0.0, -4)     # todo va a su composición final (empieza 0,3 s antes)
 ev(T['fin'] + 0.1, aire(0.7, (250, 1800, 700), 0.6), 'aire', 0.5, -2)           # entra el móvil
 ev(wt(18, 0), pop(1150), 'etiqueta', 0.0, 2)                                    # kroopy.es
 ev(T['hit'], firma(), 'firma', 0.0, 1)
