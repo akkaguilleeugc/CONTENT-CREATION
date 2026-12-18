@@ -1,5 +1,11 @@
 # Plan de sonido v2 · KROOPY «Todo en su sitio»
 
+> **Cómo quedó (18 dic 2026).** Este era el plan previo. Al final pediste usar **«Berlín» de K4OS** (tu MP3) en lugar de
+> generar música con ElevenLabs, así que no se gastaron los ~3.410 créditos de música; la voz costó unos 780.
+> «Berlín» es de terceros: el anuncio queda para **uso personal** hasta tener su licencia (la música va en su propia pista
+> para poder cambiarla). Todo se ajustó a su rejilla real (139,98 BPM, no 120). Los efectos son todos sintetizados.
+> Lo que se hizo y cómo regenerarlo está en `05-sonido/README.md`.
+
 ## Derechos
 Todo el audio de este anuncio tiene que poder usarse **en publicidad comercial** (YouTube, anuncios, redes). Por eso:
 - **no** se usa la canción de ADÉLA del anuncio de KROO: aquella solo era para uso personal;

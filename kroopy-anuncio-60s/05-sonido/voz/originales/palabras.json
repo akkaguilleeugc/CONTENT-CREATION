@@ -1,0 +1,1538 @@
+{
+ "L01A": {
+  "prompt": "[upbeat] Idea. Guion. Grabar. Editar. Publicar.",
+  "dur": 4,
+  "words": [
+   {
+    "text": "[upbeat]",
+    "type": "word",
+    "start": 0,
+    "end": 0.067
+   },
+   {
+    "text": "Idea.",
+    "type": "word",
+    "start": 0.08,
+    "end": 0.64
+   },
+   {
+    "text": "Guion.",
+    "type": "word",
+    "start": 0.8,
+    "end": 1.28
+   },
+   {
+    "text": "Grabar.",
+    "type": "word",
+    "start": 1.6,
+    "end": 2.24
+   },
+   {
+    "text": "Editar.",
+    "type": "word",
+    "start": 2.4,
+    "end": 3.12
+   },
+   {
+    "text": "Publicar.",
+    "type": "word",
+    "start": 3.28,
+    "end": 4.08
+   }
+  ]
+ },
+ "L01B": {
+  "prompt": "[upbeat] Idea. Guion. Grabar. Editar. Publicar.",
+  "dur": 4.08,
+  "words": [
+   {
+    "text": "[upbeat]",
+    "type": "word",
+    "start": 0,
+    "end": 0.067
+   },
+   {
+    "text": "Idea.",
+    "type": "word",
+    "start": 0.08,
+    "end": 0.64
+   },
+   {
+    "text": "Guion.",
+    "type": "word",
+    "start": 0.8,
+    "end": 1.48
+   },
+   {
+    "text": "Grabar.",
+    "type": "word",
+    "start": 1.68,
+    "end": 2.32
+   },
+   {
+    "text": "Editar.",
+    "type": "word",
+    "start": 2.48,
+    "end": 3.2
+   },
+   {
+    "text": "Publicar.",
+    "type": "word",
+    "start": 3.36,
+    "end": 4.16
+   }
+  ]
+ },
+ "L02A": {
+  "prompt": "[amused] Y... otra vez.",
+  "dur": 2,
+  "words": [
+   {
+    "text": "[amused]",
+    "type": "word",
+    "start": 0,
+    "end": 0.133
+   },
+   {
+    "text": "Y...",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.8
+   },
+   {
+    "text": "otra",
+    "type": "word",
+    "start": 0.92,
+    "end": 1.2
+   },
+   {
+    "text": "vez.",
+    "type": "word",
+    "start": 1.28,
+    "end": 2
+   }
+  ]
+ },
+ "L02B": {
+  "prompt": "[amused] Y... otra vez.",
+  "dur": 2.16,
+  "words": [
+   {
+    "text": "[amused]",
+    "type": "word",
+    "start": 0,
+    "end": 0.133
+   },
+   {
+    "text": "Y...",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.88
+   },
+   {
+    "text": "otra",
+    "type": "word",
+    "start": 0.96,
+    "end": 1.36
+   },
+   {
+    "text": "vez.",
+    "type": "word",
+    "start": 1.44,
+    "end": 2
+   }
+  ]
+ },
+ "L03A": {
+  "prompt": "[friendly] Ser creador es llevar diez cosas en la cabeza... repartidas en diez apps distintas.",
+  "dur": 5.44,
+  "words": [
+   {
+    "text": "[friendly]",
+    "type": "word",
+    "start": 0,
+    "end": 0.128
+   },
+   {
+    "text": "Ser",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.32
+   },
+   {
+    "text": "creador",
+    "type": "word",
+    "start": 0.4,
+    "end": 0.8
+   },
+   {
+    "text": "es",
+    "type": "word",
+    "start": 0.88,
+    "end": 0.96
+   },
+   {
+    "text": "llevar",
+    "type": "word",
+    "start": 1.04,
+    "end": 1.36
+   },
+   {
+    "text": "diez",
+    "type": "word",
+    "start": 1.48,
+    "end": 1.68
+   },
+   {
+    "text": "cosas",
+    "type": "word",
+    "start": 1.76,
+    "end": 2
+   },
+   {
+    "text": "en",
+    "type": "word",
+    "start": 2.08,
+    "end": 2.16
+   },
+   {
+    "text": "la",
+    "type": "word",
+    "start": 2.2,
+    "end": 2.24
+   },
+   {
+    "text": "cabeza...",
+    "type": "word",
+    "start": 2.32,
+    "end": 3.08
+   },
+   {
+    "text": "repartidas",
+    "type": "word",
+    "start": 3.2,
+    "end": 3.84
+   },
+   {
+    "text": "en",
+    "type": "word",
+    "start": 3.92,
+    "end": 4.08
+   },
+   {
+    "text": "diez",
+    "type": "word",
+    "start": 4.2,
+    "end": 4.36
+   },
+   {
+    "text": "apps",
+    "type": "word",
+    "start": 4.4,
+    "end": 4.56
+   },
+   {
+    "text": "distintas.",
+    "type": "word",
+    "start": 4.64,
+    "end": 5.52
+   }
+  ]
+ },
+ "L03B": {
+  "prompt": "[friendly] Ser creador es llevar diez cosas en la cabeza... repartidas en diez apps distintas.",
+  "dur": 5.28,
+  "words": [
+   {
+    "text": "[friendly]",
+    "type": "word",
+    "start": 0,
+    "end": 0.128
+   },
+   {
+    "text": "Ser",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.32
+   },
+   {
+    "text": "creador",
+    "type": "word",
+    "start": 0.4,
+    "end": 0.8
+   },
+   {
+    "text": "es",
+    "type": "word",
+    "start": 0.88,
+    "end": 0.96
+   },
+   {
+    "text": "llevar",
+    "type": "word",
+    "start": 1,
+    "end": 1.28
+   },
+   {
+    "text": "diez",
+    "type": "word",
+    "start": 1.36,
+    "end": 1.6
+   },
+   {
+    "text": "cosas",
+    "type": "word",
+    "start": 1.68,
+    "end": 2
+   },
+   {
+    "text": "en",
+    "type": "word",
+    "start": 2.04,
+    "end": 2.08
+   },
+   {
+    "text": "la",
+    "type": "word",
+    "start": 2.12,
+    "end": 2.16
+   },
+   {
+    "text": "cabeza...",
+    "type": "word",
+    "start": 2.24,
+    "end": 2.96
+   },
+   {
+    "text": "repartidas",
+    "type": "word",
+    "start": 3.04,
+    "end": 3.68
+   },
+   {
+    "text": "en",
+    "type": "word",
+    "start": 3.76,
+    "end": 3.84
+   },
+   {
+    "text": "diez",
+    "type": "word",
+    "start": 3.92,
+    "end": 4.16
+   },
+   {
+    "text": "apps",
+    "type": "word",
+    "start": 4.28,
+    "end": 4.4
+   },
+   {
+    "text": "distintas.",
+    "type": "word",
+    "start": 4.52,
+    "end": 5.28
+   }
+  ]
+ },
+ "L04A": {
+  "prompt": "[confident] Hasta hoy.",
+  "dur": 1.28,
+  "words": [
+   {
+    "text": "[confident]",
+    "type": "word",
+    "start": 0,
+    "end": 0.133
+   },
+   {
+    "text": "Hasta",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.48
+   },
+   {
+    "text": "hoy.",
+    "type": "word",
+    "start": 0.64,
+    "end": 1.12
+   }
+  ]
+ },
+ "L04B": {
+  "prompt": "[confident] Hasta hoy.",
+  "dur": 1.28,
+  "words": [
+   {
+    "text": "[confident]",
+    "type": "word",
+    "start": 0,
+    "end": 0.133
+   },
+   {
+    "text": "Hasta",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.48
+   },
+   {
+    "text": "hoy.",
+    "type": "word",
+    "start": 0.64,
+    "end": 1.12
+   }
+  ]
+ },
+ "L05A": {
+  "prompt": "[excited] Esto es Krúpi.",
+  "dur": 1.6,
+  "words": [
+   {
+    "text": "[excited]",
+    "type": "word",
+    "start": 0,
+    "end": 0.229
+   },
+   {
+    "text": "Esto",
+    "type": "word",
+    "start": 0.274,
+    "end": 0.4
+   },
+   {
+    "text": "es",
+    "type": "word",
+    "start": 0.52,
+    "end": 0.64
+   },
+   {
+    "text": "Krúpi.",
+    "type": "word",
+    "start": 0.72,
+    "end": 1.6
+   }
+  ]
+ },
+ "L05B": {
+  "prompt": "[excited] Esto es Krúpi.",
+  "dur": 1.6,
+  "words": [
+   {
+    "text": "[excited]",
+    "type": "word",
+    "start": 0,
+    "end": 0.067
+   },
+   {
+    "text": "Esto",
+    "type": "word",
+    "start": 0.08,
+    "end": 0.4
+   },
+   {
+    "text": "es",
+    "type": "word",
+    "start": 0.52,
+    "end": 0.64
+   },
+   {
+    "text": "Krúpi.",
+    "type": "word",
+    "start": 0.72,
+    "end": 1.6
+   }
+  ]
+ },
+ "L06A": {
+  "prompt": "[cheerful] Tu estudio de creador. Todo junto... ¡por fin!",
+  "dur": 3.92,
+  "words": [
+   {
+    "text": "[cheerful]",
+    "type": "word",
+    "start": 0,
+    "end": 0.12
+   },
+   {
+    "text": "Tu",
+    "type": "word",
+    "start": 0.14,
+    "end": 0.16
+   },
+   {
+    "text": "estudio",
+    "type": "word",
+    "start": 0.32,
+    "end": 0.72
+   },
+   {
+    "text": "de",
+    "type": "word",
+    "start": 0.76,
+    "end": 0.8
+   },
+   {
+    "text": "creador.",
+    "type": "word",
+    "start": 0.88,
+    "end": 1.56
+   },
+   {
+    "text": "Todo",
+    "type": "word",
+    "start": 1.76,
+    "end": 1.92
+   },
+   {
+    "text": "junto...",
+    "type": "word",
+    "start": 2,
+    "end": 2.8
+   },
+   {
+    "text": "¡por",
+    "type": "word",
+    "start": 2.853,
+    "end": 2.96
+   },
+   {
+    "text": "fin!",
+    "type": "word",
+    "start": 3.12,
+    "end": 3.92
+   }
+  ]
+ },
+ "L06B": {
+  "prompt": "[cheerful] Tu estudio de creador. Todo junto... ¡por fin!",
+  "dur": 4.08,
+  "words": [
+   {
+    "text": "[cheerful]",
+    "type": "word",
+    "start": 0,
+    "end": 0.12
+   },
+   {
+    "text": "Tu",
+    "type": "word",
+    "start": 0.14,
+    "end": 0.16
+   },
+   {
+    "text": "estudio",
+    "type": "word",
+    "start": 0.32,
+    "end": 0.72
+   },
+   {
+    "text": "de",
+    "type": "word",
+    "start": 0.76,
+    "end": 0.8
+   },
+   {
+    "text": "creador.",
+    "type": "word",
+    "start": 0.88,
+    "end": 1.64
+   },
+   {
+    "text": "Todo",
+    "type": "word",
+    "start": 1.84,
+    "end": 2
+   },
+   {
+    "text": "junto...",
+    "type": "word",
+    "start": 2.08,
+    "end": 2.88
+   },
+   {
+    "text": "¡por",
+    "type": "word",
+    "start": 2.96,
+    "end": 3.12
+   },
+   {
+    "text": "fin!",
+    "type": "word",
+    "start": 3.28,
+    "end": 4.08
+   }
+  ]
+ },
+ "L07A": {
+  "prompt": "[upbeat] Apunta cada idea en un segundo.",
+  "dur": 2.56,
+  "words": [
+   {
+    "text": "[upbeat]",
+    "type": "word",
+    "start": 0,
+    "end": 0.171
+   },
+   {
+    "text": "Apunta",
+    "type": "word",
+    "start": 0.206,
+    "end": 0.48
+   },
+   {
+    "text": "cada",
+    "type": "word",
+    "start": 0.64,
+    "end": 0.88
+   },
+   {
+    "text": "idea",
+    "type": "word",
+    "start": 1.04,
+    "end": 1.2
+   },
+   {
+    "text": "en",
+    "type": "word",
+    "start": 1.36,
+    "end": 1.52
+   },
+   {
+    "text": "un",
+    "type": "word",
+    "start": 1.6,
+    "end": 1.68
+   },
+   {
+    "text": "segundo.",
+    "type": "word",
+    "start": 1.8,
+    "end": 2.56
+   }
+  ]
+ },
+ "L07B": {
+  "prompt": "[upbeat] Apunta cada idea en un segundo.",
+  "dur": 2.56,
+  "words": [
+   {
+    "text": "[upbeat]",
+    "type": "word",
+    "start": 0,
+    "end": 0.171
+   },
+   {
+    "text": "Apunta",
+    "type": "word",
+    "start": 0.206,
+    "end": 0.48
+   },
+   {
+    "text": "cada",
+    "type": "word",
+    "start": 0.64,
+    "end": 0.88
+   },
+   {
+    "text": "idea",
+    "type": "word",
+    "start": 1.04,
+    "end": 1.2
+   },
+   {
+    "text": "en",
+    "type": "word",
+    "start": 1.36,
+    "end": 1.52
+   },
+   {
+    "text": "un",
+    "type": "word",
+    "start": 1.6,
+    "end": 1.68
+   },
+   {
+    "text": "segundo.",
+    "type": "word",
+    "start": 1.8,
+    "end": 2.56
+   }
+  ]
+ },
+ "L08A": {
+  "prompt": "[confident] Lleva cada vídeo del guion... a publicado.",
+  "dur": 3.04,
+  "words": [
+   {
+    "text": "[confident]",
+    "type": "word",
+    "start": 0,
+    "end": 0.133
+   },
+   {
+    "text": "Lleva",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.48
+   },
+   {
+    "text": "cada",
+    "type": "word",
+    "start": 0.56,
+    "end": 0.8
+   },
+   {
+    "text": "vídeo",
+    "type": "word",
+    "start": 0.88,
+    "end": 1.12
+   },
+   {
+    "text": "del",
+    "type": "word",
+    "start": 1.2,
+    "end": 1.28
+   },
+   {
+    "text": "guion...",
+    "type": "word",
+    "start": 1.36,
+    "end": 1.973
+   },
+   {
+    "text": "a",
+    "type": "word",
+    "start": 2.027,
+    "end": 2.08
+   },
+   {
+    "text": "publicado.",
+    "type": "word",
+    "start": 2.28,
+    "end": 3.04
+   }
+  ]
+ },
+ "L08B": {
+  "prompt": "[confident] Lleva cada vídeo del guion... a publicado.",
+  "dur": 2.96,
+  "words": [
+   {
+    "text": "[confident]",
+    "type": "word",
+    "start": 0,
+    "end": 0.133
+   },
+   {
+    "text": "Lleva",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.48
+   },
+   {
+    "text": "cada",
+    "type": "word",
+    "start": 0.56,
+    "end": 0.8
+   },
+   {
+    "text": "vídeo",
+    "type": "word",
+    "start": 0.88,
+    "end": 1.12
+   },
+   {
+    "text": "del",
+    "type": "word",
+    "start": 1.2,
+    "end": 1.28
+   },
+   {
+    "text": "guion...",
+    "type": "word",
+    "start": 1.32,
+    "end": 1.893
+   },
+   {
+    "text": "a",
+    "type": "word",
+    "start": 1.947,
+    "end": 2
+   },
+   {
+    "text": "publicado.",
+    "type": "word",
+    "start": 2.2,
+    "end": 2.96
+   }
+  ]
+ },
+ "L09A": {
+  "prompt": "[upbeat] Organiza tu semana arrastrando.",
+  "dur": 2.4,
+  "words": [
+   {
+    "text": "[upbeat]",
+    "type": "word",
+    "start": 0,
+    "end": 0.067
+   },
+   {
+    "text": "Organiza",
+    "type": "word",
+    "start": 0.08,
+    "end": 0.48
+   },
+   {
+    "text": "tu",
+    "type": "word",
+    "start": 0.56,
+    "end": 0.64
+   },
+   {
+    "text": "semana",
+    "type": "word",
+    "start": 0.72,
+    "end": 1.12
+   },
+   {
+    "text": "arrastrando.",
+    "type": "word",
+    "start": 1.2,
+    "end": 2.4
+   }
+  ]
+ },
+ "L09B": {
+  "prompt": "[upbeat] Organiza tu semana arrastrando.",
+  "dur": 2.32,
+  "words": [
+   {
+    "text": "[upbeat]",
+    "type": "word",
+    "start": 0,
+    "end": 0.067
+   },
+   {
+    "text": "Organiza",
+    "type": "word",
+    "start": 0.08,
+    "end": 0.48
+   },
+   {
+    "text": "tu",
+    "type": "word",
+    "start": 0.56,
+    "end": 0.64
+   },
+   {
+    "text": "semana",
+    "type": "word",
+    "start": 0.72,
+    "end": 1.12
+   },
+   {
+    "text": "arrastrando.",
+    "type": "word",
+    "start": 1.2,
+    "end": 2.32
+   }
+  ]
+ },
+ "L10A": {
+  "prompt": "[curious] Descubre qué te funciona de verdad.",
+  "dur": 2.48,
+  "words": [
+   {
+    "text": "[curious]",
+    "type": "word",
+    "start": 0,
+    "end": 0.128
+   },
+   {
+    "text": "Descubre",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.64
+   },
+   {
+    "text": "qué",
+    "type": "word",
+    "start": 0.88,
+    "end": 0.96
+   },
+   {
+    "text": "te",
+    "type": "word",
+    "start": 1.04,
+    "end": 1.12
+   },
+   {
+    "text": "funciona",
+    "type": "word",
+    "start": 1.2,
+    "end": 1.68
+   },
+   {
+    "text": "de",
+    "type": "word",
+    "start": 1.76,
+    "end": 1.8
+   },
+   {
+    "text": "verdad.",
+    "type": "word",
+    "start": 1.84,
+    "end": 2.56
+   }
+  ]
+ },
+ "L10B": {
+  "prompt": "[curious] Descubre qué te funciona de verdad.",
+  "dur": 2.64,
+  "words": [
+   {
+    "text": "[curious]",
+    "type": "word",
+    "start": 0,
+    "end": 0.128
+   },
+   {
+    "text": "Descubre",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.64
+   },
+   {
+    "text": "qué",
+    "type": "word",
+    "start": 0.88,
+    "end": 0.96
+   },
+   {
+    "text": "te",
+    "type": "word",
+    "start": 1.04,
+    "end": 1.12
+   },
+   {
+    "text": "funciona",
+    "type": "word",
+    "start": 1.2,
+    "end": 1.68
+   },
+   {
+    "text": "de",
+    "type": "word",
+    "start": 1.72,
+    "end": 1.76
+   },
+   {
+    "text": "verdad.",
+    "type": "word",
+    "start": 1.84,
+    "end": 2.64
+   }
+  ]
+ },
+ "L11A": {
+  "prompt": "[cheerful] Sin soltar tus hábitos... ¡ni el yim!",
+  "dur": 2.8,
+  "words": [
+   {
+    "text": "[cheerful]",
+    "type": "word",
+    "start": 0,
+    "end": 0.069
+   },
+   {
+    "text": "Sin",
+    "type": "word",
+    "start": 0.08,
+    "end": 0.24
+   },
+   {
+    "text": "soltar",
+    "type": "word",
+    "start": 0.32,
+    "end": 0.64
+   },
+   {
+    "text": "tus",
+    "type": "word",
+    "start": 0.72,
+    "end": 0.88
+   },
+   {
+    "text": "hábitos...",
+    "type": "word",
+    "start": 0.92,
+    "end": 1.64
+   },
+   {
+    "text": "¡ni",
+    "type": "word",
+    "start": 1.76,
+    "end": 1.84
+   },
+   {
+    "text": "el",
+    "type": "word",
+    "start": 1.92,
+    "end": 2.08
+   },
+   {
+    "text": "yim!",
+    "type": "word",
+    "start": 2.12,
+    "end": 2.8
+   }
+  ]
+ },
+ "L11B": {
+  "prompt": "[cheerful] Sin soltar tus hábitos... ¡ni el yim!",
+  "dur": 2.8,
+  "words": [
+   {
+    "text": "[cheerful]",
+    "type": "word",
+    "start": 0,
+    "end": 0.069
+   },
+   {
+    "text": "Sin",
+    "type": "word",
+    "start": 0.08,
+    "end": 0.24
+   },
+   {
+    "text": "soltar",
+    "type": "word",
+    "start": 0.32,
+    "end": 0.64
+   },
+   {
+    "text": "tus",
+    "type": "word",
+    "start": 0.72,
+    "end": 0.88
+   },
+   {
+    "text": "hábitos...",
+    "type": "word",
+    "start": 0.92,
+    "end": 1.707
+   },
+   {
+    "text": "¡ni",
+    "type": "word",
+    "start": 1.733,
+    "end": 1.84
+   },
+   {
+    "text": "el",
+    "type": "word",
+    "start": 1.92,
+    "end": 2.08
+   },
+   {
+    "text": "yim!",
+    "type": "word",
+    "start": 2.12,
+    "end": 2.8
+   }
+  ]
+ },
+ "L12A": {
+  "prompt": "[curious] ¿Sin tiempo ni para eso?",
+  "dur": 1.92,
+  "words": [
+   {
+    "text": "[curious]",
+    "type": "word",
+    "start": 0,
+    "end": 0.128
+   },
+   {
+    "text": "¿Sin",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.4
+   },
+   {
+    "text": "tiempo",
+    "type": "word",
+    "start": 0.48,
+    "end": 0.8
+   },
+   {
+    "text": "ni",
+    "type": "word",
+    "start": 0.88,
+    "end": 0.96
+   },
+   {
+    "text": "para",
+    "type": "word",
+    "start": 1.04,
+    "end": 1.2
+   },
+   {
+    "text": "eso?",
+    "type": "word",
+    "start": 1.28,
+    "end": 1.92
+   }
+  ]
+ },
+ "L12B": {
+  "prompt": "[curious] ¿Sin tiempo ni para eso?",
+  "dur": 1.92,
+  "words": [
+   {
+    "text": "[curious]",
+    "type": "word",
+    "start": 0,
+    "end": 0.128
+   },
+   {
+    "text": "¿Sin",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.4
+   },
+   {
+    "text": "tiempo",
+    "type": "word",
+    "start": 0.48,
+    "end": 0.8
+   },
+   {
+    "text": "ni",
+    "type": "word",
+    "start": 0.84,
+    "end": 0.88
+   },
+   {
+    "text": "para",
+    "type": "word",
+    "start": 0.96,
+    "end": 1.2
+   },
+   {
+    "text": "eso?",
+    "type": "word",
+    "start": 1.4,
+    "end": 1.92
+   }
+  ]
+ },
+ "L13A": {
+  "prompt": "[cheerful] Díselo a /ˈkɾu/.",
+  "dur": 1.44,
+  "words": [
+   {
+    "text": "[cheerful]",
+    "type": "word",
+    "start": 0,
+    "end": 0.144
+   },
+   {
+    "text": "Díselo",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.587
+   },
+   {
+    "text": "a",
+    "type": "word",
+    "start": 0.613,
+    "end": 0.64
+   },
+   {
+    "text": "/ˈkɾu/.",
+    "type": "word",
+    "start": 0.72,
+    "end": 1.44
+   }
+  ]
+ },
+ "L13B": {
+  "prompt": "[cheerful] Díselo a /ˈkɾu/.",
+  "dur": 1.36,
+  "words": [
+   {
+    "text": "[cheerful]",
+    "type": "word",
+    "start": 0,
+    "end": 0.14
+   },
+   {
+    "text": "Díselo",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.613
+   },
+   {
+    "text": "a",
+    "type": "word",
+    "start": 0.667,
+    "end": 0.72
+   },
+   {
+    "text": "/ˈkɾu/.",
+    "type": "word",
+    "start": 0.74,
+    "end": 1.36
+   }
+  ]
+ },
+ "L14A": {
+  "prompt": "[happy] ¡Hecho! Tu día, en orden.",
+  "dur": 2.32,
+  "words": [
+   {
+    "text": "[happy]",
+    "type": "word",
+    "start": 0,
+    "end": 0.053
+   },
+   {
+    "text": "¡Hecho!",
+    "type": "word",
+    "start": 0.067,
+    "end": 0.64
+   },
+   {
+    "text": "Tu",
+    "type": "word",
+    "start": 0.8,
+    "end": 0.88
+   },
+   {
+    "text": "día,",
+    "type": "word",
+    "start": 0.96,
+    "end": 1.36
+   },
+   {
+    "text": "en",
+    "type": "word",
+    "start": 1.52,
+    "end": 1.68
+   },
+   {
+    "text": "orden.",
+    "type": "word",
+    "start": 1.76,
+    "end": 2.4
+   }
+  ]
+ },
+ "L14B": {
+  "prompt": "[happy] ¡Hecho! Tu día, en orden.",
+  "dur": 2.4,
+  "words": [
+   {
+    "text": "[happy]",
+    "type": "word",
+    "start": 0,
+    "end": 0.064
+   },
+   {
+    "text": "¡Hecho!",
+    "type": "word",
+    "start": 0.08,
+    "end": 0.72
+   },
+   {
+    "text": "Tu",
+    "type": "word",
+    "start": 0.88,
+    "end": 0.96
+   },
+   {
+    "text": "día,",
+    "type": "word",
+    "start": 1.04,
+    "end": 1.44
+   },
+   {
+    "text": "en",
+    "type": "word",
+    "start": 1.6,
+    "end": 1.76
+   },
+   {
+    "text": "orden.",
+    "type": "word",
+    "start": 1.84,
+    "end": 2.48
+   }
+  ]
+ },
+ "L15A": {
+  "prompt": "[energetic] Crea. Planifica. Publica. Crece.",
+  "dur": 3.28,
+  "words": [
+   {
+    "text": "[energetic]",
+    "type": "word",
+    "start": 0,
+    "end": 0.057
+   },
+   {
+    "text": "Crea.",
+    "type": "word",
+    "start": 0.069,
+    "end": 0.52
+   },
+   {
+    "text": "Planifica.",
+    "type": "word",
+    "start": 0.64,
+    "end": 1.48
+   },
+   {
+    "text": "Publica.",
+    "type": "word",
+    "start": 1.6,
+    "end": 2.32
+   },
+   {
+    "text": "Crece.",
+    "type": "word",
+    "start": 2.48,
+    "end": 3.28
+   }
+  ]
+ },
+ "L15B": {
+  "prompt": "[energetic] Crea. Planifica. Publica. Crece.",
+  "dur": 3.12,
+  "words": [
+   {
+    "text": "[energetic]",
+    "type": "word",
+    "start": 0,
+    "end": 0.057
+   },
+   {
+    "text": "Crea.",
+    "type": "word",
+    "start": 0.069,
+    "end": 0.52
+   },
+   {
+    "text": "Planifica.",
+    "type": "word",
+    "start": 0.64,
+    "end": 1.48
+   },
+   {
+    "text": "Publica.",
+    "type": "word",
+    "start": 1.6,
+    "end": 2.32
+   },
+   {
+    "text": "Crece.",
+    "type": "word",
+    "start": 2.48,
+    "end": 3.2
+   }
+  ]
+ },
+ "L16A": {
+  "prompt": "[confident] Krúpi.",
+  "dur": 0.96,
+  "words": [
+   {
+    "text": "[confident]",
+    "type": "word",
+    "start": 0,
+    "end": 0.067
+   },
+   {
+    "text": "Krúpi.",
+    "type": "word",
+    "start": 0.08,
+    "end": 0.96
+   }
+  ]
+ },
+ "L16B": {
+  "prompt": "[confident] Krúpi.",
+  "dur": 0.96,
+  "words": [
+   {
+    "text": "[confident]",
+    "type": "word",
+    "start": 0,
+    "end": 0.067
+   },
+   {
+    "text": "Krúpi.",
+    "type": "word",
+    "start": 0.08,
+    "end": 0.96
+   }
+  ]
+ },
+ "L17A": {
+  "prompt": "[happy] Todo en su sitio.",
+  "dur": 1.6,
+  "words": [
+   {
+    "text": "[happy]",
+    "type": "word",
+    "start": 0,
+    "end": 0.064
+   },
+   {
+    "text": "Todo",
+    "type": "word",
+    "start": 0.08,
+    "end": 0.4
+   },
+   {
+    "text": "en",
+    "type": "word",
+    "start": 0.48,
+    "end": 0.56
+   },
+   {
+    "text": "su",
+    "type": "word",
+    "start": 0.64,
+    "end": 0.72
+   },
+   {
+    "text": "sitio.",
+    "type": "word",
+    "start": 0.8,
+    "end": 1.6
+   }
+  ]
+ },
+ "L17B": {
+  "prompt": "[happy] Todo en su sitio.",
+  "dur": 1.52,
+  "words": [
+   {
+    "text": "[happy]",
+    "type": "word",
+    "start": 0,
+    "end": 0.064
+   },
+   {
+    "text": "Todo",
+    "type": "word",
+    "start": 0.08,
+    "end": 0.4
+   },
+   {
+    "text": "en",
+    "type": "word",
+    "start": 0.48,
+    "end": 0.56
+   },
+   {
+    "text": "su",
+    "type": "word",
+    "start": 0.64,
+    "end": 0.72
+   },
+   {
+    "text": "sitio.",
+    "type": "word",
+    "start": 0.84,
+    "end": 1.52
+   }
+  ]
+ },
+ "L18A": {
+  "prompt": "[friendly] Pruébalo en krúpi punto es.",
+  "dur": 2.16,
+  "words": [
+   {
+    "text": "[friendly]",
+    "type": "word",
+    "start": 0,
+    "end": 0.064
+   },
+   {
+    "text": "Pruébalo",
+    "type": "word",
+    "start": 0.08,
+    "end": 0.56
+   },
+   {
+    "text": "en",
+    "type": "word",
+    "start": 0.64,
+    "end": 0.88
+   },
+   {
+    "text": "krúpi",
+    "type": "word",
+    "start": 0.92,
+    "end": 1.2
+   },
+   {
+    "text": "punto",
+    "type": "word",
+    "start": 1.24,
+    "end": 1.44
+   },
+   {
+    "text": "es.",
+    "type": "word",
+    "start": 1.52,
+    "end": 2
+   }
+  ]
+ },
+ "L18B": {
+  "prompt": "[friendly] Pruébalo en krúpi punto es.",
+  "dur": 2.16,
+  "words": [
+   {
+    "text": "[friendly]",
+    "type": "word",
+    "start": 0,
+    "end": 0.064
+   },
+   {
+    "text": "Pruébalo",
+    "type": "word",
+    "start": 0.08,
+    "end": 0.56
+   },
+   {
+    "text": "en",
+    "type": "word",
+    "start": 0.68,
+    "end": 0.8
+   },
+   {
+    "text": "krúpi",
+    "type": "word",
+    "start": 0.84,
+    "end": 1.2
+   },
+   {
+    "text": "punto",
+    "type": "word",
+    "start": 1.28,
+    "end": 1.44
+   },
+   {
+    "text": "es.",
+    "type": "word",
+    "start": 1.6,
+    "end": 2
+   }
+  ]
+ }
+}

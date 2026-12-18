@@ -1,5 +1,8 @@
 # Storyboard v2 · KROOPY «Todo en su sitio» · 60 s
 
+> **Tiempos definitivos (18 dic 2026):** este texto se escribió a 120 BPM. El anuncio final va al compás de «Berlín»
+> (139,98 BPM); los segundos que valen están en `05-sonido/README.md` (tabla «La rejilla») y en `05-sonido/voz/voz-master.tsv`.
+
 > v2: sin anillos. El hilo son las tarjetas de cristal: del caos al orden. Guion: `03-guion/guion-v2.md`.
 
 Los fotogramas clave están en `frames/` (16:9 `F01…F13`, 9:16 `V01`, `V06`, `V11`, `V13`) y se regeneran con `node 04-storyboard/render-styleframes.cjs`.

@@ -1,5 +1,8 @@
 # Guion v2 · KROOPY «Todo en su sitio» · 60 s
 
+> **Tiempos definitivos (18 dic 2026):** este texto se escribió a 120 BPM. El anuncio final va al compás de «Berlín»
+> (139,98 BPM); los segundos que valen están en `05-sonido/README.md` (tabla «La rejilla») y en `05-sonido/voz/voz-master.tsv`.
+
 > Cambios respecto a la v1: el concepto pasa de los anillos a las tarjetas (del caos al orden). Cambian la frase 6 («Todo junto, por fin.»),
 > la 17 («Todo en su sitio.») y la columna «En pantalla». El resto del texto es igual.
 
