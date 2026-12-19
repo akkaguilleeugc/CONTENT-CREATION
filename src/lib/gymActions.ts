@@ -4,6 +4,7 @@ import { bestSet, bodyId, doneSets, e1rm, findCatalog, gymHabit, keyOf, nameOf, 
 import { useStore } from './store';
 import type { BodyLog, BodyMetric, DateStr, Workout, WorkoutEntry, WorkoutSet } from './types';
 import { nowISO, todayStr, uid } from './utils';
+import { musicCue } from './music';
 
 const HOUR = 3600_000;
 
@@ -29,7 +30,9 @@ export function openSession(ws = useStore.getState().workouts): Workout | undefi
 export function startSession(): Workout {
   const open = openSession();
   if (open) return open;
-  return useStore.getState().insert('workouts', newWorkout({ startedAt: Date.now() }));
+  const w = useStore.getState().insert('workouts', newWorkout({ startedAt: Date.now() }));
+  musicCue('workout');
+  return w;
 }
 
 const patchWorkout = (id: string, fn: (w: Workout) => Partial<Workout>) => {

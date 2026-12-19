@@ -450,9 +450,37 @@ export interface Settings {
   gym?: GymSettings;
   /** KROO everywhere in KROOPY: the island, the morning summary, the Sunday review, routines, weather. */
   kroo?: KrooSettings;
+  /** Music: a Spotify playlist for each moment (study, workout, recording…). */
+  music?: MusicSettings;
 }
 
-export type RoutineStepType = 'open_page' | 'open_web' | 'focus' | 'workout' | 'task' | 'habit' | 'reminder' | 'plan_day' | 'summary' | 'say';
+/** What a mode is for: KROOPY starts it by itself at the right moment (a workout, the focus timer). */
+export type MusicModeKey = 'focus' | 'workout' | 'create' | 'chill';
+/** A moment with its own music: «Study» → a Spotify playlist. */
+export interface MusicMode {
+  id: ID;
+  name: string;
+  emoji: string;
+  key?: MusicModeKey;
+  /** The Spotify link as pasted, tidied (open.spotify.com/<kind>/<id>). */
+  url?: string;
+  kind?: 'playlist' | 'album' | 'track' | 'artist' | 'show' | 'episode';
+  /** Spotify id (22 characters). */
+  sid?: string;
+  /** Name and cover from Spotify, saved when the link was added. */
+  title?: string;
+  cover?: string;
+}
+export interface MusicSettings {
+  /** undefined = the starting modes (Study, Workout, Create, Chill), until you change something. */
+  modes?: MusicMode[];
+  /** Start this mode when a workout starts ('' = never). Default: the workout mode. */
+  onWorkout?: string;
+  /** Start this mode with the focus timer ('' = never). Default: the study mode. */
+  onFocus?: string;
+}
+
+export type RoutineStepType = 'open_page' | 'open_web' | 'focus' | 'workout' | 'task' | 'habit' | 'reminder' | 'plan_day' | 'summary' | 'say' | 'music';
 /** One step of a routine. `text`: page, address, task, habit or phrase; `n`: minutes; `action`: start/stop. */
 export interface RoutineStep {
   type: RoutineStepType;

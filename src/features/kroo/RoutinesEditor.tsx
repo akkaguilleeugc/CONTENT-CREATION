@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button, Field, Input, Select, Switch } from '@/components/ui';
 import { $t } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
+import { getModes } from '@/lib/music';
 import type { Routine, RoutineStep, RoutineStepType } from '@/lib/types';
 import { cn, uid } from '@/lib/utils';
 import { cleanRoutine, describeStep, getRoutines, newStep, PAGES, saveRoutines, STEP_TYPES, stepMeta, templates, fromTemplate } from './routines';
@@ -157,6 +158,23 @@ function StepRow({ step, onChange, onUp, onDown, onRemove }: { step: RoutineStep
             ]}
             aria-label={$t('Focus timer')}
           />
+        )}
+        {step.type === 'music' && (
+          <>
+            <Select
+              sm
+              value={step.action ?? 'start'}
+              onChange={(e) => onChange({ action: e.target.value as 'start' | 'stop' })}
+              options={[
+                { value: 'start', label: $t('Play') },
+                { value: 'stop', label: $t('Pause') },
+              ]}
+              aria-label={$t('Music')}
+            />
+            {step.action !== 'stop' && (
+              <Select sm value={step.text ?? ''} onChange={(e) => onChange({ text: e.target.value })} options={getModes().map((m) => ({ value: m.id, label: `${m.emoji}  ${m.name}` }))} aria-label={$t('Music mode')} />
+            )}
+          </>
         )}
         {(step.type === 'reminder' || (step.type === 'focus' && step.action !== 'stop')) && (
           <label className="kstep__min">

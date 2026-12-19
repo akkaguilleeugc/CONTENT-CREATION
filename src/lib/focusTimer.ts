@@ -2,6 +2,7 @@
    It survives reloads (localStorage), and a finished session is logged as «minutes creating». */
 import { create } from 'zustand';
 import { newTimeLog } from './factories';
+import { musicCue } from './music';
 import { useStore } from './store';
 import type { WorkActivity } from './types';
 import { toDateStr } from './utils';
@@ -45,6 +46,8 @@ export function startFocus(activity: WorkActivity = 'editing', projectId?: strin
   const t: RunningTimer = { start: Date.now(), activity, projectId: projectId || undefined, planned };
   write(t);
   useFocusTimer.setState({ timer: t });
+  // Music while recording would end up in the video.
+  if (activity !== 'recording') musicCue('focus');
   return t;
 }
 

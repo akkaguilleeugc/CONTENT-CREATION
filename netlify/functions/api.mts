@@ -318,4 +318,4 @@ export default async (req: Request, ctx: Context) => {
   }
 };
 
-export const config: Config = { path: '/api/*', excludedPath: ['/api/ai', '/api/ai/*', '/api/growth/*', '/api/admin/*', '/api/social/*', '/api/kroo', '/api/kroo/*'] };
+export const config: Config = { path: '/api/*', excludedPath: ['/api/ai', '/api/ai/*', '/api/growth/*', '/api/admin/*', '/api/social/*', '/api/kroo', '/api/kroo/*', '/api/music', '/api/music/*'] };

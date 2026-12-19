@@ -16,6 +16,7 @@ import { lazy, Suspense, useMemo, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAsset, useAssetUrl, useNow } from '@/lib/hooks';
 import { notices } from '@/lib/metrics';
+import { useMusic } from '@/lib/music';
 import { snapshot, useStore } from '@/lib/store';
 import { useUI } from '@/lib/ui';
 import { cn, initials, todayStr } from '@/lib/utils';
@@ -311,10 +312,13 @@ function MoreSheet() {
 
 /* KROO on every page (engine, island, morning summary, «Your week»): loaded after the app, signed in only. */
 const KrooLayer = lazy(() => import('@/features/kroo/layer'));
+/* The music player: stays on screen on every page; loaded the first time a mode plays. */
+const MusicDock = lazy(() => import('@/features/music/Dock'));
 
 export function Shell({ children }: { children: ReactNode }) {
   const collapsed = useStore((s) => s.settings.sidebarCollapsed);
   const signedIn = useSync((s) => !!s.user);
+  const music = useMusic((s) => s.open);
   return (
     <div className={cn('app', collapsed && 'app--collapsed')}>
       <PointerGlow />
@@ -324,6 +328,11 @@ export function Shell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <RestBar />
+      {music && (
+        <Suspense fallback={null}>
+          <MusicDock />
+        </Suspense>
+      )}
       {signedIn && (
         <Suspense fallback={null}>
           <KrooLayer />

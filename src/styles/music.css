@@ -1,0 +1,761 @@
+/* ─────────────── Music: the player on every page + the Music page ─────────────── */
+
+/* ── the player ── */
+.mdock {
+  --mdock-b: 20px;
+  position: fixed;
+  z-index: 74;
+  left: calc(var(--sidebar-w) + 20px);
+  bottom: var(--mdock-b);
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--r-xl);
+  background: var(--glass-strong);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  animation: rise-in var(--dur-3) var(--ease-out) both;
+  transition: bottom var(--dur-3) var(--ease-out);
+}
+.app--collapsed .mdock {
+  left: calc(var(--sidebar-w-collapsed) + 20px);
+}
+.mdock--min {
+  width: 300px;
+  padding: 6px;
+  border-radius: var(--r-pill);
+}
+@media (max-width: 1100px) {
+  .app:has(.restbar) .mdock {
+    --mdock-b: 88px;
+  }
+}
+/* The end of the page scrolls out from under the player. */
+.app:has(.mdock) .app__main {
+  padding-bottom: var(--mdock-h, 64px);
+}
+
+.mdock__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.mdock__mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  padding: 4px 8px 4px 4px;
+  border-radius: var(--r-pill);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 14px;
+  text-align: left;
+  transition: background var(--dur-2) ease;
+}
+.mdock__mode:hover {
+  background: var(--surface-hover);
+}
+.mdock__mode-name {
+  min-width: 0;
+}
+.mdock__caret {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--text-3);
+}
+.mdock__emoji {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  font-size: 17px;
+  line-height: 1;
+}
+.mdock__head-actions {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+.mdock__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--text-2);
+  transition:
+    background var(--dur-2) ease,
+    color var(--dur-2) ease;
+}
+.mdock__icon:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.mdock__icon--on {
+  color: var(--positive-text);
+  background: var(--positive-soft);
+}
+.mdock__icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* The Spotify player itself. Folded, it moves off screen but keeps playing (it's never removed). */
+.mdock__embed {
+  min-height: 0;
+}
+.mdock__frame,
+.mdock__frame > div {
+  height: var(--h, 152px);
+}
+.mdock__frame iframe {
+  display: block;
+  width: 100%;
+  height: var(--h, 152px) !important;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-2);
+  transition: height var(--dur-3) var(--ease-out);
+}
+.mdock__embed--away {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 320px;
+  pointer-events: none;
+}
+
+.mdock__start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--positive);
+  color: var(--on-positive);
+  font-weight: 700;
+  font-size: 14.5px;
+  transition: transform var(--dur-1) ease;
+}
+.mdock__start svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.mdock__start:active {
+  transform: scale(0.98);
+}
+
+.mdock__hint {
+  margin: 0;
+  padding: 2px 8px 4px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* ── folded: the pill ── */
+.mdock__pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.mdock__pill-main {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  min-width: 0;
+  padding-right: 4px;
+  text-align: left;
+  color: var(--text);
+}
+.mdock__pill-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.mdock__pill-text b {
+  font-size: 13px;
+  font-weight: 650;
+}
+.mdock__pill-text small {
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+.mdock__line {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: -6px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--positive) var(--p, 0%), var(--track) var(--p, 0%));
+}
+
+/* ── buttons ── */
+.mdock__btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--text);
+  transition:
+    background var(--dur-2) ease,
+    transform var(--dur-1) ease;
+}
+.mdock__btn:hover {
+  background: var(--surface-hover);
+}
+.mdock__btn:active {
+  transform: scale(0.94);
+}
+.mdock__btn svg {
+  width: 19px;
+  height: 19px;
+}
+.mdock__btn--ghost {
+  color: var(--text-3);
+}
+.mdock__btn--main {
+  width: 54px;
+  height: 54px;
+  background: var(--positive);
+  color: var(--on-positive);
+}
+.mdock__btn--main:hover {
+  background: var(--positive);
+  filter: brightness(1.05);
+}
+.mdock__btn--main svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+/* ── full control (your Spotify app) ── */
+.mdock__remote {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 6px 6px;
+}
+.mdock__now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.mdock__cover {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--surface-3);
+}
+.mdock__cover--emoji {
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+}
+.mdock__now-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mdock__now-text b {
+  font-size: 14.5px;
+}
+.mdock__now-text small {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+.mdock__controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.mdock__progress,
+.mdock__vol {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.mdock__vol svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.mdock__vol-n {
+  width: 24px;
+  text-align: right;
+}
+.mdock__device {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 11.5px;
+  text-align: center;
+}
+.mdock input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.mdock input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--text) var(--p, 0%), var(--track) var(--p, 0%));
+}
+.mdock input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--text) var(--p, 0%), var(--track) var(--p, 0%));
+}
+.mdock input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 0;
+}
+.mdock input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 0;
+}
+.mdock input[type='range']:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* ── phones: above the bottom bar, out of KROO's way ── */
+@media (max-width: 767px) {
+  .mdock {
+    --mdock-b: calc(var(--bottomnav-h) + 22px + env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+  }
+  .app--collapsed .mdock {
+    left: 12px;
+  }
+  .mdock--min {
+    right: 84px;
+  }
+  .app:has(.restbar) .mdock {
+    --mdock-b: calc(var(--bottomnav-h) + 86px + env(safe-area-inset-bottom));
+  }
+  body.kb-open .mdock {
+    display: none;
+  }
+  /* KROO goes up above the open player (--mdock-h: the player's height, set by the player). */
+  .app:has(.mdock:not(.mdock--min)) .kisland {
+    --kisland-b: calc(var(--bottomnav-h) + 22px + env(safe-area-inset-bottom) + var(--mdock-h, 240px) + 10px);
+  }
+  .app:has(.restbar):has(.mdock:not(.mdock--min)) .kisland {
+    --kisland-b: calc(var(--bottomnav-h) + 86px + env(safe-area-inset-bottom) + var(--mdock-h, 240px) + 10px);
+  }
+  /* The end of the page scrolls out from under the player. */
+  .app:has(.mdock) .app__main {
+    padding-bottom: calc(var(--bottomnav-h) + 18px + env(safe-area-inset-bottom) + var(--mdock-h, 64px));
+  }
+  .mdock--list .mdock__frame,
+  .mdock--list .mdock__frame > div,
+  .mdock--list .mdock__frame iframe {
+    max-height: 46vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mdock,
+  .mdock__frame iframe {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ── the Music page ── */
+.music-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+.mcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--highlight);
+  transition:
+    border-color var(--dur-2) ease,
+    transform var(--dur-2) var(--ease-out);
+}
+.mcard:hover {
+  border-color: var(--border-hover);
+}
+.mcard--on {
+  border-color: color-mix(in srgb, var(--positive) 55%, transparent);
+}
+.mcard__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  background:
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--royal) 45%, transparent), transparent 60%),
+    radial-gradient(120% 120% at 100% 100%, color-mix(in srgb, var(--lime) 25%, transparent), transparent 55%),
+    var(--surface-3);
+  font-size: 46px;
+  overflow: hidden;
+}
+.mcard__art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mcard__art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+}
+.mcard__badge {
+  position: absolute;
+  z-index: 1;
+  left: 10px;
+  top: 10px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 19px;
+}
+.mcard__playing {
+  position: absolute;
+  z-index: 1;
+  right: 10px;
+  top: 10px;
+  padding: 4px 9px;
+  border-radius: var(--r-pill);
+  background: var(--positive);
+  color: var(--on-positive);
+  font-size: 11px;
+  font-weight: 700;
+}
+.mcard__play {
+  position: absolute;
+  z-index: 1;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--positive);
+  color: var(--on-positive);
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.7);
+  transition: transform var(--dur-1) ease;
+}
+.mcard__play:hover {
+  transform: scale(1.05);
+}
+.mcard__play:active {
+  transform: scale(0.95);
+}
+.mcard__play svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+.mcard__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px 6px;
+  min-width: 0;
+}
+.mcard__name {
+  font-family: var(--font-display);
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+.mcard__sub {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+.mcard__auto {
+  color: var(--positive-text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.mcard__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 10px;
+  margin-top: auto;
+}
+.mcard--add {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 220px;
+  border-style: dashed;
+  color: var(--text-2);
+  font-weight: 600;
+  background: transparent;
+}
+.mcard--add svg {
+  width: 22px;
+  height: 22px;
+}
+/* Phones: a compact list, like a music app (small cover on the left). */
+@media (max-width: 767px) {
+  .music-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .mcard:not(.mcard--add) {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    grid-template-areas: 'art body' 'actions actions';
+  }
+  .mcard__art {
+    grid-area: art;
+    aspect-ratio: 1;
+    margin: 12px 0 0 12px;
+    border-radius: var(--r-lg);
+    font-size: 36px;
+  }
+  .mcard__body {
+    grid-area: body;
+    align-self: center;
+    padding: 12px 12px 0;
+  }
+  .mcard__name {
+    font-size: 18px;
+  }
+  .mcard__actions {
+    grid-area: actions;
+    padding-top: 6px;
+  }
+  .mcard__play {
+    left: 50%;
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    width: 40px;
+    height: 40px;
+    translate: -50% -58%;
+  }
+  .mcard__play svg {
+    width: 18px;
+    height: 18px;
+  }
+  .mcard__badge {
+    left: 5px;
+    top: 5px;
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+  /* No cover but a playlist: the icon moves to the corner, the ▶ takes the middle. */
+  .mcard__art:has(.mcard__play) > span:not([class]) {
+    position: absolute;
+    left: 6px;
+    top: 3px;
+    font-size: 18px;
+  }
+  .mcard__playing {
+    left: 5px;
+    right: 5px;
+    top: auto;
+    bottom: 5px;
+    padding: 2px 4px;
+    text-align: center;
+    font-size: 10px;
+  }
+  .mcard--add {
+    flex-direction: row;
+    min-height: 60px;
+  }
+}
+
+.music-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.music-steps li {
+  counter-increment: step;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.music-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.music-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.music-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.music-row > span {
+  color: var(--text-2);
+  font-size: 13.5px;
+  min-width: 0;
+}
+.music-row select {
+  min-width: 180px;
+}
+.music-note {
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* ── editing a mode ── */
+.memoji {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.memoji button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 18px;
+  transition:
+    border-color var(--dur-2) ease,
+    background var(--dur-2) ease;
+}
+.memoji button[aria-pressed='true'] {
+  border-color: var(--positive);
+  background: var(--positive-soft);
+}
+.mlink {
+  display: flex;
+  gap: 8px;
+}
+.mlink > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.mpreview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  min-width: 0;
+}
+.mpreview img,
+.mpreview__art {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--surface-3);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+}
+.mpreview__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mpreview__text b {
+  font-size: 14px;
+}
+.mpreview__text small {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.mstatus {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.mstatus--ok {
+  color: var(--positive-text);
+}
+.mstatus--bad {
+  color: var(--danger);
+}

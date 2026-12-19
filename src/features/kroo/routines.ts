@@ -6,6 +6,7 @@ import { newTask } from '@/lib/factories';
 import { startFocus, stopFocus, useFocusTimer } from '@/lib/focusTimer';
 import { $t } from '@/lib/i18n';
 import { habitScheduledOn } from '@/lib/metrics';
+import { findMode, getModes, playMode, ready, togglePlay, useMusic } from '@/lib/music';
 import { useStore } from '@/lib/store';
 import type { Routine, RoutineStep, RoutineStepType, WorkActivity } from '@/lib/types';
 import { fmtMinutes, toDateStr, todayStr, uid } from '@/lib/utils';
@@ -35,6 +36,7 @@ export const STEP_TYPES: { type: RoutineStepType; label: () => string; field?: '
   { type: 'plan_day', label: () => $t('Organise my day') },
   { type: 'summary', label: () => $t('Summary of my day') },
   { type: 'say', label: () => $t('Say a phrase'), field: 'text' },
+  { type: 'music', label: () => $t('Music'), actions: true },
 ];
 export const stepMeta = (t: RoutineStepType) => STEP_TYPES.find((x) => x.type === t) ?? STEP_TYPES[0]!;
 
@@ -43,6 +45,7 @@ export function newStep(type: RoutineStepType): RoutineStep {
   if (type === 'focus') return { type, action: 'start', n: 50 };
   if (type === 'reminder') return { type, text: '', n: 60 };
   if (type === 'workout' || type === 'plan_day' || type === 'summary') return { type };
+  if (type === 'music') return { type, action: 'start', text: (getModes().find(ready) ?? getModes()[0])?.id ?? 'm-focus' };
   return { type, text: '' };
 }
 
@@ -75,6 +78,8 @@ export function describeStep(s: RoutineStep): string {
       return $t('Summary of my day');
     case 'say':
       return $t('Say «{t}»', { t: s.text?.trim() ?? '' });
+    case 'music':
+      return s.action === 'stop' ? $t('Pause the music') : $t('Play «{m}»', { m: findMode(s.text)?.name ?? $t('Music') });
   }
 }
 
@@ -85,7 +90,7 @@ export const templates = (): (Omit<Routine, 'id' | 'on'> & { about: string })[] 
     name: $t('Recording mode'),
     about: $t('Starts the focus timer as «Recording» (it counts as minutes creating) and opens the Studio.'),
     phrases: [$t('let’s record'), $t('time to record')],
-    steps: [{ type: 'focus', action: 'start', n: 60, text: 'recording' }, { type: 'open_page', text: '/studio' }, { type: 'say', text: $t('Quiet on set. I’m counting the minutes; say «end of the day» when you finish.') }],
+    steps: [{ type: 'music', action: 'stop' }, { type: 'focus', action: 'start', n: 60, text: 'recording' }, { type: 'open_page', text: '/studio' }, { type: 'say', text: $t('Quiet on set. I’m counting the minutes; say «end of the day» when you finish.') }],
   },
   {
     template: 'gym',
@@ -106,7 +111,7 @@ export const templates = (): (Omit<Routine, 'id' | 'on'> & { about: string })[] 
     name: $t('End of the day'),
     about: $t('Stops the focus timer and tells you what you did today.'),
     phrases: [$t('I’m done for today'), $t('good night')],
-    steps: [{ type: 'focus', action: 'stop' }, { type: 'summary' }],
+    steps: [{ type: 'focus', action: 'stop' }, { type: 'music', action: 'stop' }, { type: 'summary' }],
   },
 ];
 export const fromTemplate = (t: ReturnType<typeof templates>[number]): Routine => ({
@@ -143,10 +148,11 @@ export function cleanRoutine(r: Routine): Routine {
       const out: RoutineStep = { type: s.type };
       if (s.text !== undefined) out.text = String(s.text).slice(0, s.type === 'open_web' ? 300 : 160);
       if (s.type === 'focus' || s.type === 'reminder') out.n = clampMin(s.n, s.type === 'focus' ? 50 : 60);
-      if (s.type === 'focus') out.action = s.action === 'stop' ? 'stop' : 'start';
+      if (s.type === 'focus' || s.type === 'music') out.action = s.action === 'stop' ? 'stop' : 'start';
       return out;
     })
-    .filter((s) => !['open_web', 'task', 'habit', 'say'].includes(s.type) || !!s.text?.trim());
+    .filter((s) => !['open_web', 'task', 'habit', 'say'].includes(s.type) || !!s.text?.trim())
+    .filter((s) => s.type !== 'music' || s.action === 'stop' || !!s.text);
   return { ...r, name, phrases, steps };
 }
 
@@ -268,6 +274,20 @@ function runStep(s: RoutineStep, out: { said: string[]; done: string[]; links: s
     case 'say':
       if (s.text?.trim()) out.said.push(fill(s.text.trim()));
       return;
+    case 'music': {
+      const st = useMusic.getState();
+      if (s.action === 'stop') {
+        if (st.open && !st.paused && st.status !== 'idle') {
+          togglePlay();
+          out.done.push($t('music paused'));
+        }
+        return;
+      }
+      // A mode without a playlist is skipped quietly: the templates name modes you may not use.
+      const mode = findMode(s.text) ?? getModes().find((m) => norm(m.name) === norm(s.text ?? ''));
+      if (mode && playMode(mode.id, { from: 'cue' })) out.done.push($t('«{m}» music on', { m: mode.name }));
+      return;
+    }
   }
 }
 

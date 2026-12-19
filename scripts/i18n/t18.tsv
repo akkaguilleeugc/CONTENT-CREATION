@@ -1,0 +1,90 @@
+2286	Reproducir	Tocar
+2287	Modo de música	Modo de música
+2288	Pausar la música	Pausar a música
+2289	Poner «{m}»	Tocar «{m}»
+2290	música en pausa	música pausada
+2291	música «{m}» sonando	música «{m}» tocando
+2292	Este modo aún no tiene enlace de Spotify.	Este modo ainda não tem link do Spotify.
+2293	Toca ▶ en el reproductor de Spotify para empezar.	Toque em ▶ no player do Spotify para começar.
+2294	Usa los botones del reproductor de Spotify.	Use os botões do player do Spotify.
+2295	Posición en la canción	Posição na música
+2296	Conectando con Spotify…	Conectando ao Spotify…
+2297	En {device}	Em {device}
+2298	Nada sonando en Spotify	Nada tocando no Spotify
+2299	Volumen	Volume
+2300	Sonando en {device}	Tocando em {device}
+2301	Cargando Spotify…	Carregando o Spotify…
+2302	Toca ▶ para reproducir	Toque em ▶ para tocar
+2303	Gestionar modos de música	Gerenciar modos de música
+2304	Reproductor de música	Player de música
+2305	Mostrar el reproductor	Mostrar o player
+2306	Cambiar de modo (ahora {mode})	Trocar de modo (agora {mode})
+2307	Ver las canciones	Ver as músicas
+2308	Canciones	Músicas
+2309	Plegar el reproductor	Recolher o player
+2310	Plegar	Recolher
+2311	Cerrar el reproductor	Fechar o player
+2312	Reproducir {mode}	Tocar {mode}
+2313	Tu sesión de Spotify ha caducado. Vuelve a conectar Spotify.	Sua sessão do Spotify expirou. Conecte o Spotify de novo.
+2314	Abre Spotify en tu móvil u ordenador (o open.spotify.com) y vuelve a pulsar ▶.	Abra o Spotify no celular ou no computador (ou open.spotify.com) e toque em ▶ de novo.
+2315	Controlar Spotify desde KROOPY requiere Spotify Premium. El reproductor de Spotify en KROOPY sigue funcionando.	Controlar o Spotify pelo KROOPY exige Spotify Premium. O player do Spotify no KROOPY continua funcionando.
+2316	Spotify no ha permitido esta cuenta. El propietario tiene que añadir tu email de Spotify en el panel de desarrolladores de Spotify (5 personas como máximo).	O Spotify não permitiu esta conta. O dono precisa adicionar seu e-mail do Spotify no painel de desenvolvedores do Spotify (no máximo 5 pessoas).
+2317	Spotify pide ir más despacio. Inténtalo de nuevo en unos segundos.	O Spotify pediu para ir mais devagar. Tente de novo em alguns segundos.
+2318	No se pudo conectar con Spotify. Revisa tu conexión.	Não foi possível falar com o Spotify. Verifique sua conexão.
+2319	Spotify no lo ha hecho. Inténtalo de nuevo.	O Spotify não fez isso. Tente de novo.
+2320	Estudio	Estudo
+2321	Entreno	Treino
+2322	Relax	Relax
+2323	Mi modo	Meu modo
+2324	Playlist	Playlist
+2325	Álbum	Álbum
+2326	Canción	Música
+2327	Artista	Artista
+2328	Podcast	Podcast
+2329	Episodio	Episódio
+2330	Eso no es un enlace de Spotify. En Spotify: ⋯ → Compartir → Copiar enlace.	Isso não é um link do Spotify. No Spotify: ⋯ → Compartilhar → Copiar link.
+2331	No se pudo abrir ese enlace corto. Ábrelo en Spotify y copia el enlace otra vez.	Não foi possível abrir esse link curto. Abra no Spotify e copie o link de novo.
+2332	Pégalo en la casilla (mantén pulsado → Pegar).	Cole na caixa (toque e segure → Colar).
+2333	Modo «{m}» creado	Modo «{m}» criado
+2334	Modo «{m}» guardado	Modo «{m}» salvo
+2335	Nuevo modo de música	Novo modo de música
+2336	Editar «{m}»	Editar «{m}»
+2337	Ponle nombre al momento y pega el enlace de Spotify de su playlist.	Dê um nome ao momento e cole o link do Spotify da playlist.
+2338	Estudio, Entreno, Edición…	Estudo, Treino, Edição…
+2339	Icono	Ícone
+2340	Enlace de Spotify	Link do Spotify
+2341	Una playlist, álbum, canción, artista o podcast. En Spotify: ⋯ → Compartir → Copiar enlace.	Uma playlist, álbum, música, artista ou podcast. No Spotify: ⋯ → Compartilhar → Copiar link.
+2342	Leyendo el enlace…	Lendo o link…
+2343	Control total con Spotify Premium	Controle total com Spotify Premium
+2344	KROOPY maneja tu app de Spotify (móvil, ordenador u open.spotify.com): siguiente, anterior, volumen y la canción que suena, desde el reproductor de KROOPY. La música suena en Spotify, así que sigue con la pantalla apagada.	O KROOPY controla seu app do Spotify (celular, computador ou open.spotify.com): próxima, anterior, volume e a música tocando, pelo player do KROOPY. A música toca no Spotify, então continua com a tela desligada.
+2345	Reproducir los modos en	Tocar os modos no
+2346	Mi app de Spotify	Meu app do Spotify
+2347	Reproductor en KROOPY	Player no KROOPY
+2348	Spotify conectado	Spotify conectado
+2349	Requiere Spotify Premium. Spotify te pedirá permitir KROOPY una vez.	Exige Spotify Premium. O Spotify pede para você permitir o KROOPY uma vez.
+2350	Conectar Spotify	Conectar Spotify
+2351	Pon un modo: KROOPY controla tu app de Spotify.	Toque um modo: o KROOPY controla seu app do Spotify.
+2352	Spotify no se ha conectado. Inténtalo de nuevo.	O Spotify não conectou. Tente de novo.
+2353	Nada	Nada
+2354	¿Eliminar «{m}»?	Excluir «{m}»?
+2355	Solo se borra el modo: tu playlist sigue en Spotify.	Só o modo é apagado: sua playlist continua no Spotify.
+2356	Una playlist de Spotify para cada momento. Toca un modo y suena mientras usas KROOPY, en todas las páginas.	Uma playlist do Spotify para cada momento. Toque em um modo e ela toca enquanto você usa o KROOPY, em todas as páginas.
+2357	Nuevo modo	Novo modo
+2358	Suena al empezar un entreno	Toca quando um treino começa
+2359	Suena con el temporizador de enfoque	Toca com o timer de foco
+2360	Sonando	Tocando
+2361	Pausar {m}	Pausar {m}
+2362	Sin playlist todavía	Sem playlist ainda
+2363	Abrir en Spotify	Abrir no Spotify
+2364	Añadir playlist	Adicionar playlist
+2365	Suena sola	Toca sozinha
+2366	Al empezar un entreno (Gym)	Quando um treino começa (Gym)
+2367	Al empezar el temporizador de enfoque	Quando o timer de foco começa
+2368	Nunca mientras grabas: la música acabaría en tu vídeo. Las rutinas de KROO también pueden poner un modo («modo gym»).	Nunca enquanto você grava: a música acabaria no seu vídeo. As rotinas do KROO também podem tocar um modo («modo academia»).
+2369	Primero añade una playlist a un modo.	Primeiro adicione uma playlist a um modo.
+2370	Cómo añadir tu playlist	Como adicionar sua playlist
+2371	En Spotify, abre la playlist y toca ⋯ (o Compartir).	No Spotify, abra a playlist e toque em ⋯ (ou Compartilhar).
+2372	Toca «Copiar enlace».	Toque em «Copiar link».
+2373	Aquí, edita un modo y pégalo. Listo.	Aqui, edite um modo e cole. Pronto.
+2374	Las canciones suenan enteras si has iniciado sesión en Spotify en este navegador (open.spotify.com); si no, Spotify solo pone avances de 30 segundos. En iPhone, «Abrir en Spotify» la pone en la app.	As músicas tocam inteiras se você entrou no Spotify neste navegador (open.spotify.com); se não, o Spotify só toca prévias de 30 segundos. No iPhone, «Abrir no Spotify» toca no app.
+2375	Letras: Spotify las muestra en su app (la canción que suena → Letra). Las normas de Spotify no permiten que otras apps muestren letras con su música.	Letras: o Spotify mostra no app dele (a música tocando → Letra). As regras do Spotify não permitem que outros apps mostrem letras com a música dele.
