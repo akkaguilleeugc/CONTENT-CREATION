@@ -290,7 +290,7 @@ function Planner({ mode, edit, onClose }: { mode: Mode; edit: boolean; onClose: 
   );
 }
 
-const calEvent = (v: WeekPlan['videos'][number]) => ({
+export const calEvent = (v: WeekPlan['videos'][number]) => ({
   title: $t('Post: {title}', { title: v.title }),
   date: v.date,
   time: v.time,
@@ -298,6 +298,6 @@ const calEvent = (v: WeekPlan['videos'][number]) => ({
   details: [`${$t('Hook')}: «${v.hook}»`, v.platform, v.caption].filter(Boolean).join('\n\n'),
 });
 
-function downloadIcs(videos: WeekPlan['videos']) {
+export function downloadIcs(videos: WeekPlan['videos']) {
   downloadBlob(new Blob([icsFile(videos.map(calEvent), `plan-${videos[0]?.date ?? 'week'}`)], { type: 'text/calendar;charset=utf-8' }), `kroopy-${videos[0]?.date ?? 'plan'}.ics`);
 }

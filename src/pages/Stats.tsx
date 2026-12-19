@@ -28,6 +28,9 @@ const EVENT_LABELS = (): Record<string, string> => ({
   referral_shared: $t('Invites shared'),
   social_connected: $t('Accounts connected'),
   feedback_sent: $t('Feedback sent'),
+  coach_done: $t('Videos coached by Kroo'),
+  coach_project: $t('Remakes created from coaching'),
+  net_plan: $t('Network plans generated'),
 });
 const RATING = ['', '😕', '🙂', '😍'];
 

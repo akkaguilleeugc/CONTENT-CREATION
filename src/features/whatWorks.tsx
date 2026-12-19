@@ -10,6 +10,15 @@ import type { AnalyticsRecord, ContentProject, PlatformDef } from '@/lib/types';
 import { compact, toDateStr } from '@/lib/utils';
 import { MIN_POSTS, WW_SLOTS, whatWorks, type WhatWorks, type WWGroup, type WWPost } from '@/lib/whatWorks';
 
+/** The local time a post went live: exact for imported posts, else a metrics file's time, else the time planned in Content Studio. */
+export function postTime(r: AnalyticsRecord, timeOf: Map<string, string>): string | undefined {
+  if (r.publishedAt) {
+    const d = new Date(r.publishedAt);
+    if (!Number.isNaN(d.getTime())) return format(d, 'HH:mm');
+  }
+  return (r.publishedTime ?? (r.projectId ? timeOf.get(r.projectId) : undefined)) || undefined;
+}
+
 /** Posts as whatWorks reads them; the time comes from an import or from the time planned in Content Studio. */
 export function wwPosts(records: AnalyticsRecord[], projects: ContentProject[]): WWPost[] {
   const timeOf = new Map(projects.filter((p) => p.publishTime).map((p) => [p.id, p.publishTime!]));
@@ -21,7 +30,7 @@ export function wwPosts(records: AnalyticsRecord[], projects: ContentProject[]):
       format: r.format,
       category: r.category,
       publishedDate: r.publishedDate,
-      time: ((r as AnalyticsRecord & { publishedTime?: string }).publishedTime ?? (r.projectId ? timeOf.get(r.projectId) : undefined)) || undefined,
+      time: postTime(r, timeOf),
       views: r.views,
     }));
 }

@@ -17,6 +17,10 @@
                                          for a video's .srt subtitles
    POST   /api/ai/caption                { projectId, title, script, platform, lang } → the post's
                                          caption and hashtags, in the style of the creator's captions
+   POST   /api/ai/plan                   { dates, mode: first|week|network, network?, brief?, … } →
+                                         a plan of videos the app shows before creating anything
+   POST   /api/ai/coach                  { network, post, script, brief, lang } → why a video
+                                         worked, what to improve, a remake and three follow-ups
 
    The provider key lives only in Netlify's environment (OPENAI_API_KEY, Functions scope); the
    browser never sees it. Every request is tied to the signed-in account; the account's own
@@ -29,6 +33,7 @@ import { authenticate, limitIp } from '../server/auth';
 import { checkId, deleteConversation, getConversation, listConversations, recordUsage, renameConversation, saveConversation, usageNow } from '../server/ai/history';
 import { deleteMemory, listActivity, listMemories, type Memory } from '../server/ai/memory';
 import { apiKey, configured, costOf, modelFor, provider, roleFor } from '../server/ai/models';
+import { checkCoachRequest, makeCoach, mockCoach } from '../server/ai/coach';
 import { checkPlanRequest, makePlan, mockPlan, type PlanRequest } from '../server/ai/plan';
 import { checkScriptRequest, makeScript, mockScript, styleSamples } from '../server/ai/script';
 import { buildTools } from '../server/ai/tools';
@@ -192,13 +197,30 @@ async function plan(req: Request, ctx: Context) {
   const today = new Date().toISOString().slice(0, 10);
   const r = checkPlanRequest(await body<Partial<PlanRequest>>(req, 20_000), today);
   if (mock) return json({ plan: mockPlan(r), source: 'ai' });
-  const state = r.mode === 'week' ? await readState(session.uid) : null;
+  const state = r.mode === 'first' ? null : await readState(session.uid);
   const modelId = await modelFor('chat');
   const { plan: out, usage } = await makePlan(provider()(modelId), r, today, state ? workspaceSnapshot(state.state, today) : null, req.signal);
   const inTok = usage.inputTokens ?? 0;
   const outTok = usage.outputTokens ?? 0;
   ctx.waitUntil(recordUsage(session.uid, modelId, inTok, outTok, costOf(modelId, inTok, outTok)).catch((e) => console.error('[kroopy-ai] usage', e)));
   return json({ plan: out, source: 'ai' });
+}
+
+/* ── «Improve it with Kroo»: one post's numbers next to the person's usual ones on that network ── */
+async function coach(req: Request, ctx: Context) {
+  const session = await authenticate(req);
+  limitIp(ctx.ip, 30, 10 * 60_000);
+  const mock = testMode();
+  if (!configured() && !mock) throw new HttpError(503, 'ai_unavailable', 'KROOPY AI is not connected to an AI provider yet.');
+  await guard(session.uid);
+  const r = checkCoachRequest(await body<Record<string, unknown>>(req, 30_000));
+  if (mock) return json({ coaching: mockCoach(r) });
+  const modelId = await modelFor('chat');
+  const { coaching, usage } = await makeCoach(provider()(modelId), r, req.signal);
+  const inTok = usage.inputTokens ?? 0;
+  const outTok = usage.outputTokens ?? 0;
+  ctx.waitUntil(recordUsage(session.uid, modelId, inTok, outTok, costOf(modelId, inTok, outTok)).catch((e) => console.error('[kroopy-ai] usage', e)));
+  return json({ coaching });
 }
 
 /* ── «Write it in my style»: one video's script, in the voice of the creator's own previous scripts ── */
@@ -516,6 +538,7 @@ export default async (req: Request, ctx: Context) => {
   try {
     if (path === '/chat' && m === 'POST') return await chat(req, ctx);
     if (path === '/plan' && m === 'POST') return await plan(req, ctx);
+    if (path === '/coach' && m === 'POST') return await coach(req, ctx);
     if (path === '/script' && m === 'POST') return await script(req, ctx);
     if (path === '/voice' && m === 'POST') return await voice(req, ctx, url);
     if (path === '/transcribe' && m === 'POST') return await transcribeVoice(req, ctx, url);

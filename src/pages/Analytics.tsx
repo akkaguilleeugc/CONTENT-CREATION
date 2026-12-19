@@ -1,10 +1,10 @@
 import { endOfMonth, format, startOfMonth, startOfWeek, subDays, subMonths } from 'date-fns';
-import { ArrowDown, ArrowUp, BarChart3, GitCompare, Info, Plus, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { ArrowDown, ArrowUp, BarChart3, GitCompare, Info, LayoutGrid, Plus, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatedNumber, BarChart, LineChart, RankBars } from '@/components/charts';
 import { EmptyState } from '@/components/overlay';
-import { Button, PageHeader, PlatformBadges, Segmented, Select } from '@/components/ui';
+import { Button, PageHeader, PlatformBadges, Segmented, Select, Tabs } from '@/components/ui';
 import { BRAND, FORMATS } from '@/lib/constants';
 import { usePlatforms } from '@/lib/hooks';
 import { engagementRate, sumRecords } from '@/lib/metrics';
@@ -17,6 +17,9 @@ import { $t } from '@/lib/i18n';
 import { openPlanner } from '@/features/planner';
 import { WhatWorksCard } from '@/features/whatWorks';
 import { MetricsImport } from '@/features/metricsImport';
+import { isNet, NET_META, netOfRecord } from '@/features/analytics/net';
+import { NET_ICON, NetworkView } from '@/features/analytics/NetworkView';
+import { NETS, type Net } from '@/lib/networkStats';
 type Range = '7' | '30' | '90' | '365' | 'all';
 type Metric = 'views' | 'engagement' | 'followersGained' | 'saves' | 'shares';
 type SortKey = 'publishedDate' | 'views' | 'engagement' | 'likes' | 'followersGained';
@@ -36,6 +39,35 @@ export default function Analytics() {
   const [topMetric, setTopMetric] = useState<Metric>('views');
   const [compare, setCompare] = useState<string[]>([]);
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'publishedDate', dir: -1 });
+  // General, or one network on its own (?net=instagram|youtube|tiktok, so a link or a reload keeps it).
+  const [params, setParams] = useSearchParams();
+  const q = params.get('net');
+  const tab: 'general' | Net = isNet(q) ? q : 'general';
+  const setTab = (t: 'general' | Net) => {
+    const next = new URLSearchParams(params);
+    if (t === 'general') next.delete('net');
+    else next.set('net', t);
+    setParams(next, { replace: true });
+  };
+  // On a phone the tab row scrolls: keep the open tab in view.
+  useEffect(() => {
+    // Scroll only the tab row sideways — never the page.
+    const row = document.querySelector<HTMLElement>('.an-tabs');
+    const on = row?.querySelector<HTMLElement>('.tab--on');
+    if (!row || !on) return;
+    const r = row.getBoundingClientRect();
+    const b = on.getBoundingClientRect();
+    if (b.left < r.left) row.scrollLeft += b.left - r.left - 16;
+    else if (b.right > r.right) row.scrollLeft += b.right - r.right + 16;
+  }, [tab]);
+  const perNet = useMemo(() => {
+    const n: Record<Net, number> = { instagram: 0, youtube: 0, tiktok: 0 };
+    for (const r of records) {
+      const k = netOfRecord(r, platforms.list);
+      if (k) n[k]++;
+    }
+    return n;
+  }, [records, platforms]);
 
   const since = range === 'all' ? null : toDateStr(subDays(new Date(), Number(range) - 1));
   const prevSince = range === 'all' ? null : toDateStr(subDays(new Date(), Number(range) * 2 - 1));
@@ -143,6 +175,19 @@ export default function Analytics() {
           </>
         }
       />
+      <Tabs
+        className="an-tabs"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: 'general', label: $t('General'), icon: <LayoutGrid /> },
+          ...NETS.map((n) => ({ value: n, label: NET_META[n].name, icon: <span className={`an-tab-ico an-tab-ico--${n}`}>{NET_ICON[n]}</span>, count: perNet[n] || undefined })),
+        ]}
+      />
+      {tab !== 'general' ? (
+        <NetworkView key={tab} net={tab} records={records} platforms={platforms.list} />
+      ) : (
+      <>
       <div className="notice-bar">
         <Info size={15} />
         <span>
@@ -370,6 +415,8 @@ export default function Analytics() {
             </>
           )}
         </>
+      )}
+      </>
       )}
     </div>
   );

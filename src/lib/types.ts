@@ -248,6 +248,10 @@ export interface AnalyticsRecord extends Entity {
   category: string;
   format: FormatId | '';
   publishedDate: DateStr;
+  /** HH:MM local time it went live, when a metrics file says so. */
+  publishedTime?: string;
+  /** Exact moment it went live (ISO, UTC), for posts imported from a connected account. */
+  publishedAt?: Timestamp;
   views: number;
   likes: number;
   comments: number;

@@ -22,7 +22,10 @@ export type UsageEvent =
   | 'week_card_shared'
   | 'referral_shared'
   | 'social_connected'
-  | 'feedback_sent';
+  | 'feedback_sent'
+  | 'coach_done'
+  | 'coach_project'
+  | 'net_plan';
 
 const KEY = 'kroopy:usage';
 interface Local {

@@ -215,6 +215,8 @@ export interface ImportedPost {
   title: string;
   url?: string;
   publishedDate: string;
+  /** Exact moment it went live (ISO, UTC): the app turns it into the person's local time. */
+  publishedAt?: string;
   platformId: string;
   format: 'vertical' | 'horizontal' | 'carousel' | 'photo' | 'story' | '';
   views: number;
@@ -228,6 +230,10 @@ export interface ImportedPost {
 const n = (v: unknown) => {
   const x = Number(v);
   return Number.isFinite(x) && x > 0 ? Math.round(x) : 0;
+};
+const iso = (v: string | number) => {
+  const t = typeof v === 'number' ? v : Date.parse(v);
+  return Number.isFinite(t) ? new Date(t).toISOString() : undefined;
 };
 const titleOf = (s: string | undefined, fallback: string) => (s || '').replace(/\s+/g, ' ').trim().slice(0, 110) || fallback;
 
@@ -254,6 +260,7 @@ async function postsOf(network: Network, t: Tokens, sinceMs: number): Promise<Im
         title: titleOf(m.caption, reel ? 'Reel' : 'Post'),
         url: m.permalink,
         publishedDate: m.timestamp.slice(0, 10),
+        publishedAt: iso(m.timestamp),
         platformId: m.media_product_type === 'STORY' ? 'ig_stories' : 'ig_reels',
         format: reel ? 'vertical' : m.media_type === 'CAROUSEL_ALBUM' ? 'carousel' : 'photo',
         views: ins.views ?? 0,
@@ -302,6 +309,7 @@ async function postsOf(network: Network, t: Tokens, sinceMs: number): Promise<Im
         title: titleOf(v.snippet.title, 'YouTube video'),
         url: short ? `https://www.youtube.com/shorts/${v.id}` : `https://www.youtube.com/watch?v=${v.id}`,
         publishedDate: v.snippet.publishedAt.slice(0, 10),
+        publishedAt: iso(v.snippet.publishedAt),
         platformId: short ? 'yt_shorts' : 'yt_long',
         format: short ? 'vertical' : 'horizontal',
         views: n(v.statistics.viewCount),
@@ -325,6 +333,7 @@ async function postsOf(network: Network, t: Tokens, sinceMs: number): Promise<Im
       title: titleOf(v.title || v.video_description, 'TikTok'),
       url: v.share_url,
       publishedDate: day(v.create_time * 1000),
+      publishedAt: iso(v.create_time * 1000),
       platformId: 'tiktok',
       format: 'vertical' as const,
       views: n(v.view_count),
@@ -415,6 +424,7 @@ async function writeAnalytics(uid: string, network: Network, posts: ImportedPost
         category: (prev?.category as string) ?? '',
         format: p.format,
         publishedDate: p.publishedDate,
+        ...(p.publishedAt ? { publishedAt: p.publishedAt } : {}),
         views: p.views,
         likes: p.likes,
         comments: p.comments,

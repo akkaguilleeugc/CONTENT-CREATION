@@ -131,7 +131,15 @@ export class PlanError extends Error {
 }
 
 /** Kroo's plan from KROOPY AI (needs an account). Throws PlanError so the caller can fall back to the template. */
-export async function aiPlan(profile: CreatorProfile, all: PlatformDef[], dates: string[], mode: 'first' | 'week', signal?: AbortSignal): Promise<WeekPlan> {
+export async function aiPlan(
+  profile: CreatorProfile,
+  all: PlatformDef[],
+  dates: string[],
+  mode: 'first' | 'week' | 'network',
+  signal?: AbortSignal,
+  /** mode «network»: the network, the person's numbers there and its platform names */
+  net?: { network: string; brief: string; platforms: string[] },
+): Promise<WeekPlan> {
   const token = aiToken();
   if (!token) throw new PlanError('signed-out', 401);
   const res = await fetch('/api/ai/plan', {
@@ -139,7 +147,7 @@ export async function aiPlan(profile: CreatorProfile, all: PlatformDef[], dates:
     signal,
     cache: 'no-store',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-    body: JSON.stringify({ lang: LANG, niche: profile.niche, audience: profile.audience, goal: profile.goal, platforms: platformNames(profile, all), dates, mode }),
+    body: JSON.stringify({ lang: LANG, niche: profile.niche, audience: profile.audience, goal: profile.goal, platforms: net?.platforms.length ? net.platforms : platformNames(profile, all), dates, mode, ...(net ? { network: net.network, brief: net.brief } : {}) }),
   }).catch(() => null);
   if (!res) throw new PlanError($t('You’re offline.'));
   const data = (await res.json().catch(() => ({}))) as { plan?: Omit<WeekPlan, 'source'>; error?: string };

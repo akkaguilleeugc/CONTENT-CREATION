@@ -13,7 +13,7 @@ import { track } from '@/lib/usage';
 import { compact } from '@/lib/utils';
 
 type Network = 'instagram' | 'youtube' | 'tiktok';
-interface Account {
+export interface Account {
   network: Network;
   id: string;
   name: string;
@@ -70,6 +70,31 @@ function growth(f: Record<string, number>, days: number) {
   const limit = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
   const base = keys.filter((k) => k <= limit).pop() ?? keys[0]!;
   return last - f[base]!;
+}
+
+/** The connected accounts (Analytics → a network), loaded once a minute at most; null when signed out or not loaded yet. */
+let accountsCache: { at: number; uid: string; accounts: Account[] } | null = null;
+export function useConnectedAccounts(): Account[] | null {
+  const user = useSync((s) => s.user);
+  const kind = useSync((s) => s.kind);
+  const live = !!user && kind === 'netlify';
+  const uidKey = user?.id ?? '';
+  const [accounts, setAccounts] = useState<Account[] | null>(() => (live && accountsCache?.uid === uidKey ? accountsCache.accounts : null));
+  useEffect(() => {
+    if (!live) return;
+    if (accountsCache && accountsCache.uid === uidKey && Date.now() - accountsCache.at < 60_000) return setAccounts(accountsCache.accounts);
+    let off = false;
+    call<Status>('/status')
+      .then((st) => {
+        accountsCache = { at: Date.now(), uid: uidKey, accounts: st.accounts };
+        if (!off) setAccounts(st.accounts);
+      })
+      .catch(() => !off && setAccounts([]));
+    return () => {
+      off = true;
+    };
+  }, [live, uidKey]);
+  return live ? accounts : null;
 }
 
 export function SocialConnections() {

@@ -138,7 +138,7 @@ export interface Slot {
  * Without enough data it spreads them evenly, as before.
  */
 export function suggestSlots(ww: WhatWorks | null, count: number, busy: Iterable<string> = [], now = new Date(), horizon = 7): Slot[] {
-  const n = Math.max(1, Math.min(14, Math.round(count)));
+  const n = Math.max(1, Math.min(16, Math.round(count)));
   const start = new Date(now);
   if (now.getHours() >= 14) start.setDate(start.getDate() + 1);
   const taken = new Set(busy);

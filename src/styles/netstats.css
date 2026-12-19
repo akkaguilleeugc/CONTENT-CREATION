@@ -1,0 +1,472 @@
+/* Analytics → Instagram / YouTube / TikTok (src/features/analytics). `--net` is the network's colour:
+   used for marks (dots, bars, borders), never for text, so it reads in both themes. */
+
+.an-tabs {
+  margin: -4px 0 16px;
+}
+.an-tab-ico {
+  display: inline-grid;
+  place-items: center;
+}
+.an-tab-ico--instagram svg { color: #e1306c; }
+.an-tab-ico--youtube svg { color: #ff0033; }
+.an-tab-ico--tiktok svg { color: #25f4ee; }
+[data-theme='light'] .an-tab-ico--tiktok svg { color: #0bb8b2; }
+
+.net {
+  --net: var(--accent);
+  display: block;
+}
+.net > section,
+.net > .ov-grid,
+.net > .table-wrap {
+  margin-bottom: 16px;
+}
+
+/* who and when */
+.net-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  overflow: hidden;
+}
+.net-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--net) 16%, transparent), transparent 55%);
+  pointer-events: none;
+}
+.net-hero > * { position: relative; }
+.net-hero__id {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.net-hero__avatar,
+.net-hero__icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  flex: none;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--net);
+}
+.net-hero__avatar { object-fit: cover; background: var(--surface-3); }
+.net-hero__icon {
+  display: grid;
+  place-items: center;
+  background: var(--surface-3);
+  color: var(--text);
+}
+.net-hero__icon svg { width: 24px; height: 24px; }
+.net-hero__who { min-width: 0; }
+.net-hero__name {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.net-hero__name .subtle { font-family: var(--font-ui); font-size: 14px; }
+.net-hero__sub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.net-hero__sub b { color: var(--text); }
+
+/* KPIs keep the shared .kpis look; the network colour marks the top edge */
+.net-kpis {
+  position: relative;
+  overflow: hidden;
+}
+.net-kpis::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--net), transparent);
+  opacity: 0.8;
+}
+
+/* quality per 1,000 views */
+.net-rates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 2px;
+  padding: 6px;
+}
+.net-rate {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  min-width: 0;
+  transition: background var(--dur-2) ease;
+}
+.net-rate:hover { background: var(--surface-hover); }
+.net-rate__value {
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.net-rate__label {
+  font-size: 12px;
+  color: var(--text-2);
+  font-weight: 550;
+}
+.net-rate .delta { font-size: 11.5px; }
+
+/* Kroo plans with these numbers */
+.net-plan {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  background:
+    linear-gradient(110deg, color-mix(in srgb, var(--lime) 9%, transparent), transparent 45%),
+    var(--surface);
+}
+.net-plan__text { flex: 1; min-width: 0; }
+.net-plan__text h3 { font-size: 20px; line-height: 1.2; font-weight: 400; }
+.net-plan__text p { margin-top: 4px; font-size: 13.5px; line-height: 1.5; }
+.net-plan__actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* the top video */
+.net-star { position: relative; overflow: hidden; }
+.net-star::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--net);
+}
+.net-star__title {
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.net-star__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+.net-star__big {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 10px;
+}
+.net-star__big .display {
+  font-size: 54px;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+.net-star__big .badge { align-self: center; }
+.net-star__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+.net-star__stats div {
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  min-width: 0;
+}
+.net-star__stats dt { font-size: 11px; color: var(--text-3); font-weight: 550; }
+.net-star__stats dd { margin: 2px 0 0; font-size: 15px; font-weight: 700; }
+.net-star__why {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 12.5px;
+}
+.net-star__why .chip {
+  border-color: color-mix(in srgb, var(--net) 55%, var(--border-strong));
+  color: var(--text);
+  cursor: default;
+}
+.net-star__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* posts per period, under the views chart */
+.net-tl-posts {
+  display: flex;
+  gap: 2px;
+  margin: 6px 12px 0 40px;
+}
+.net-tl-posts span {
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--net) 18%, transparent);
+}
+.net-tl-posts span.is-empty { background: var(--surface-2); }
+.net-foot {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.net-foot.subtle { color: var(--text-3); }
+
+.net-ratio {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-align: right;
+}
+.net-slots { margin-top: 14px; }
+
+/* formats and topics */
+.net-groups { display: grid; gap: 18px; }
+.net-sub {
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 8px;
+}
+
+/* audience and rhythm */
+.net-aud { display: grid; gap: 10px; }
+.net-aud__now { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
+.net-aud__now .display { font-size: 40px; line-height: 1; letter-spacing: -0.03em; }
+.net-aud__now .delta { font-size: 12.5px; }
+.net-aud__facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.net-aud__facts li::before { content: '· '; color: var(--text-4); }
+.net-aud__cta { font-size: 13.5px; line-height: 1.5; }
+.net-rhythm {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 14px;
+}
+.net-rhythm div {
+  display: grid;
+  gap: 2px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  min-width: 0;
+}
+.net-rhythm b { font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1.1; }
+.net-rhythm span { font-size: 11.5px; color: var(--text-3); line-height: 1.3; }
+.net-rhythm .is-warn { border-color: color-mix(in srgb, var(--warning) 60%, var(--border)); }
+.net-rhythm .is-warn b { color: var(--warning); }
+.net-warn { color: var(--warning); }
+
+/* recycle your hits */
+.net-reuse__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.net-reuse__list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.net-reuse__from {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 2px var(--from);
+}
+.net-reuse__from svg { width: 15px; height: 15px; }
+
+.net-table td.net-hot { color: var(--positive-text); font-weight: 700; }
+
+/* how it's calculated */
+.net-method {
+  margin: 4px 0 8px;
+  padding: 12px 16px;
+  border-radius: var(--r-lg);
+  border: 1px dashed var(--border-strong);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.net-method summary { cursor: pointer; font-weight: 600; color: var(--text); }
+.net-method ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.5; }
+
+.net-empty .empty__icon,
+.net-empty .empty-state__icon { color: var(--text); }
+
+@media (max-width: 767px) {
+  .net-hero { padding: 14px; }
+  .net-hero .seg { width: 100%; }
+  .net-hero .seg__btn { flex: 1; }
+  .net-hero__name { font-size: 21px; }
+  .net-rates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .net-rate { padding: 10px; }
+  .net-rate__value { font-size: 22px; }
+  .net-plan { flex-wrap: wrap; }
+  .net-plan__text { flex-basis: calc(100% - 82px); }
+  .net-plan__actions { width: 100%; }
+  .net-plan__actions > * { flex: 1; }
+  .net-star__big .display { font-size: 44px; }
+  .net-rhythm { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .net-tl-posts { margin-left: 40px; }
+  .net-reuse__list li { flex-wrap: wrap; }
+  .net-reuse__list li > .btn,
+  .net-reuse__list li > .badge { margin-left: 44px; }
+}
+
+/* ── «Improve it with Kroo» ── */
+.coach { display: grid; gap: 16px; }
+.coach__post {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  min-width: 0;
+}
+.coach__net { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.coach__error { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 18px 8px; }
+.coach__cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.coach__cols section,
+.coach__remake,
+.coach__next {
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.coach h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.coach__cols ul,
+.coach__tips ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.coach__remake {
+  display: grid;
+  gap: 10px;
+  border-color: color-mix(in srgb, var(--lime) 40%, var(--border));
+}
+.coach__remake-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.coach__remake-head h4 { font-family: var(--font-display); font-weight: 400; font-size: 20px; line-height: 1.2; margin: 2px 0 0; display: block; }
+.coach__beats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: beat;
+  display: grid;
+  gap: 8px;
+}
+.coach__beats li {
+  counter-increment: beat;
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  grid-template-areas: 'n say' 'n show';
+  column-gap: 8px;
+  row-gap: 2px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.coach__beats li::before {
+  content: counter(beat);
+  grid-area: n;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface-3);
+}
+.coach__say { grid-area: say; }
+.coach__show { grid-area: show; font-size: 12.5px; }
+.coach__tips h5 { font-size: 12.5px; font-weight: 650; margin-bottom: 6px; color: var(--text); }
+.coach__next ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.coach__next li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.coach__next li:first-child { border-top: 0; padding-top: 0; }
+.coach__next li p { font-size: 13px; margin-top: 2px; }
+@media (max-width: 640px) {
+  .coach__cols { grid-template-columns: minmax(0, 1fr); }
+  .coach__next li { flex-direction: column; }
+}
+
+/* On phones, a legend or eyebrow that doesn't fit next to the title drops to its own line
+   instead of squeezing the title into two lines (or pushing past the screen). */
+.net .panel__head { flex-wrap: wrap; gap: 6px 12px; }
+.net .panel__head > * { min-width: 0; }
