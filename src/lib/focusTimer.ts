@@ -14,6 +14,8 @@ export interface RunningTimer {
   projectId?: string;
   /** Planned length (minutes) when KROO started it; the session can still run longer. */
   planned?: number;
+  /** The music mode that started it («KROO, study mode»). */
+  mode?: string;
 }
 
 const read = (): RunningTimer | null => {
@@ -40,14 +42,15 @@ if (typeof window !== 'undefined')
     if (e.key === KEY) useFocusTimer.setState({ timer: read() });
   });
 
-export function startFocus(activity: WorkActivity = 'editing', projectId?: string, planned?: number) {
+/** `opts.cue: false` = don't start the focus music by itself (a mode brings its own). */
+export function startFocus(activity: WorkActivity = 'editing', projectId?: string, planned?: number, opts: { mode?: string; cue?: boolean } = {}) {
   const cur = useFocusTimer.getState().timer;
   if (cur) return cur;
-  const t: RunningTimer = { start: Date.now(), activity, projectId: projectId || undefined, planned };
+  const t: RunningTimer = { start: Date.now(), activity, projectId: projectId || undefined, planned, mode: opts.mode };
   write(t);
   useFocusTimer.setState({ timer: t });
   // Music while recording would end up in the video.
-  if (activity !== 'recording') musicCue('focus');
+  if (activity !== 'recording' && opts.cue !== false) musicCue('focus');
   return t;
 }
 

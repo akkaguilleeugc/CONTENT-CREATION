@@ -470,7 +470,16 @@ export interface MusicMode {
   /** Name and cover from Spotify, saved when the link was added. */
   title?: string;
   cover?: string;
+  /** What else starts with the mode («KROO, study mode» or Start): the focus timer, a gym workout, or
+      nothing. undefined = the starting mode's default (by `key`), else nothing. */
+  timer?: MusicModeTimer;
+  /** Focus timer length (minutes) and what the minutes count as. */
+  minutes?: number;
+  activity?: WorkActivity;
+  /** More phrases for KROO («time to study»). «<name> mode» always works. */
+  phrases?: string[];
 }
+export type MusicModeTimer = 'none' | 'focus' | 'workout';
 export interface MusicSettings {
   /** undefined = the starting modes (Study, Workout, Create, Chill), until you change something. */
   modes?: MusicMode[];

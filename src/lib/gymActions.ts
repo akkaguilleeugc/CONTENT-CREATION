@@ -27,11 +27,12 @@ export function openSession(ws = useStore.getState().workouts): Workout | undefi
   return ws.find((w) => w.date === today && w.startedAt && !w.endedAt && Date.now() - w.startedAt < 6 * HOUR);
 }
 
-export function startSession(): Workout {
+/** `opts.cue: false` = don't start the workout music by itself (a music mode brings its own). */
+export function startSession(opts: { cue?: boolean } = {}): Workout {
   const open = openSession();
   if (open) return open;
   const w = useStore.getState().insert('workouts', newWorkout({ startedAt: Date.now() }));
-  musicCue('workout');
+  if (opts.cue !== false) musicCue('workout');
   return w;
 }
 

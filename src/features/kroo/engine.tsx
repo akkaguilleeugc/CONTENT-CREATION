@@ -17,7 +17,8 @@ import { chime, listenOnce, Speaker, takeSentences, transcribe, unlockAudio, voi
 import { haptic } from '@/lib/pwa';
 import { useSync } from '@/lib/sync';
 import { isTypingTarget } from '@/lib/utils';
-import { matchRoutine, runRoutine } from './routines';
+import { activateMode, endMode } from '@/lib/modes';
+import { matchModeCommand, matchRoutine, runRoutine } from './routines';
 import { newId, NOOPS, setLevel, showNotice, textOf, toolParts, useKroo, type Gate, type Phase } from './state';
 
 /* ═══════════════ mounted once, in the Shell ═══════════════ */
@@ -126,22 +127,36 @@ function EngineCore({ id }: { id: string }) {
     [clearError, sendMessage],
   );
 
-  /** A routine runs here, at once; its answer joins the conversation and is spoken. */
+  /** A routine (or a music mode: «study mode») runs here, at once; its answer joins the conversation and is spoken. */
   const routine = useCallback(
     (text: string): boolean => {
       const r = matchRoutine(text);
-      if (!r) return false;
-      const res = runRoutine(r, { navigate: (to) => navigate(to) });
+      const mc = r ? null : matchModeCommand(text);
+      if (!r && !mc) return false;
+      let reply: string;
+      let title: string;
+      let links: string[] = [];
+      let thenAsk: string | undefined;
+      if (r) {
+        const res = runRoutine(r, { navigate: (to) => navigate(to) });
+        ({ reply, links, thenAsk } = res);
+        title = r.name;
+      } else {
+        const res = mc!.kind === 'start' ? activateMode(mc!.mode.id, 'kroo', { minutes: mc!.minutes }) : endMode(mc!.mode?.id);
+        if (res.open) navigate(res.open);
+        reply = res.reply;
+        title = res.details ? res.title : $t('Music');
+      }
       viaVoice.current = false;
       setPhase('thinking');
       setMessages((ms) => [
         ...ms,
         { id: newId(), role: 'user', parts: [{ type: 'text', text }] },
-        { id: newId(), role: 'assistant', parts: [{ type: 'text', text: res.reply }], metadata: { routine: r.name } },
+        { id: newId(), role: 'assistant', parts: [{ type: 'text', text: reply }], metadata: { routine: title } },
       ]);
-      if (res.links.length) showNotice({ id: newId(), kind: 'links', title: r.name, text: $t('Your browser only opens websites after a tap:'), links: res.links.map((h) => ({ href: h, label: h.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') })) });
+      if (links.length) showNotice({ id: newId(), kind: 'links', title, text: $t('Your browser only opens websites after a tap:'), links: links.map((h) => ({ href: h, label: h.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') })) });
       haptic(15);
-      if (res.thenAsk) setTimeout(() => ask(res.thenAsk!), 50);
+      if (thenAsk) setTimeout(() => ask(thenAsk!), 50);
       return true;
     },
     [ask, navigate, setMessages],

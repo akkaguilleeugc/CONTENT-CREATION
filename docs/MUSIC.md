@@ -1,8 +1,36 @@
 # Music (Spotify)
 
 KROOPY → **Music**: one Spotify playlist per moment (Study, Workout, Create, Chill, or your own modes).
-Tap a mode and it plays in a small player that stays on every page. A workout (Gym) or the focus timer
+Tap ▶ on a mode and it plays in a small player that stays on every page. A workout (Gym) or the focus timer
 can start its mode by itself, never while recording. KROO routines have a «Music» step (play a mode / pause).
+
+## Modes: a timer and a playlist
+
+Each mode has a playlist and what starts with it (set in the mode's editor):
+
+| When the mode starts | What happens |
+|---|---|
+| Focus timer | A focus timer of the mode's length (15–120 min, 50 by default) that counts as an activity (learning, editing…). Its minutes are logged in Trackers when the mode ends. |
+| Gym workout | A workout starts in Gym. You finish it there (with your sets); ending the mode only pauses the music. |
+| Music only | Just the playlist. |
+
+**Start** (on the mode's card) or KROO switches the mode on: its timer, then its music. Starting another mode
+stops the previous mode's timer (its minutes are logged); an open workout stays for you to finish in Gym. **End** stops the timer and pauses the music. A mode
+that counts as *recording* never plays music (it would end up in the video). The card, the player and
+KROO's island show how long the mode has been on.
+
+### With KROO (voice)
+
+| Say | Does |
+|---|---|
+| «KROO, modo estudio» / «KROO, study mode» / «activa el modo estudio» | Switches Study on (timer + playlist) |
+| «KROO, modo estudio 25 minutos» / «… media hora» / «… for 45 minutes» | The same, with another length (5–240 min) |
+| «KROO, termina el modo» / «stop the mode» | Ends the mode that is on |
+| «KROO, para el modo entreno» / «end study mode» | Ends that mode |
+| Your own phrases («hora de estudiar») | Set in the mode's editor, comma separated (up to 4) |
+
+KROO's routines go first: if a phrase already starts a routine (for example «modo grabación»), the
+routine runs. The mode editor warns when a phrase is taken by a routine or another mode.
 
 ## Two ways to play
 
@@ -38,5 +66,7 @@ Without `SPOTIFY_CLIENT_ID`, the panel never shows and everything else works as 
 
 - `src/lib/spotifyLink.ts`: reads any Spotify link (also `spotify.link` short links via the server).
 - `src/lib/music.ts`: modes (synced in settings), the player state, cues (workout, focus timer).
+- `src/lib/modes.ts`: switching a mode on and off (timer + music); `src/features/kroo/routines.ts`
+  (`matchModeCommand`): what KROO understands.
 - `src/features/music/`: the player (`Dock.tsx`), Spotify's embed (`embed.ts`), full control (`remote.ts`).
 - `netlify/functions/music.mts`: `/api/music/meta` (name and cover through Spotify oEmbed) and `/api/music/config`.

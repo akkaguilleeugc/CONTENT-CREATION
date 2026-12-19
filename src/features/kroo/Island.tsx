@@ -14,6 +14,8 @@ import { DoneChip } from './DoneChip';
 import { dismissNotice, markUndone, moodOf, textOf, toolParts, useKroo, useLevelRef } from './state';
 import '@/styles/kroo.css';
 import '@/styles/kroo-island.css';
+import { findMode } from '@/lib/music';
+const modeName = (id: string) => findMode(id)?.name ?? '';
 
 const HIDE_ON = ['/kroo', '/ai'];
 const LINGER = 12_000;
@@ -145,8 +147,8 @@ export function KrooIsland() {
 
       <div className="kisland__dock">
         {timer && !open && (
-          <Link to="/trackers" className="kisland__timer" title={$t('Focus timer')}>
-            <Timer /> {mins} min
+          <Link to={timer.mode ? '/music' : '/trackers'} className="kisland__timer" title={timer.mode ? modeName(timer.mode) : $t('Focus timer')}>
+            {timer.mode && findMode(timer.mode) ? <span aria-hidden>{findMode(timer.mode)!.emoji}</span> : <Timer />} {mins} min
           </Link>
         )}
         <div className="kisland__orb" ref={levelRef}>

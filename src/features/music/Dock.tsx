@@ -1,12 +1,16 @@
 /* The music player that stays on screen on every page (it lives in the Shell, outside the pages, so
    the music doesn't stop when you move around KROOPY). Folds into a small pill.
    Two engines: the official Spotify player (embed.ts) or your own Spotify app (remote.ts). */
-import { ChevronDown, ChevronUp, ListMusic, Pause, Play, SkipBack, SkipForward, Volume1, Volume2, VolumeX, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, ListMusic, Pause, Play, SkipBack, SkipForward, Timer, Volume1, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Menu } from '@/components/overlay';
 import { $t } from '@/lib/i18n';
+import { useFocusTimer } from '@/lib/focusTimer';
+import { openSession } from '@/lib/gymActions';
+import { isModeActive, modeSince } from '@/lib/modes';
 import { clock, closePlayer, findMode, modeRef, nextTrack, playMode, prevTrack, ready, seekTo, setControls, setVolume, togglePlay, useModes, useMusic } from '@/lib/music';
+import { useStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
 import { mountEmbed, type EmbedHandle, type EmbedHandlers } from './embed';
 import { startRemoteEngine, useSpotify } from './remote';
@@ -153,6 +157,25 @@ function useRemoteEngine() {
   }, [engine, open, connected]);
 }
 
+/** The clock of the mode that's on (its focus timer or workout), when the player's mode is that one. */
+/** The clock to show next to the mode: time in this mode, or else the focus timer that's running. */
+function useModeClock(modeId: string | null): { text: string; mode: boolean } | null {
+  const st = useMusic();
+  const timer = useFocusTimer((s) => s.timer);
+  const workouts = useStore((s) => s.workouts);
+  const mode = findMode(modeId);
+  const ctx = { timer, workout: openSession(workouts), player: st };
+  const inMode = !!mode && isModeActive(mode, ctx);
+  const since = inMode ? modeSince(mode, ctx) : (timer?.start ?? null);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!since) return;
+    const t = window.setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [since]);
+  return since ? { text: clock(Math.max(0, Date.now() - since)), mode: inMode } : null;
+}
+
 /** Where the song is now, moving on between updates while it plays. */
 function usePosition() {
   const { position, duration, at, paused } = useMusic();
@@ -245,6 +268,7 @@ export default function MusicDock() {
   const navigate = useNavigate();
   const { pos, duration } = usePosition();
   const measure = useDockHeight();
+  const modeClock = useModeClock(st.modeId);
   useEmbedEngine(host);
   useRemoteEngine();
 
@@ -280,7 +304,15 @@ export default function MusicDock() {
               {mode.emoji}
             </span>
             <span className="mdock__pill-text">
-              <b className="truncate">{mode.name}</b>
+              <b className="truncate">
+                {mode.name}
+                {modeClock && (
+                  <span className="mdock__clock" title={modeClock.mode ? $t('Time in this mode') : $t('Focus timer')}>
+                    {!modeClock.mode && <Timer aria-hidden />}
+                    {modeClock.text}
+                  </span>
+                )}
+              </b>
               <small className="truncate">{sub}</small>
             </span>
           </button>
@@ -313,6 +345,11 @@ export default function MusicDock() {
               </button>
             )}
           />
+          {modeClock?.mode && (
+            <span className="mdock__clock mdock__clock--head" title={$t('Time in this mode')}>
+              <i aria-hidden /> {modeClock.text}
+            </span>
+          )}
           <div className="mdock__head-actions">
             {!remote && !idle && (
               <button type="button" className={cn('mdock__icon', st.list && 'mdock__icon--on')} onClick={() => useMusic.setState((s) => ({ list: !s.list }))} aria-pressed={st.list} aria-label={$t('Show the songs')} data-tip={$t('Songs')}>

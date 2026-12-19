@@ -6,9 +6,10 @@ import { newTask } from '@/lib/factories';
 import { startFocus, stopFocus, useFocusTimer } from '@/lib/focusTimer';
 import { $t } from '@/lib/i18n';
 import { habitScheduledOn } from '@/lib/metrics';
+import { modePhrase } from '@/lib/modes';
 import { findMode, getModes, playMode, ready, togglePlay, useMusic } from '@/lib/music';
 import { useStore } from '@/lib/store';
-import type { Routine, RoutineStep, RoutineStepType, WorkActivity } from '@/lib/types';
+import type { MusicMode, Routine, RoutineStep, RoutineStepType, WorkActivity } from '@/lib/types';
 import { fmtMinutes, toDateStr, todayStr, uid } from '@/lib/utils';
 import { daySummary } from './briefing';
 
@@ -179,6 +180,69 @@ export function matchRoutine(text: string, list = getRoutines()): Routine | null
     if (!r.on || !r.steps.length) continue;
     const keys = [r.name, ...r.phrases].map(norm).filter(Boolean);
     if (keys.some((k) => tries.has(k))) return r;
+  }
+  return null;
+}
+
+/* ── music modes: «KROO, study mode» switches a mode on (timer + playlist), «stop the mode» off ── */
+const STOP_VERB = '(?:termina(?:r)?|acaba(?:r)?|para(?:r)?|deten(?:er)?|desactiva(?:r)?|quita(?:r)?|sal(?:ir)?|finaliza(?:r)?|cierra(?:r)?|fin|stop|end|exit|finish|close|quit|turn off|encerra(?:r)?|sai(?:r)?|fecha(?:r)?|desliga(?:r)?|fim)';
+const STOP_THE = '(?:(?:el|del|de|este|ese|o|do|desse|deste|the|this|my)\\s+)?';
+const STOP_MODE = new RegExp(`^${STOP_VERB}\\s+${STOP_THE}(?:modo|mode)\\b\\s*(?:(?:de|do|da)\\s+)?(.*)$`);
+/** «end study mode», «stop the workout mode»: the name before the word. */
+const STOP_NAMED = new RegExp(`^${STOP_VERB}\\s+${STOP_THE}(.+)$`);
+
+/** Everything a mode answers to: its name, «<name> mode» in any of the app's languages, your phrases. */
+export function modeKeys(m: MusicMode): string[] {
+  const n = norm(m.name);
+  if (!n) return [];
+  return [...new Set([n, `modo ${n}`, `modo de ${n}`, `modo do ${n}`, `${n} mode`, `mode ${n}`, norm(modePhrase(m)), ...(m.phrases ?? []).map(norm)].filter(Boolean))];
+}
+
+export type ModeCommand = { kind: 'start'; mode: MusicMode; minutes?: number } | { kind: 'stop'; mode?: MusicMode };
+
+/** «… 25 minutos», «… de una hora», «… for half an hour» at the end → minutes (and what's left). */
+const WORD_MIN: [RegExp, number][] = [
+  [/\b(?:media hora|half an hour|meia hora)$/, 30],
+  [/\b(?:una hora|an hour|one hour|uma hora)$/, 60],
+  [/\b(?:hora y media|an hour and a half|uma hora e meia)$/, 90],
+  [/\b(?:dos horas|two hours|duas horas)$/, 120],
+];
+function takeMinutes(t: string): { rest: string; minutes?: number } {
+  const strip = (x: string) => x.replace(/\s+(?:de|durante|por|para|for|during|com|con)$/, '').trim();
+  const num = /\s+(\d{1,3})\s*(min|mins|minuto|minutos|minute|minutes|m|h|hora|horas|hour|hours)$/.exec(t);
+  if (num) {
+    const n = Number(num[1]) * (/^h/.test(num[2]!) ? 60 : 1);
+    if (n >= 5 && n <= 240) return { rest: strip(t.slice(0, num.index)), minutes: n };
+  }
+  for (const [re, n] of WORD_MIN) {
+    const m = re.exec(t);
+    if (m && m.index > 0) return { rest: strip(t.slice(0, m.index).trim()), minutes: n };
+  }
+  return { rest: t };
+}
+
+/** «modo estudio», «activa el modo estudio», «hora de estudiar» (your phrase) → start; «termina el modo» → stop.
+    Whole phrases only, like routines. */
+export function matchModeCommand(text: string, modes: MusicMode[] = getModes()): ModeCommand | null {
+  const t = norm(text).replace(LEAD, '').replace(TAIL, '').trim();
+  if (!t || t.length > 80) return null;
+  const stop = STOP_MODE.exec(t);
+  if (stop) {
+    const rest = (stop[1] ?? '').trim();
+    if (!rest) return { kind: 'stop' };
+    const mode = modes.find((m) => modeKeys(m).includes(rest));
+    return mode ? { kind: 'stop', mode } : null;
+  }
+  const named = STOP_NAMED.exec(t);
+  if (named) {
+    const rest = named[1].trim();
+    const mode = modes.find((m) => modeKeys(m).includes(rest));
+    if (mode) return { kind: 'stop', mode };
+  }
+  const { rest, minutes } = takeMinutes(t);
+  for (const x of minutes ? [rest, t] : [t]) {
+    const tries = new Set([x, x.replace(VERB, '')]);
+    for (const m of modes) if (modeKeys(m).some((k) => tries.has(k))) return { kind: 'start', mode: m, minutes: x === rest ? minutes : undefined };
   }
   return null;
 }
