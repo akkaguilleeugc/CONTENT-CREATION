@@ -13,7 +13,7 @@ repository, never in a `VITE_` variable (those reach the browser), never in a ch
 
 | Network | Environment variables | Redirect URI to register |
 |---|---|---|
-| Instagram | `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` | `https://kroopy.es/api/social/instagram/callback` |
+| Instagram | `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` (+ `INSTAGRAM_CONFIG_ID` with Unified login) | `https://kroopy.es/api/social/instagram/callback` |
 | YouTube | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `https://kroopy.es/api/social/youtube/callback` |
 | TikTok | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` | `https://kroopy.es/api/social/tiktok/callback` |
 
@@ -22,14 +22,43 @@ register that preview's address (branch previews keep their own, separate connec
 
 ## Instagram (Meta)
 
+Meta apps created **since late October 2026** only offer **«API setup with Unified login»** (the dashboard says
+«API setup with Instagram login is not available for newer apps»). KROOPY supports both; it uses Unified login
+whenever `INSTAGRAM_CONFIG_ID` is set.
+
+### Unified login (new apps)
+
 1. [developers.facebook.com](https://developers.facebook.com) → My Apps → Create app → use case
-   **«Manage messaging & content on Instagram»** → product **Instagram API with Instagram Login**.
+   **«Manage messaging & content on Instagram»** (no business portfolio needed).
+2. Use cases → Customize → **API setup with Unified login** → *Create new configuration*:
+   access token **System-user access token** (each person who connects gets one for their own account; it
+   doesn't expire), asset **Instagram account**, permissions **`instagram_basic`** and, if it's offered,
+   **`instagram_manage_insights`** (views, reach, saves and shares; without it KROOPY still imports likes and
+   comments). Nothing else is needed: KROOPY never posts or reads messages.
+3. On the same page, **Redirect URL** → register `https://kroopy.es/api/social/instagram/callback` → Save. If
+   the app also shows *Facebook Login for Business → Settings → Valid OAuth Redirect URIs*, add it there too.
+4. Netlify: `INSTAGRAM_CONFIG_ID` = the configuration ID; `INSTAGRAM_APP_ID` and `INSTAGRAM_APP_SECRET` = the
+   **App ID** and **App secret** from App settings → Basic.
+5. App settings → Basic: Privacy Policy URL `https://kroopy.es/privacy`, Terms `https://kroopy.es/terms`, data
+   deletion instructions `https://kroopy.es/privacy`, category and icon (`public/icons/icon-512.png`).
+6. While the app is in development only people with a role in it (App roles → Roles) can connect; for everyone,
+   App Review for the permissions above.
+
+How it connects: Meta's dialog (`facebook.com/<version>/dialog/oauth` with `config_id`) → token from
+`graph.facebook.com/<version>/oauth/access_token` → the shared Instagram account from
+`me/assigned_instagram_accounts` (or, with user tokens, the Instagram account linked to the person's Facebook
+Pages) → profile, media and insights from `graph.facebook.com/<version>/<instagram-account-id>`.
+This method is new and Meta's documentation of it is thin: if a connection fails, the reason is in the
+Functions log (`[kroopy-social] callback instagram …`).
+
+### Instagram login (apps created before late October 2026)
+
+1. Use case **«Manage messaging & content on Instagram»** → product **Instagram API with Instagram Login**.
 2. API setup with Instagram login → *Set up Instagram business login* → add the redirect URI above.
 3. Permissions used: `instagram_business_basic` and `instagram_business_manage_insights` (nothing else).
-4. Copy the **Instagram app ID** and **Instagram app secret** (not the Facebook app ones) into Netlify.
-5. App settings → Basic: Privacy Policy URL `https://kroopy.es/privacy`, Terms `https://kroopy.es/terms`,
-   User data deletion → *Data deletion instructions URL* `https://kroopy.es/privacy` (it explains how to
-   disconnect and delete). Category, icon (`public/icons/icon-512.png`).
+4. Copy the **Instagram app ID** and **Instagram app secret** (not the Facebook app ones) into Netlify; leave
+   `INSTAGRAM_CONFIG_ID` unset.
+5. App settings → Basic as in step 5 above.
 6. While the app is in development only accounts added as **Instagram testers** (App roles) can connect.
    For everyone: App Review → request **Advanced Access** for both permissions, with a screen recording of
    Settings → Connected accounts → Connect → the imported posts in Analytics.

@@ -4,6 +4,9 @@
    Each network needs a developer app created by the site owner; its
    keys live only in Netlify's environment (never in the app or repo):
      Instagram  INSTAGRAM_APP_ID · INSTAGRAM_APP_SECRET   (Instagram API with Instagram Login)
+                + INSTAGRAM_CONFIG_ID                     (Instagram API with Unified login: Meta app ID/secret
+                                                           and the configuration ID; the only option for Meta
+                                                           apps created since late October 2026)
      YouTube    GOOGLE_CLIENT_ID · GOOGLE_CLIENT_SECRET   (YouTube Data API v3 + YouTube Analytics API)
      TikTok     TIKTOK_CLIENT_KEY · TIKTOK_CLIENT_SECRET  (Login Kit + Display API)
    Redirect URI to register in each app: https://<site>/api/social/<network>/callback
@@ -25,6 +28,9 @@ export const isNetwork = (n: string): n is Network => (NETWORKS as readonly stri
 
 const env = (k: string) => Netlify.env.get(k) || '';
 const IG_VERSION = () => env('INSTAGRAM_GRAPH_VERSION') || 'v24.0';
+/** Unified login: Facebook Login for Business with a configuration; the Instagram calls go to graph.facebook.com. */
+const IG_UNIFIED = () => !!env('INSTAGRAM_CONFIG_ID');
+const FB = (path: string, q: Record<string, string>) => `https://graph.facebook.com/${IG_VERSION()}/${path}?${new URLSearchParams(q)}`;
 export const configuredNetworks = (): Record<Network, boolean> => ({
   instagram: !!(env('INSTAGRAM_APP_ID') && env('INSTAGRAM_APP_SECRET')),
   youtube: !!(env('GOOGLE_CLIENT_ID') && env('GOOGLE_CLIENT_SECRET')),
@@ -39,6 +45,8 @@ interface Tokens {
   expiresAt?: number;
   /** ms, when the access token was issued (Instagram refresh needs it ≥ 24 h old) */
   issuedAt: number;
+  /** Instagram via Unified login: the Instagram professional account's id, read through graph.facebook.com */
+  igId?: string;
 }
 export interface SocialAccount {
   network: Network;
@@ -116,6 +124,8 @@ export const redirectUri = (origin: string, network: Network) => `${origin}/api/
 /* ── 1 · where to send the person to sign in ── */
 export function authorizeUrl(network: Network, origin: string, state: string) {
   const redirect = redirectUri(origin, network);
+  if (network === 'instagram' && IG_UNIFIED())
+    return `https://www.facebook.com/${IG_VERSION()}/dialog/oauth?${new URLSearchParams({ client_id: env('INSTAGRAM_APP_ID'), redirect_uri: redirect, response_type: 'code', config_id: env('INSTAGRAM_CONFIG_ID'), override_default_response_type: 'true', state })}`;
   if (network === 'instagram')
     return `https://www.instagram.com/oauth/authorize?${new URLSearchParams({ client_id: env('INSTAGRAM_APP_ID'), redirect_uri: redirect, response_type: 'code', scope: 'instagram_business_basic,instagram_business_manage_insights', state })}`;
   if (network === 'youtube')
@@ -145,6 +155,23 @@ interface Profile {
 export async function exchangeCode(network: Network, origin: string, code: string): Promise<{ tokens: Tokens; profile: Profile }> {
   const now = Date.now();
   const redirect = redirectUri(origin, network);
+  if (network === 'instagram' && IG_UNIFIED()) {
+    const t = await getJSON<{ access_token: string; expires_in?: number }>(FB('oauth/access_token', { client_id: env('INSTAGRAM_APP_ID'), client_secret: env('INSTAGRAM_APP_SECRET'), redirect_uri: redirect, code }));
+    let access = t.access_token;
+    let expiresAt = t.expires_in ? now + t.expires_in * 1000 : undefined; // no expiry: business tokens don't expire
+    if (expiresAt && expiresAt - now < 7 * 86_400_000) {
+      // A short user token (configuration with user access tokens): swap it for a 60-day one.
+      try {
+        const long = await getJSON<{ access_token: string; expires_in?: number }>(FB('oauth/access_token', { grant_type: 'fb_exchange_token', client_id: env('INSTAGRAM_APP_ID'), client_secret: env('INSTAGRAM_APP_SECRET'), fb_exchange_token: access }));
+        access = long.access_token;
+        expiresAt = long.expires_in ? now + long.expires_in * 1000 : undefined;
+      } catch {
+        /* keep the short one: the person reconnects when it expires */
+      }
+    }
+    const tokens: Tokens = { access, expiresAt, issuedAt: now, igId: await sharedInstagramAccount(access) };
+    return { tokens, profile: await profileOf('instagram', tokens) };
+  }
   if (network === 'instagram') {
     const short = await getJSON<{ access_token?: string; data?: { access_token: string }[] }>('https://api.instagram.com/oauth/access_token', form({ client_id: env('INSTAGRAM_APP_ID'), client_secret: env('INSTAGRAM_APP_SECRET'), grant_type: 'authorization_code', redirect_uri: redirect, code }));
     const shortToken = short.access_token ?? short.data?.[0]?.access_token;
@@ -163,7 +190,31 @@ export async function exchangeCode(network: Network, origin: string, code: strin
   return { tokens, profile: await profileOf('tiktok', tokens) };
 }
 
+/** The Instagram professional account the person shared in Meta's dialog (Unified login). */
+async function sharedInstagramAccount(access: string): Promise<string> {
+  try {
+    const r = await getJSON<{ data?: { id: string }[] }>(FB('me/assigned_instagram_accounts', { fields: 'id,username', limit: '100', access_token: access }));
+    if (r.data?.[0]?.id) return r.data[0].id;
+  } catch {
+    /* not a business token: try the Facebook Pages route below */
+  }
+  try {
+    const r = await getJSON<{ data?: { instagram_business_account?: { id: string } }[] }>(FB('me/accounts', { fields: 'instagram_business_account', limit: '100', access_token: access }));
+    const id = r.data?.find((p) => p.instagram_business_account?.id)?.instagram_business_account?.id;
+    if (id) return id;
+  } catch {
+    /* fall through */
+  }
+  throw new Error('No Instagram professional account was shared. Connect again and choose your Instagram account.');
+}
+
 async function profileOf(network: Network, t: Tokens): Promise<Profile> {
+  if (network === 'instagram' && t.igId) {
+    const me = await getJSON<{ id: string; username: string; name?: string; profile_picture_url?: string; followers_count?: number; media_count?: number }>(
+      FB(t.igId, { fields: 'id,username,name,profile_picture_url,followers_count,media_count', access_token: t.access }),
+    );
+    return { id: String(me.id), name: me.name || me.username, handle: `@${me.username}`, avatar: me.profile_picture_url, followers: me.followers_count, posts: me.media_count };
+  }
   if (network === 'instagram') {
     const me = await getJSON<{ user_id?: string; id: string; username: string; name?: string; profile_picture_url?: string; followers_count?: number; media_count?: number }>(
       `https://graph.instagram.com/${IG_VERSION()}/me?${new URLSearchParams({ fields: 'user_id,username,name,profile_picture_url,followers_count,media_count', access_token: t.access })}`,
@@ -191,6 +242,11 @@ async function profileOf(network: Network, t: Tokens): Promise<Profile> {
 /* ── keep tokens fresh ── */
 async function fresh(network: Network, t: Tokens): Promise<Tokens> {
   const now = Date.now();
+  if (network === 'instagram' && t.igId) {
+    // Unified login: business tokens don't expire; a 60-day user token can't be renewed without signing in again.
+    if (t.expiresAt && t.expiresAt <= now) throw new Error('The connection expired. Connect the account again.');
+    return t;
+  }
   if (network === 'instagram') {
     // Long-lived tokens last 60 days; refresh once they're older than a day and within 30 days of expiry.
     if (t.expiresAt && t.expiresAt - now < 30 * 86_400_000 && now - t.issuedAt > 86_400_000) {
@@ -239,15 +295,17 @@ const titleOf = (s: string | undefined, fallback: string) => (s || '').replace(/
 
 async function postsOf(network: Network, t: Tokens, sinceMs: number): Promise<ImportedPost[]> {
   if (network === 'instagram') {
+    // Unified login reads the same fields through graph.facebook.com and the account's id instead of /me.
+    const host = t.igId ? 'graph.facebook.com' : 'graph.instagram.com';
     const list = await getJSON<{ data: { id: string; caption?: string; media_type: string; media_product_type?: string; permalink?: string; timestamp: string; like_count?: number; comments_count?: number }[] }>(
-      `https://graph.instagram.com/${IG_VERSION()}/me/media?${new URLSearchParams({ fields: 'id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count', limit: '30', access_token: t.access })}`,
+      `https://${host}/${IG_VERSION()}/${t.igId ?? 'me'}/media?${new URLSearchParams({ fields: 'id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count', limit: '30', access_token: t.access })}`,
     );
     const out: ImportedPost[] = [];
     for (const m of list.data.filter((x) => Date.parse(x.timestamp) >= sinceMs).slice(0, 30)) {
       const ins: Record<string, number> = {};
       for (const metrics of ['views,reach,saved,shares,total_interactions', 'reach,saved,shares', 'reach']) {
         try {
-          const r = await getJSON<{ data: { name: string; values?: { value: number }[]; total_value?: { value: number } }[] }>(`https://graph.instagram.com/${IG_VERSION()}/${m.id}/insights?${new URLSearchParams({ metric: metrics, access_token: t.access })}`);
+          const r = await getJSON<{ data: { name: string; values?: { value: number }[]; total_value?: { value: number } }[] }>(`https://${host}/${IG_VERSION()}/${m.id}/insights?${new URLSearchParams({ metric: metrics, access_token: t.access })}`);
           for (const d of r.data) ins[d.name] = n(d.total_value?.value ?? d.values?.[0]?.value);
           break;
         } catch {
