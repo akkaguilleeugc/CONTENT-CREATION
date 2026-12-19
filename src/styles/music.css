@@ -697,7 +697,12 @@
   font-weight: 550;
   white-space: nowrap;
 }
+.mtag {
+  max-width: 100%;
+  min-width: 0;
+}
 .mtag svg {
+  flex: none;
   width: 13px;
   height: 13px;
   color: var(--text-3);
@@ -1006,10 +1011,11 @@
   }
   .mcard {
     display: grid;
-    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-columns: 108px minmax(0, 1fr);
     grid-template-areas: 'art body' 'actions actions';
     column-gap: 2px;
   }
+  /* 96 × 96: the column minus the card's inner margin */
   .mcard__art {
     grid-area: art;
     aspect-ratio: 1;
@@ -1047,47 +1053,78 @@
     height: 17px;
   }
   .mcard__badge {
-    left: 5px;
-    top: 5px;
-    width: 24px;
-    height: 24px;
-    font-size: 13px;
+    left: 6px;
+    top: 6px;
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
   }
   /* A playlist but no cover: the icon steps aside for ▶. */
   .mcard__art:has(.mcard__play) > .mcard__glyph {
     position: absolute;
-    left: 7px;
-    top: 5px;
-    font-size: 18px;
+    left: 8px;
+    top: 7px;
+    font-size: 16px;
   }
+  /* No playlist yet: the icon stays big, a round «+» sits in the corner (the words don't fit). */
   .mcard__art:has(.mcard__add) > .mcard__glyph {
-    translate: 0 -10px;
+    translate: -4px -4px;
   }
   .mcard__add {
-    left: 6px;
-    right: 6px;
-    bottom: 6px;
+    left: auto;
+    right: 7px;
+    bottom: 7px;
     translate: none;
     justify-content: center;
-    height: 26px;
-    padding: 0 6px;
-    font-size: 11px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 50%;
+    border: 0;
+    background: var(--positive);
+    color: var(--on-positive);
+    box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.6);
+  }
+  .mcard__add:hover {
+    background: var(--positive);
   }
   .mcard__add svg {
-    display: none;
+    width: 16px;
+    height: 16px;
+    stroke-width: 2.5;
   }
+  .mcard__add-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Playing or on: a strip at the bottom of the cover; ▶ moves up, the small icon makes room. */
   .mcard__state {
-    left: 5px;
-    right: 5px;
+    left: 6px;
+    right: 6px;
     top: auto;
-    bottom: 5px;
+    bottom: 6px;
     justify-content: center;
     height: 20px;
     padding: 0 4px;
     font-size: 10.5px;
   }
   .mcard__art:has(.mcard__state) .mcard__play {
-    translate: -50% -62%;
+    translate: -50% -80%;
+  }
+  .mcard__art:has(.mcard__state) > .mcard__badge,
+  .mcard__art:has(.mcard__state):has(.mcard__play) > .mcard__glyph {
+    display: none;
+  }
+  .mcard__art:has(.mcard__state) .mcard__add {
+    top: 7px;
+    bottom: auto;
+  }
+  .mcard__art:has(.mcard__state):has(.mcard__add) > .mcard__glyph {
+    translate: -6px -6px;
   }
   .music-steps {
     grid-template-columns: minmax(0, 1fr);

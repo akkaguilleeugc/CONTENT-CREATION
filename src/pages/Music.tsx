@@ -67,18 +67,23 @@ function TimerTag({ mode }: { mode: MusicMode }) {
   if (t.kind === 'focus')
     return (
       <span className="mtag">
-        <Timer aria-hidden /> {$t('{n} min', { n: t.minutes })} · {activityLabel(t.activity)}
+        <Timer aria-hidden />
+        <span className="truncate">
+          {$t('{n} min', { n: t.minutes })} · {activityLabel(t.activity)}
+        </span>
       </span>
     );
   if (t.kind === 'workout')
     return (
       <span className="mtag">
-        <Dumbbell aria-hidden /> {$t('Gym workout')}
+        <Dumbbell aria-hidden />
+        <span className="truncate">{$t('Gym workout')}</span>
       </span>
     );
   return (
     <span className="mtag">
-      <Music2 aria-hidden /> {$t('Music only')}
+      <Music2 aria-hidden />
+      <span className="truncate">{$t('Music only')}</span>
     </span>
   );
 }
@@ -362,7 +367,8 @@ function ModeCard({ m, onEdit }: { m: MusicMode; onEdit: () => void }) {
           </button>
         ) : (
           <button type="button" className="mcard__add" onClick={onEdit}>
-            <Link2 aria-hidden /> {$t('Add playlist')}
+            <Plus aria-hidden />
+            <span className="mcard__add-text">{$t('Add playlist')}</span>
           </button>
         )}
       </div>
